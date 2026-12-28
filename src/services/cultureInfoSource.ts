@@ -5,7 +5,6 @@ import { createCultureInfoSourceKey } from './cultureIdentity';
 import { TourApiDeadlineExceededError } from './cultureSyncSource';
 import {
   INITIAL_PAGE_NUMBER,
-  PAGE_SIZE,
   SOURCE_DETAIL_DEADLINE_MS,
   SOURCE_REQUEST_RETRY_LIMIT,
   SOURCE_REQUEST_TIMEOUT_MS,
@@ -19,13 +18,16 @@ import { decodeHtmlEntities, extractTourApiUrl, normalizeTourApiText } from './t
 
 /**
  * 문화포털 한눈에보는문화정보 (한국문화정보원, data.go.kr 15138937).
+ * 명세: https://www.culture.go.kr/guide/docs/new_ppds_guide.zip
  * A = 공연/전시, C = 교육/체험. B(행사/축제)는 TourAPI와 겹쳐 수집하지 않습니다.
  */
 const SERVICE_TYPES = ['A', 'C'] as const;
 type CultureInfoServiceType = (typeof SERVICE_TYPES)[number];
 
 const LOOKAHEAD_DAYS = 365;
-const MAX_PAGES = 20;
+// The official guide allows 3–100 rows per page.
+const CULTURE_INFO_PAGE_SIZE = 100;
+const MAX_PAGES = 50;
 const MIN_COLLECTED_RATIO = 0.95;
 // Keep in sync with images.remotePatterns in next.config.mjs: next/image
 // throws while rendering when a host is not configured there.
@@ -135,7 +137,7 @@ export const fetchCultureInfoItems = async (
         'period2',
         {
           PageNo: pageNo,
-          numOfrows: PAGE_SIZE,
+          numOfrows: CULTURE_INFO_PAGE_SIZE,
           from: toKoreaApiDate(now),
           to: toKoreaApiDate(new Date(now.getTime() + LOOKAHEAD_DAYS * 86_400_000)),
           serviceTp: serviceType,
@@ -148,7 +150,7 @@ export const fetchCultureInfoItems = async (
       }
       if (pageNo === INITIAL_PAGE_NUMBER) {
         totalCount = page.totalCount;
-        totalPages = Math.min(MAX_PAGES, Math.ceil(totalCount / PAGE_SIZE));
+        totalPages = Math.min(MAX_PAGES, Math.ceil(totalCount / CULTURE_INFO_PAGE_SIZE));
       }
       for (const item of page.items) {
         if (/^\d+$/.test(item.seq ?? '')) items.set(item.seq, item);
@@ -171,7 +173,7 @@ export const resolveCultureInfoClassification = (realmName: string, serviceType:
   if (/교육|체험/.test(realmName)) return '교육·체험';
   if (/축제/.test(realmName)) return '축제';
   if (serviceType === 'C') return '교육·체험';
-  return realmName === '기타' ? '기타' : '공연';
+  return /연극|음악|콘서트|국악|무용|발레|뮤지컬|오페라|아동|가족/.test(realmName) ? '공연' : '기타';
 };
 
 /** Titles arrive double-escaped, and angle brackets in them are quotation
@@ -227,9 +229,7 @@ export const mapCultureInfoDetail = (item: CultureInfoItem | undefined): TourApi
   const image = toImageUrl(item?.imgUrl);
   return {
     common: {
-      overview: Array.from(new Set([toDescription(item?.contents1), toDescription(item?.contents2)]))
-        .filter(Boolean)
-        .join('\n\n'),
+      overview: toDescription(item?.contents1),
       homepage: extractTourApiUrl(item?.url),
       tel: toPlainText(item?.phone) ?? '',
     },

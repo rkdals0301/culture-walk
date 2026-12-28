@@ -45,6 +45,7 @@ test('분야와 서비스 유형으로 분류하고 허용하지 않은 이미�
   assert.equal(classify('교육/체험', 'A'), '교육·체험');
   assert.equal(classify('기타', 'C'), '교육·체험');
   assert.equal(classify('기타', 'A'), '기타');
+  assert.equal(classify('도서', 'A'), '기타');
   assert.equal(
     mapCultureInfoItemToCulture({ seq: '1', thumbnail: 'https://example.com/a.jpg' }, 'A').mainImage,
     null
@@ -53,21 +54,22 @@ test('분야와 서비스 유형으로 분류하고 허용하지 않은 이미�
 
 test('공연·전시와 교육·체험을 각각 끝 페이지까지 수집한다', async () => {
   const requests: URL[] = [];
-  const pageOne = Array.from({ length: 500 }, (_, index) => createCultureInfoItemXml(String(index + 1)));
+  const pageOne = Array.from({ length: 100 }, (_, index) => createCultureInfoItemXml(String(index + 1)));
   await withFetch(
     url => {
       requests.push(url);
       if (url.searchParams.get('serviceTp') === 'C') return new Response(createCultureInfoXml([]));
       return new Response(
-        createCultureInfoXml(url.searchParams.get('PageNo') === '1' ? pageOne : [createCultureInfoItemXml('501')], 501)
+        createCultureInfoXml(url.searchParams.get('PageNo') === '1' ? pageOne : [createCultureInfoItemXml('101')], 101)
       );
     },
     async () => {
       const rows = await fetchCultureInfoItems(config, new Date('2026-12-28T16:00:00.000Z'));
-      assert.equal(rows.length, 501);
+      assert.equal(rows.length, 101);
     }
   );
   assert.equal(requests.length, 3);
+  assert.equal(requests[0].searchParams.get('numOfrows'), '100');
   assert.equal(requests[0].searchParams.get('from'), '20261229');
   assert.equal(requests[0].searchParams.get('serviceKey'), 'secret+key=');
 });
