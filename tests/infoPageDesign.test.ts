@@ -22,7 +22,7 @@ test('information page shell uses an open, purpose-specific intro', async () => 
 });
 
 test('contact page avoids the generic surface-card treatment', async () => {
-  const source = await readSource('src/app/contact/page.tsx');
+  const source = await readSource('src/app/_shared/contact.tsx');
 
   assert.match(source, /info-contact-card/);
   assert.match(source, /info-mail-action/);
@@ -31,7 +31,7 @@ test('contact page avoids the generic surface-card treatment', async () => {
 });
 
 test('about page presents categories and principles as content, not tiles', async () => {
-  const source = await readSource('src/app/about/page.tsx');
+  const source = await readSource('src/app/_shared/about.tsx');
 
   assert.doesNotMatch(source, /CultureCategoryBadge/);
   assert.doesNotMatch(source, /rounded-lg bg-\[var\(--color-surface-chip\)\]/);
@@ -42,7 +42,7 @@ test('about page presents categories and principles as content, not tiles', asyn
 });
 
 test('contact topics stay as an open list instead of a stacked card treatment', async () => {
-  const source = await readSource('src/app/contact/page.tsx');
+  const source = await readSource('src/app/_shared/contact.tsx');
 
   assert.match(source, /info-topic-list/);
   assert.doesNotMatch(source, /divide-y/);

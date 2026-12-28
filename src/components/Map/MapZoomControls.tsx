@@ -1,6 +1,7 @@
 'use client';
 
 import IconButton from '@/components/Common/IconButton';
+import { useI18n } from '@/i18n/useI18n';
 
 import React, { useCallback } from 'react';
 
@@ -15,6 +16,7 @@ interface MapZoomControlsProps {
 }
 
 const MapZoomControls = ({ map }: MapZoomControlsProps) => {
+  const { t } = useI18n();
   const handleZoomIn = useCallback(() => {
     if (map) {
       const level = map.getLevel();
@@ -34,14 +36,14 @@ const MapZoomControls = ({ map }: MapZoomControlsProps) => {
       <IconButton
         className='size-11 border-transparent hover:border-transparent'
         icon={<MapAddIcon className='size-4' />}
-        ariaLabel='지도 확대'
+        ariaLabel={t('지도 확대', 'Zoom in')}
         onClick={handleZoomIn}
         variant='secondary'
       />
       <IconButton
         icon={<MapRemoveIcon className='size-4' />}
         className='size-11 border-transparent hover:border-transparent'
-        ariaLabel='지도 축소'
+        ariaLabel={t('지도 축소', 'Zoom out')}
         onClick={handleZoomOut}
         variant='secondary'
       />

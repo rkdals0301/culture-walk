@@ -1,3 +1,6 @@
+'use client';
+
+import { useI18n } from '@/i18n/useI18n';
 import { getCultureTone } from '@/utils/cultureCategory';
 import { getPosterLines } from '@/utils/posterLettering';
 
@@ -29,6 +32,7 @@ const CultureImageFallback = ({
   decorative = false,
   ratio = 1.41,
 }: CultureImageFallbackProps) => {
+  const { t } = useI18n();
   const footer = details.filter(Boolean);
   const lines = getPosterLines(title, { maxHeight: ratio * 100 - (footer.length > 0 ? 40 : 16) });
 
@@ -37,7 +41,7 @@ const CultureImageFallback = ({
       className='size-full overflow-hidden'
       style={{ containerType: 'inline-size' }}
       role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : `${title}, 대표 이미지 없음`}
+      aria-label={decorative ? undefined : t(`${title}, 대표 이미지 없음`, `${title}, no image available`)}
       aria-hidden={decorative ? true : undefined}
     >
       <div

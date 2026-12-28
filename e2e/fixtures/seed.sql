@@ -173,3 +173,21 @@ INSERT INTO culture_tour_api_details (
   1,
   '2099-01-01T00:00:00.000Z'
 );
+
+INSERT INTO culture_translations (
+  source_key,
+  origin,
+  source_version,
+  title,
+  place,
+  texts_json,
+  updated_at
+) VALUES (
+  'tourapi:101',
+  'machine',
+  '2099-01-01T00:00:00.000Z',
+  'Culture Walk Test Concert',
+  'Culture Walk Test Hall',
+  '{"overview":"An introduction for the end-to-end test.","eventTime":"Daily 19:00","useTarget":"All ages"}',
+  '2099-01-01T00:00:00.000Z'
+);

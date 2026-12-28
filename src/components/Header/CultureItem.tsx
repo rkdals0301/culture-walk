@@ -1,5 +1,9 @@
+'use client';
+
 import CultureCategoryBadge from '@/components/Common/CultureCategoryBadge';
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
+import { formatRegionName } from '@/i18n/koreanNames';
+import { useI18n } from '@/i18n/useI18n';
 import { FormattedCultureListItem } from '@/types/culture';
 import { GeoPoint, calculateDistanceMeters, formatDistance } from '@/utils/geo';
 
@@ -16,6 +20,7 @@ interface CultureItemProps {
 }
 
 const CultureItem = ({ culture, isSelected = false, currentLocation = null }: CultureItemProps) => {
+  const { locale, t } = useI18n();
   const [imgSrc, setImgSrc] = useState(culture.mainImage);
   const [imageFailed, setImageFailed] = useState(false);
 
@@ -55,7 +60,7 @@ const CultureItem = ({ culture, isSelected = false, currentLocation = null }: Cu
         <div className='mb-1.5 flex items-center gap-2'>
           <CultureCategoryBadge classification={culture.classification} className='shrink-0 px-1.5 py-0.5 text-xs' />
           <span className='truncate text-xs font-medium text-[var(--color-text-secondary)]'>
-            {culture.guName || '전국'}
+            {culture.guName ? formatRegionName(culture.guName, locale) : t('전국', 'Nationwide')}
           </span>
           {isSelected && (
             <span className='ml-auto size-2 shrink-0 rounded-full bg-[var(--color-brand-primary)]' aria-hidden='true' />

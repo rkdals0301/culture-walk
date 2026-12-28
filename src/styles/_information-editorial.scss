@@ -791,6 +791,11 @@
       padding: 0.95rem 0.85rem;
     }
 
+    // "Performances" does not fit the width of the Korean names.
+    .info-category-item:lang(en) {
+      grid-template-columns: 7.25rem minmax(0, 1fr);
+    }
+
     .info-page-shell .info-category-name {
       font-size: 1rem;
     }

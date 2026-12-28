@@ -121,6 +121,13 @@ const isFiniteNumber = (value: unknown): value is number => typeof value === 'nu
 const isStringRecord = (value: unknown): value is Record<string, string> =>
   isRecord(value) && Object.values(value).every(entry => typeof entry === 'string');
 
+const isStoredEnglish = (value: unknown) =>
+  value === undefined ||
+  (isRecord(value) &&
+    (value.source === 'official' || value.source === 'machine') &&
+    hasStringFields(value, ['title', 'place']) &&
+    (value.texts === undefined || isStringRecord(value.texts)));
+
 const isStoredCultureListItem = (value: unknown): value is StoredCultureListItem =>
   isRecord(value) &&
   isPositiveSafeInteger(value.id) &&
@@ -129,7 +136,8 @@ const isStoredCultureListItem = (value: unknown): value is StoredCultureListItem
   isFiniteNumber(value.lng) &&
   isStoredDateInput(value.startDate) &&
   isStoredDateInput(value.endDate) &&
-  (value.searchText === undefined || typeof value.searchText === 'string');
+  (value.searchText === undefined || typeof value.searchText === 'string') &&
+  isStoredEnglish(value.en);
 
 const parseStoredCultureListItem = (value: unknown): CultureSearchableListItem | null => {
   if (!isStoredCultureListItem(value)) return null;
@@ -160,6 +168,7 @@ const isStoredCulturePayload = (value: unknown): value is StoredCulturePayload =
     !isFiniteNumber(value.lng) ||
     !isStoredDateInput(value.startDate) ||
     !isStoredDateInput(value.endDate) ||
+    !isStoredEnglish(value.en) ||
     (value.address !== undefined && typeof value.address !== 'string') ||
     (value.createdAt !== undefined && !isStoredDateInput(value.createdAt)) ||
     (value.updatedAt !== undefined && !isStoredDateInput(value.updatedAt))

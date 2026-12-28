@@ -1,6 +1,8 @@
 'use client';
 
 import { HeadlineSelect } from '@/components/Common/filters/HeadlineSelect';
+import { formatRegionName } from '@/i18n/koreanNames';
+import { useI18n } from '@/i18n/useI18n';
 import { CULTURE_CATEGORY_OPTIONS, type CultureCategoryKey } from '@/utils/cultureCategory';
 import { CULTURE_PERIOD_OPTIONS, type CulturePeriodKey, isCulturePeriodKey } from '@/utils/culturePeriod';
 
@@ -23,15 +25,6 @@ interface FeedHeaderProps {
   onSelectPeriod: (period: CulturePeriodKey) => void;
 }
 
-const PERIOD_OPTIONS = CULTURE_PERIOD_OPTIONS.map(({ key, label }) => ({
-  value: key,
-  label: key === 'all' ? '앞으로' : label,
-}));
-const CATEGORY_OPTIONS = CULTURE_CATEGORY_OPTIONS.map(({ key, label }) => ({
-  value: key,
-  label: key === 'all' ? '모든 행사' : label,
-}));
-
 const FeedHeader = ({
   totalCount,
   isCountReady,
@@ -46,6 +39,7 @@ const FeedHeader = ({
   period,
   onSelectPeriod,
 }: FeedHeaderProps) => {
+  const { locale, t } = useI18n();
   const [inputValue, setInputValue] = useState(searchQuery);
 
   useEffect(() => {
@@ -75,48 +69,82 @@ const FeedHeader = ({
       ? regionOptions
       : [...regionOptions, selectedRegion];
 
+  const periodSelect = (
+    <HeadlineSelect
+      label={t('날짜 필터', 'Date filter')}
+      value={period}
+      options={CULTURE_PERIOD_OPTIONS.map(({ key, label, labelEn }) => ({
+        value: key,
+        label: key === 'all' ? t('앞으로', 'from now on') : t(label, labelEn.toLowerCase()),
+      }))}
+      onChange={value => {
+        if (isCulturePeriodKey(value)) onSelectPeriod(value);
+      }}
+    />
+  );
+  const regionSelect = (
+    <HeadlineSelect
+      label={t('지역 필터', 'Area filter')}
+      value={selectedRegion}
+      options={[
+        { value: 'all', label: t('전국', 'Korea') },
+        ...regions.map(region => ({ value: region, label: formatRegionName(region, locale) })),
+      ]}
+      onChange={onSelectRegion}
+    />
+  );
+  const categorySelect = (
+    <HeadlineSelect
+      label={t('카테고리 필터', 'Type filter')}
+      value={selectedCategory}
+      options={CULTURE_CATEGORY_OPTIONS.map(({ key, label, labelEn }) => ({
+        value: key,
+        label: key === 'all' ? t('모든 행사', 'events') : t(label, labelEn.toLowerCase()),
+      }))}
+      onChange={value => {
+        const option = CULTURE_CATEGORY_OPTIONS.find(({ key }) => key === value);
+        if (option) onSelectCategory(option.key);
+      }}
+    />
+  );
+  const count = (
+    <span aria-live='polite' aria-atomic='true' className='tabular-nums'>
+      {isCountReady && t(`${totalCount.toLocaleString('ko-KR')}개`, totalCount.toLocaleString('en-US'))}
+    </span>
+  );
+
   return (
     <header className='mx-auto max-w-[90rem] px-4 pb-4 pt-[4.75rem] sm:px-6 sm:pb-6 sm:pt-24 lg:px-8 lg:pt-28'>
-      <h1 className='sr-only'>전국 문화행사 둘러보기</h1>
+      <h1 className='sr-only'>{t('전국 문화행사 둘러보기', 'Browse events across Korea')}</h1>
       <div className='flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-12'>
         <div
           role='group'
-          aria-label='행사 조건'
+          aria-label={t('행사 조건', 'Event filters')}
           className='text-balance text-[clamp(2.1rem,9.4vw,2.75rem)] font-extrabold leading-[1.32] tracking-[-0.045em] sm:text-5xl sm:leading-[1.3] lg:text-[3.75rem] lg:leading-[1.28]'
         >
-          <span className='block sm:mr-[0.25em] sm:inline'>
-            <HeadlineSelect
-              label='날짜 필터'
-              value={period}
-              options={PERIOD_OPTIONS}
-              onChange={value => {
-                if (isCulturePeriodKey(value)) onSelectPeriod(value);
-              }}
-            />
-          </span>
-          <span className='block sm:inline'>
-            <HeadlineSelect
-              label='지역 필터'
-              value={selectedRegion}
-              options={[{ value: 'all', label: '전국' }, ...regions.map(region => ({ value: region, label: region }))]}
-              onChange={onSelectRegion}
-            />
-            <span aria-hidden='true'>에서 열리는 </span>
-          </span>
-          <span className='block sm:inline'>
-            <HeadlineSelect
-              label='카테고리 필터'
-              value={selectedCategory}
-              options={CATEGORY_OPTIONS}
-              onChange={value => {
-                const option = CULTURE_CATEGORY_OPTIONS.find(({ key }) => key === value);
-                if (option) onSelectCategory(option.key);
-              }}
-            />{' '}
-            <span aria-live='polite' aria-atomic='true' className='tabular-nums'>
-              {isCountReady && `${totalCount.toLocaleString('ko-KR')}개`}
-            </span>
-          </span>
+          {locale === 'en' ? (
+            <>
+              <span className='block sm:inline'>
+                {count} {categorySelect}
+              </span>{' '}
+              <span className='block sm:inline'>
+                <span aria-hidden='true'>in </span>
+                {regionSelect}
+              </span>{' '}
+              <span className='block sm:inline'>{periodSelect}</span>
+            </>
+          ) : (
+            <>
+              <span className='block sm:mr-[0.25em] sm:inline'>{periodSelect}</span>
+              <span className='block sm:inline'>
+                {regionSelect}
+                <span aria-hidden='true'>에서 열리는 </span>
+              </span>
+              <span className='block sm:inline'>
+                {categorySelect} {count}
+              </span>
+            </>
+          )}
         </div>
 
         <form
@@ -125,7 +153,7 @@ const FeedHeader = ({
           className='flex h-12 w-full items-center border-2 border-[var(--color-input-border)] bg-[var(--color-input-bg)] pl-3 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)] lg:mb-3 lg:w-80 lg:shrink-0'
         >
           <label htmlFor='feed-search-input' className='sr-only'>
-            문화행사 검색
+            {t('문화행사 검색', 'Search events')}
           </label>
           <Search aria-hidden='true' className='size-5 shrink-0' strokeWidth={2.4} />
           <input
@@ -133,7 +161,7 @@ const FeedHeader = ({
             type='text'
             value={inputValue}
             onChange={handleInputChange}
-            placeholder='행사, 장소, 지역 검색'
+            placeholder={t('행사, 장소, 지역 검색', 'Search events, venues, areas')}
             enterKeyHint='search'
             className='h-full min-w-0 flex-1 bg-transparent px-2.5 text-base font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none'
             autoComplete='off'
@@ -144,7 +172,7 @@ const FeedHeader = ({
               type='button'
               onClick={handleClear}
               className='flex size-11 shrink-0 items-center justify-center hover:bg-[var(--color-surface-chip)]'
-              aria-label='검색어 지우기'
+              aria-label={t('검색어 지우기', 'Clear search')}
             >
               <X aria-hidden='true' className='size-5' strokeWidth={2.4} />
             </button>

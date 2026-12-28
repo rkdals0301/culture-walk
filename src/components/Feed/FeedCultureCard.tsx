@@ -2,6 +2,8 @@
 
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
 import SaveCultureButton from '@/components/Common/SaveCultureButton';
+import { formatClassification, formatRegionName } from '@/i18n/koreanNames';
+import { useI18n } from '@/i18n/useI18n';
 import { FormattedCultureListItem } from '@/types/culture';
 import { getCulturePriceTone } from '@/utils/cultureDisplayUtils';
 import { formatCulturePeriodLabel } from '@/utils/culturePeriodLabel';
@@ -34,6 +36,7 @@ const FeedCultureCard = ({
   isAboveFold = false,
   isLcpCandidate = false,
 }: FeedCultureCardProps) => {
+  const { href, locale, t } = useI18n();
   const [imageFailed, setImageFailed] = useState(false);
   const imgSrc = culture.mainImage;
   const hasCultureImage =
@@ -46,19 +49,26 @@ const FeedCultureCard = ({
   }, [currentLocation, culture.lat, culture.lng]);
 
   const timing = useMemo(
-    () => getCultureTimingStatus(culture.startDate, culture.endDate),
-    [culture.startDate, culture.endDate]
+    () => getCultureTimingStatus(culture.startDate, culture.endDate, new Date(), locale),
+    [culture.startDate, culture.endDate, locale]
   );
-  const periodLabel = formatCulturePeriodLabel(culture.startDate, culture.endDate) ?? culture.displayDate;
-  const region = culture.guName || '전국';
+  const periodLabel =
+    formatCulturePeriodLabel(culture.startDate, culture.endDate, new Date(), locale) ?? culture.displayDate;
+  const region = culture.guName ? formatRegionName(culture.guName, locale) : t('전국', 'Nationwide');
   const priceTone = getCulturePriceTone(culture);
   const priceLabel =
-    priceTone === 'free' ? '무료' : priceTone === 'partial' ? '부분 무료' : priceTone === 'paid' ? '유료' : null;
+    priceTone === 'free'
+      ? t('무료', 'Free')
+      : priceTone === 'partial'
+        ? t('부분 무료', 'Partly free')
+        : priceTone === 'paid'
+          ? t('유료', 'Paid')
+          : null;
   const accessibleLabel = [
     culture.title,
     culture.displayDate,
     timing?.text,
-    culture.classification || '문화행사',
+    formatClassification(culture.classification, locale),
     region,
     distance,
     culture.displayPlace,
@@ -70,7 +80,7 @@ const FeedCultureCard = ({
   return (
     <article className={clsx('feed-card relative flex flex-col', isAboveFold && 'feed-card-above-fold')}>
       <Link
-        href={`/cultures/${culture.id}`}
+        href={href(`/cultures/${culture.id}`)}
         onClick={() => onOpenCulture(culture)}
         aria-label={accessibleLabel}
         className='group flex flex-col focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'

@@ -1,10 +1,12 @@
-import { getCulturePublicRead } from '@/services/cultureReadModel';
+import { formatClassification, formatRegionName } from '@/i18n/koreanNames';
+import { type Locale, getTranslate, localizePath } from '@/i18n/locale';
 import { getRuntimeDeps } from '@/server/cloudflare';
 import type { RuntimeDeps } from '@/server/runtimeTypes';
+import { getCulturePublicRead } from '@/services/cultureReadModel';
 import type { FormattedCultureDetail } from '@/types/culture';
-import { formatCultureData } from '@/utils/cultureUtils';
 import { getCultureTimingStatus } from '@/utils/cultureTimingStatus';
-import { OG_IMAGE_URL, SITE_NAME, SITE_URL } from '@/utils/siteMetadata';
+import { formatCultureData } from '@/utils/cultureUtils';
+import { OG_IMAGE_URL, SITE_URL, getSiteName } from '@/utils/siteMetadata';
 
 import { cache } from 'react';
 
@@ -13,33 +15,37 @@ import type { Metadata } from 'next';
 export const parseCultureId = (value: string) => (/^[1-9]\d*$/.test(value) ? Number(value) : null);
 
 export type FormattedCultureDetailLookup =
-  | { status: 'found'; culture: FormattedCultureDetail }
+  | { status: 'found'; culture: FormattedCultureDetail; hasEnglish: boolean }
   | { status: 'not-found' }
   | { status: 'unavailable' };
 
 export const resolveFormattedCultureDetailLookupById = async (
   id: number,
-  deps: RuntimeDeps
+  deps: RuntimeDeps,
+  locale: Locale = 'ko'
 ): Promise<FormattedCultureDetailLookup> => {
   const result = await getCulturePublicRead(id, deps);
   if (!result.culture) {
     return result.readModelAvailable ? { status: 'not-found' } : { status: 'unavailable' };
   }
 
-  const culture = formatCultureData([result.culture])[0];
-  return culture ? { status: 'found', culture } : { status: 'not-found' };
+  // Korean pages do not need the English copy in their HTML.
+  const { en, ...koreanCulture } = result.culture;
+  const culture = formatCultureData([locale === 'en' && en ? { ...koreanCulture, en } : koreanCulture], locale)[0];
+  return culture ? { status: 'found', culture, hasEnglish: Boolean(en) } : { status: 'not-found' };
 };
 
-type CultureDetailLookupById = (id: number) => Promise<FormattedCultureDetailLookup>;
+type CultureDetailLookupById = (id: number, locale?: Locale) => Promise<FormattedCultureDetailLookup>;
 
 export const createCachedCultureDetailLookupById = (
   loadDeps: () => Promise<RuntimeDeps>,
   requestCache: (lookup: CultureDetailLookupById) => CultureDetailLookupById = cache
-) => requestCache(async id => resolveFormattedCultureDetailLookupById(id, await loadDeps()));
+) => requestCache(async (id, locale) => resolveFormattedCultureDetailLookupById(id, await loadDeps(), locale));
 
 export const getFormattedCultureDetailLookupById = createCachedCultureDetailLookupById(getRuntimeDeps);
 
-export const getCultureCanonicalUrl = (id: number) => `${SITE_URL}/cultures/${id}`;
+export const getCultureCanonicalUrl = (id: number, locale: Locale = 'ko') =>
+  `${SITE_URL}${localizePath(`/cultures/${id}`, locale)}`;
 
 const getEventImageUrl = (mainImage?: string) => {
   const imageUrl = mainImage?.trim();
@@ -97,32 +103,46 @@ const getFeeSignals = (culture: FormattedCultureDetail) => {
   return { feeText, hasFreeSignal, hasPaidSignal, isConditionallyFree, isAccessibleForFree };
 };
 
-const createCultureDescription = (culture: FormattedCultureDetail) =>
+const createCultureDescription = (culture: FormattedCultureDetail, locale: Locale) =>
   (
     culture.overview?.trim() ||
     culture.programIntroduction?.trim() ||
     culture.etcDescription?.trim() ||
-    `${culture.title} - ${culture.displayDate} (${culture.displayPlace}). 일정, 장소, 관람료, 상세 정보 안내.`
+    `${culture.title} - ${culture.displayDate} (${culture.displayPlace}). ${getTranslate(locale)(
+      '일정, 장소, 관람료, 상세 정보 안내.',
+      'Dates, place, admission and details.'
+    )}`
   ).slice(0, 155);
 
-export const createMissingCultureMetadata = (id: number | null): Metadata => ({
-  title: { absolute: `행사를 찾을 수 없습니다 | ${SITE_NAME}` },
-  description: '요청한 문화행사 상세 정보를 찾을 수 없습니다.',
+export const createMissingCultureMetadata = (id: number | null, locale: Locale = 'ko'): Metadata => ({
+  title: { absolute: `${getTranslate(locale)('행사를 찾을 수 없습니다', 'Event not found')} | ${getSiteName(locale)}` },
+  description: getTranslate(locale)('요청한 문화행사 상세 정보를 찾을 수 없습니다.', 'We could not find this event.'),
   robots: { index: false, follow: true },
-  ...(id ? { alternates: { canonical: getCultureCanonicalUrl(id) } } : {}),
+  ...(id ? { alternates: { canonical: getCultureCanonicalUrl(id, locale) } } : {}),
 });
 
-export const createUnavailableCultureMetadata = (id: number | null): Metadata => ({
-  title: { absolute: `일시적으로 불러올 수 없습니다 | ${SITE_NAME}` },
-  description: '문화행사 상세 정보를 일시적으로 불러올 수 없습니다. 잠시 후 다시 시도해주세요.',
+export const createUnavailableCultureMetadata = (id: number | null, locale: Locale = 'ko'): Metadata => ({
+  title: {
+    absolute: `${getTranslate(locale)('일시적으로 불러올 수 없습니다', 'Temporarily unavailable')} | ${getSiteName(locale)}`,
+  },
+  description: getTranslate(locale)(
+    '문화행사 상세 정보를 일시적으로 불러올 수 없습니다. 잠시 후 다시 시도해주세요.',
+    'This event cannot be loaded right now. Please try again shortly.'
+  ),
   robots: { index: false, follow: false },
-  ...(id ? { alternates: { canonical: getCultureCanonicalUrl(id) } } : {}),
+  ...(id ? { alternates: { canonical: getCultureCanonicalUrl(id, locale) } } : {}),
 });
 
-export const createCultureDetailMetadata = (culture: FormattedCultureDetail): Metadata => {
-  const title = `${culture.title} | ${SITE_NAME}`;
-  const description = createCultureDescription(culture);
-  const canonicalUrl = getCultureCanonicalUrl(culture.id);
+export const createCultureDetailMetadata = (
+  culture: FormattedCultureDetail,
+  locale: Locale = 'ko',
+  hasEnglish = Boolean(culture.en)
+): Metadata => {
+  const t = getTranslate(locale);
+  const siteName = getSiteName(locale);
+  const title = `${culture.title} | ${siteName}`;
+  const description = createCultureDescription(culture, locale);
+  const canonicalUrl = getCultureCanonicalUrl(culture.id, locale);
   const eventImageUrl = getEventImageUrl(culture.mainImage);
   const shareImageUrl = eventImageUrl ?? OG_IMAGE_URL;
   const openGraphImage = eventImageUrl
@@ -138,14 +158,27 @@ export const createCultureDetailMetadata = (culture: FormattedCultureDetail): Me
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: canonicalUrl },
+    alternates: {
+      canonical: canonicalUrl,
+      ...(hasEnglish
+        ? {
+            languages: {
+              ko: getCultureCanonicalUrl(culture.id),
+              en: getCultureCanonicalUrl(culture.id, 'en'),
+              'x-default': getCultureCanonicalUrl(culture.id),
+            },
+          }
+        : {}),
+    },
+    // An English page whose content is still Korean has nothing to offer in search results.
+    ...(locale === 'en' && !hasEnglish ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       type: 'article',
-      locale: 'ko_KR',
+      locale: t('ko_KR', 'en_US'),
       url: canonicalUrl,
       title,
       description,
-      siteName: SITE_NAME,
+      siteName,
       images: [openGraphImage],
       publishedTime: toIsoDate(culture.registrationDate),
       modifiedTime: toIsoDate(culture.updatedAt),
@@ -156,12 +189,24 @@ export const createCultureDetailMetadata = (culture: FormattedCultureDetail): Me
       description,
       images: [shareImageUrl],
     },
-    keywords: [culture.classification, culture.guName, '전국 문화행사', '지역 축제', '공연'].filter(Boolean),
+    keywords: (locale === 'en'
+      ? [
+          formatClassification(culture.classification, locale),
+          formatRegionName(culture.guName, locale),
+          'events in Korea',
+          'Korea festivals',
+        ]
+      : [culture.classification, culture.guName, '전국 문화행사', '지역 축제', '공연']
+    ).filter(Boolean),
   };
 };
 
-export const createCultureEventStructuredData = (culture: FormattedCultureDetail, now = Date.now()) => {
-  const eventUrl = getCultureCanonicalUrl(culture.id);
+export const createCultureEventStructuredData = (
+  culture: FormattedCultureDetail,
+  now = Date.now(),
+  locale: Locale = 'ko'
+) => {
+  const eventUrl = getCultureCanonicalUrl(culture.id, locale);
   const eventImageUrl = getEventImageUrl(culture.mainImage);
   const { feeText, hasFreeSignal, hasPaidSignal, isConditionallyFree, isAccessibleForFree } = getFeeSignals(culture);
   const isFree = hasFreeSignal && !hasPaidSignal && !isConditionallyFree;
@@ -175,8 +220,9 @@ export const createCultureEventStructuredData = (culture: FormattedCultureDetail
     '@type': 'Event',
     '@id': `${eventUrl}#event`,
     name: culture.title,
+    ...(culture.original ? { alternateName: culture.original.title } : {}),
     url: eventUrl,
-    inLanguage: 'ko-KR',
+    inLanguage: locale === 'en' && culture.en ? 'en-US' : 'ko-KR',
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     eventStatus: hasEnded ? 'https://schema.org/EventCompleted' : 'https://schema.org/EventScheduled',
     startDate: toEventDate(culture.startDate),
@@ -194,10 +240,10 @@ export const createCultureEventStructuredData = (culture: FormattedCultureDetail
     },
     image: [eventImageUrl ?? OG_IMAGE_URL],
     dateModified: toIsoDate(culture.updatedAt),
-    description: createCultureDescription(culture),
+    description: createCultureDescription(culture, locale),
     organizer: {
       '@type': 'Organization',
-      name: culture.organizationName || SITE_NAME,
+      name: culture.organizationName || getSiteName(locale),
       url: culture.homepageAddress || SITE_URL,
     },
     isAccessibleForFree,

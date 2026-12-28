@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/useI18n';
 import type { CultureMapCluster, FormattedCultureListItem } from '@/types/culture';
 import type { GeoPoint } from '@/utils/geo';
 import type { CoordinateGroup } from '@/utils/mapMarkers';
@@ -33,6 +34,7 @@ export const useKakaoMapMarkers = ({
   onClusterClick,
   onMarkerGroupClick,
 }: UseKakaoMapMarkersOptions) => {
+  const { t } = useI18n();
   const markerRefs = useRef<kakao.maps.Marker[]>([]);
   const currentLocationMarkerRef = useRef<kakao.maps.Marker | null>(null);
 
@@ -59,8 +61,14 @@ export const useKakaoMapMarkers = ({
         button.type = 'button';
         button.className = 'map-server-cluster';
         button.textContent = cluster.count.toLocaleString();
-        button.setAttribute('aria-label', `이 영역의 행사 ${cluster.count.toLocaleString()}개, 확대해서 보기`);
-        button.title = '확대해서 행사 보기';
+        button.setAttribute(
+          'aria-label',
+          t(
+            `이 영역의 행사 ${cluster.count.toLocaleString()}개, 확대해서 보기`,
+            `${cluster.count.toLocaleString()} events in this area, zoom in`
+          )
+        );
+        button.title = t('확대해서 행사 보기', 'Zoom in to see events');
 
         const handleClick = () => onClusterClick(cluster);
         button.addEventListener('click', handleClick);
@@ -142,6 +150,7 @@ export const useKakaoMapMarkers = ({
     onClusterClick,
     onMarkerGroupClick,
     selectedCultureId,
+    t,
     visibleClusters,
   ]);
 
@@ -155,7 +164,7 @@ export const useKakaoMapMarkers = ({
     const kakaoMaps = window.kakao.maps;
     const marker = new kakaoMaps.Marker({
       map: mapInstance,
-      title: '현재 위치',
+      title: t('현재 위치', 'My location'),
       position: new kakaoMaps.LatLng(currentLocation.lat, currentLocation.lng),
       image: new kakaoMaps.MarkerImage(
         '/assets/images/map-marker-current-location-icon.svg',
@@ -171,5 +180,5 @@ export const useKakaoMapMarkers = ({
         currentLocationMarkerRef.current = null;
       }
     };
-  }, [currentLocation, mapInstance, markerGroups.length]);
+  }, [currentLocation, mapInstance, markerGroups.length, t]);
 };

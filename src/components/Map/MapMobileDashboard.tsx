@@ -1,9 +1,12 @@
+'use client';
+
 import { LocationToggle } from '@/components/Common/FilterControls';
 import { MapFilterControls, MapSortControl } from '@/components/Map/MapControls';
 import MapListPanelContent from '@/components/Map/MapListPanelContent';
 import MapResultSummary from '@/components/Map/MapResultSummary';
 import MapSearchField from '@/components/Map/MapSearchField';
 import type { MapDashboardViewModel } from '@/components/Map/mapDashboardModel';
+import { useI18n } from '@/i18n/useI18n';
 
 import clsx from 'clsx';
 import { ChevronUp, List, ListFilter, MapPinned } from 'lucide-react';
@@ -23,6 +26,7 @@ const MapMobileDashboard = ({
   setIsMobileFiltersOpen,
   setIsMobileSheetVisible,
 }: MapMobileDashboardProps) => {
+  const { t } = useI18n();
   const {
     actions: {
       onCategoryChange: handleCategoryChange,
@@ -77,7 +81,7 @@ const MapMobileDashboard = ({
             type='button'
             className='flex w-full shrink-0 cursor-grab items-center justify-center pb-1 pt-2.5 active:cursor-grabbing'
             onClick={() => setIsMobileSheetVisible(false)}
-            aria-label='행사 목록 접고 지도 보기'
+            aria-label={t('행사 목록 접고 지도 보기', 'Hide the event list and show the map')}
           >
             <div className='bg-[var(--color-text-tertiary)]/35 hover:bg-[var(--color-text-tertiary)]/60 h-1.5 w-10 rounded-full transition-colors' />
           </button>
@@ -85,17 +89,20 @@ const MapMobileDashboard = ({
           <div className='border-b border-[var(--color-border-primary)] px-4 pb-2.5 pt-1'>
             <div className='flex items-center justify-between gap-3'>
               <div className='flex items-center gap-2'>
-                <h3 className='text-xl font-extrabold text-[var(--color-text-primary)]'>행사 목록</h3>
-                <span className='text-xl font-extrabold tabular-nums'>{viewportCount.toLocaleString()}개</span>
+                <h3 className='text-xl font-extrabold text-[var(--color-text-primary)]'>{t('행사 목록', 'Events')}</h3>
+                <span className='text-xl font-extrabold tabular-nums'>
+                  {viewportCount.toLocaleString()}
+                  {t('개', '')}
+                </span>
               </div>
               <button
                 type='button'
                 onClick={() => setIsMobileSheetVisible(false)}
                 className='inline-flex min-h-11 shrink-0 items-center gap-1.5 border border-[var(--color-border-primary)] bg-[var(--color-surface-chip)] px-3.5 text-sm font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-interactive-hover)] active:scale-[0.98]'
-                aria-label='목록 접고 지도 보기'
+                aria-label={t('목록 접고 지도 보기', 'Hide the list and show the map')}
               >
                 <MapPinned aria-hidden='true' className='size-4 text-[var(--color-brand-primary)]' strokeWidth={2.2} />
-                <span>지도 보기</span>
+                <span>{t('지도 보기', 'Map')}</span>
               </button>
             </div>
 
@@ -128,7 +135,7 @@ const MapMobileDashboard = ({
                 )}
               >
                 <ListFilter aria-hidden='true' className='size-3.5' strokeWidth={2} />
-                <span>필터</span>
+                <span>{t('필터', 'Filters')}</span>
                 {activeFilterLabels.length > 0 && (
                   <span className='flex size-4.5 min-w-[18px] items-center justify-center bg-[var(--color-brand-on-primary)] px-1 text-sm font-bold text-[var(--color-brand-primary)]'>
                     {activeFilterLabels.length}
@@ -210,7 +217,12 @@ const MapMobileDashboard = ({
           >
             <List aria-hidden='true' className='size-5' strokeWidth={2.2} />
             <span className='whitespace-nowrap'>
-              {isClustered ? '지도를 확대하면 목록 보기' : `현재 영역 ${viewportCount.toLocaleString()}개 보기`}
+              {isClustered
+                ? t('지도를 확대하면 목록 보기', 'Zoom in to see the list')
+                : t(
+                    `현재 영역 ${viewportCount.toLocaleString()}개 보기`,
+                    `Show ${viewportCount.toLocaleString()} in this area`
+                  )}
             </span>
           </button>
         </div>

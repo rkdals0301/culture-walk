@@ -10,6 +10,9 @@ import CultureDetailFacts from '@/components/CultureDetail/CultureDetailFacts';
 import CultureDetailGallery from '@/components/CultureDetail/CultureDetailGallery';
 import CultureDetailHeader from '@/components/CultureDetail/CultureDetailHeader';
 import CultureDetailSections from '@/components/CultureDetail/CultureDetailSections';
+import EnglishSourceNote from '@/components/CultureDetail/EnglishSourceNote';
+import { formatRegionName } from '@/i18n/koreanNames';
+import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
 import { getCultureDetailViewModel } from '@/utils/cultureDetailViewModel';
 import { getCultureTimingStatus } from '@/utils/cultureTimingStatus';
@@ -21,12 +24,13 @@ interface CultureDetailViewProps {
 }
 
 const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
-  const detail = useMemo(() => getCultureDetailViewModel(culture), [culture]);
+  const { locale } = useI18n();
+  const detail = useMemo(() => getCultureDetailViewModel(culture, locale), [culture, locale]);
   const { imageList } = detail;
 
   const dday = useMemo(
-    () => getCultureTimingStatus(culture.startDate, culture.endDate),
-    [culture.startDate, culture.endDate]
+    () => getCultureTimingStatus(culture.startDate, culture.endDate, new Date(), locale),
+    [culture.startDate, culture.endDate, locale]
   );
   return (
     <div
@@ -62,8 +66,10 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
                   {dday.text}
                 </span>
               )}
-              {culture.guName && <span className='px-1'>{culture.guName}</span>}
+              {culture.guName && <span className='px-1'>{formatRegionName(culture.guName, locale)}</span>}
             </div>
+
+            <EnglishSourceNote culture={culture} />
 
             <CultureDetailFacts culture={culture} detail={detail} />
 

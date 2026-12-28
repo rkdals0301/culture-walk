@@ -10,6 +10,8 @@ import { useExploreContext } from '@/context/ExploreContext';
 import { useKakaoMapInstance } from '@/hooks/useKakaoMapInstance';
 import { useKakaoMapMarkers } from '@/hooks/useKakaoMapMarkers';
 import { useKakaoMapViewport } from '@/hooks/useKakaoMapViewport';
+import { stripLocale } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
 import type { CultureMapCluster, CultureMapViewport, FormattedCultureListItem } from '@/types/culture';
 import {
   getMapCamera,
@@ -52,6 +54,7 @@ const MapView = ({
   onMapSdkError,
   onContinueWithList,
 }: MapViewProps) => {
+  const { locale, t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -121,17 +124,21 @@ const MapView = ({
     (id: number) => {
       setPendingDetailId(id);
       setActiveMarkerId(id);
-      const detailUrl = createMapExploreUrl(`/map/${id}`, {
-        searchQuery,
-        mapCategory,
-        mapRegion,
-        mapFreeOnly,
-        mapPeriod,
-        sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
-        mapListScrollTop: getMapListScrollTop(),
-        listOpen: false,
-        mapCamera: currentLocation || shouldHideMapCameraInUrl() ? null : getCurrentMapCamera(),
-      });
+      const detailUrl = createMapExploreUrl(
+        `/map/${id}`,
+        {
+          searchQuery,
+          mapCategory,
+          mapRegion,
+          mapFreeOnly,
+          mapPeriod,
+          sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
+          mapListScrollTop: getMapListScrollTop(),
+          listOpen: false,
+          mapCamera: currentLocation || shouldHideMapCameraInUrl() ? null : getCurrentMapCamera(),
+        },
+        locale
+      );
       if (selectedCultureId !== null) {
         router.replace(detailUrl);
         return;
@@ -142,6 +149,7 @@ const MapView = ({
     [
       currentLocation,
       getCurrentMapCamera,
+      locale,
       mapCategory,
       mapFreeOnly,
       mapPeriod,
@@ -194,7 +202,7 @@ const MapView = ({
   }, [selectedCultureId]);
 
   useEffect(() => {
-    if (pathname === '/map') {
+    if (stripLocale(pathname) === '/map') {
       setPendingDetailId(null);
       return;
     }
@@ -224,13 +232,16 @@ const MapView = ({
   return (
     <div className='relative size-full'>
       <p id='culture-map-description' className='sr-only'>
-        전국 문화행사 위치를 보여주는 지도입니다. 지도 대신 행사 목록에서 같은 정보를 확인할 수 있습니다.
+        {t(
+          '전국 문화행사 위치를 보여주는 지도입니다. 지도 대신 행사 목록에서 같은 정보를 확인할 수 있습니다.',
+          'A map of event locations in Korea. The event list has the same information.'
+        )}
       </p>
       <div
         ref={mapContainerRef}
         className='map-canvas size-full'
         role='region'
-        aria-label='전국 문화행사 지도'
+        aria-label={t('전국 문화행사 지도', 'Map of events in Korea')}
         aria-describedby='culture-map-description'
         style={{ pointerEvents: 'auto', touchAction: 'auto' }}
       />
@@ -248,7 +259,7 @@ const MapView = ({
       {isMapReady && isLoading && (
         <div className='pointer-events-none absolute left-3 right-3 top-20 z-20 md:left-auto md:right-6 md:max-w-xs'>
           <div className='surface-panel px-3 py-2 text-xs font-medium text-[var(--color-text-secondary)]'>
-            행사 데이터를 불러오는 중입니다.
+            {t('행사 데이터를 불러오는 중입니다.', 'Loading events.')}
           </div>
         </div>
       )}
@@ -263,8 +274,10 @@ const MapView = ({
             <AlertCircle className='size-4' strokeWidth={2} />
           </span>
           <div className='min-w-0'>
-            <p className='font-semibold'>행사 데이터를 불러오지 못했습니다.</p>
-            <p className='mt-1 text-xs leading-5 text-[var(--color-text-secondary)]'>잠시 후 다시 시도해 주세요.</p>
+            <p className='font-semibold'>{t('행사 데이터를 불러오지 못했습니다.', 'We could not load the events.')}</p>
+            <p className='mt-1 text-xs leading-5 text-[var(--color-text-secondary)]'>
+              {t('잠시 후 다시 시도해 주세요.', 'Please try again shortly.')}
+            </p>
           </div>
         </div>
       )}

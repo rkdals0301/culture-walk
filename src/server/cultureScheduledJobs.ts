@@ -18,10 +18,16 @@ import {
   RECOVERY_SYNC_UTC_HOUR,
   shouldRunScheduledSync,
 } from '@/services/cultureSyncSchedule';
+import { hasPendingEnglishWork, syncCultureEnglish } from '@/services/cultureEnglishSync';
 import { syncCultures } from '@/services/cultureSyncService';
 import { inspectCulturePublicReadModelRecovery, recoverCulturePublicReadModels } from '@/services/cultureSyncRecovery';
 import { type CultureSyncRunState, readLatestCultureSyncRun } from '@/services/cultureSyncRunRepository';
-import { CULTURE_INFO_API_BASE_URL, TOUR_API_BASE_URL } from '@/services/cultureSyncTypes';
+import {
+  CULTURE_INFO_API_BASE_URL,
+  INITIALIZE_LOCK_LEASE_LOST_MESSAGE,
+  TOUR_API_BASE_URL,
+  TOUR_API_ENGLISH_BASE_URL,
+} from '@/services/cultureSyncTypes';
 
 import {
   CULTURE_PUBLIC_CACHE_TAGS,
@@ -168,6 +174,41 @@ const runScheduledDetailRefresh = async (env: RuntimeEnv, ctx: CultureEdgeCacheC
   }
 };
 
+/** English text is an extra: whatever goes wrong here must not fail the Korean collection. */
+const runScheduledEnglishSync = async (env: RuntimeEnv, ctx: CultureEdgeCacheContext) => {
+  const d1 = getD1Binding(env);
+  const serviceKey = env.TOUR_API_KEY;
+  if (!d1 || !serviceKey) return;
+
+  try {
+    if (!(await hasPendingEnglishWork(d1, { canTranslate: Boolean(env.AI) }))) return;
+    const lockedRun = await runWithInitializeLock(env, async heartbeat => {
+      const result = await syncCultureEnglish(d1, {
+        official: { baseUrl: TOUR_API_ENGLISH_BASE_URL, serviceKey },
+        ai: env.AI,
+        beforeEach: async () => {
+          if (!(await heartbeat.renew())) throw new Error(INITIALIZE_LOCK_LEASE_LOST_MESSAGE);
+        },
+      });
+      if (result.changedCultureIds.length === 0) return;
+
+      await refreshCulturePublicReadModelsAfterDetailRefresh(d1, env.CULTURE_CACHE, result.changedCultureIds);
+      await purgeCultureEdgeCache(
+        ctx,
+        [
+          CULTURE_EDGE_CACHE_TAGS.list,
+          CULTURE_EDGE_CACHE_TAGS.sitemap,
+          ...result.changedCultureIds.map(getCultureDetailEdgeCacheTag),
+        ],
+        'english-sync'
+      );
+    });
+    if (!lockedRun.acquired) logEvent('info', 'culture.english.skipped', { reason: 'lock-busy' });
+  } catch (error) {
+    logEvent('warn', 'culture.english.failed', {}, error);
+  }
+};
+
 export const runCultureScheduledEvent = async (
   event: CultureScheduledEvent,
   env: RuntimeEnv,
@@ -185,6 +226,7 @@ export const runCultureScheduledEvent = async (
       try {
         await runScheduledSync(env, ctx, 'cron-maintenance', MAINTENANCE_SYNC_MAX_AGE_HOURS);
         await runScheduledDetailRefresh(env, ctx);
+        await runScheduledEnglishSync(env, ctx);
       } catch (error) {
         if (hasD1DailyRowReadLimitError(error)) {
           logEvent('warn', 'culture.detail_refresh.skipped', { reason: 'd1-daily-row-read-limit' });

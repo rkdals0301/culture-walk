@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/useI18n';
 import { useCulturePeriodRange } from '@/hooks/useCulturePeriodRange';
 import type { CultureMapBounds, CultureMapResponse, CultureMapViewport, FormattedCultureListItem } from '@/types/culture';
 import { getJson, isRequestAbortError } from '@/utils/apiClient';
@@ -48,6 +49,7 @@ export const useCultureMapData = ({
   freeOnly,
   period = 'all',
 }: UseCultureMapDataOptions) => {
+  const { locale } = useI18n();
   const [data, setData] = useState<CultureMapResponse>(EMPTY_MAP_RESPONSE);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -110,7 +112,7 @@ export const useCultureMapData = ({
 
     const cachedResponse = cultureMapClientCache.read(filterKey, bounds, mode);
     if (cachedResponse) {
-      setData(selectCultureMapViewport(cachedResponse, bounds));
+      setData(selectCultureMapViewport(cachedResponse, bounds, locale));
       setIsLoading(false);
       return;
     }
@@ -141,7 +143,7 @@ export const useCultureMapData = ({
 
           const normalizedResponse = normalizeCultureMapResponse(responseData);
           cultureMapClientCache.write(filterKey, mode, fetchBounds, normalizedResponse);
-          setData(selectCultureMapViewport(normalizedResponse, bounds));
+          setData(selectCultureMapViewport(normalizedResponse, bounds, locale));
         })
         .catch(caughtError => {
           if (version !== requestVersionRef.current || isRequestAbortError(caughtError)) return;
@@ -169,6 +171,7 @@ export const useCultureMapData = ({
     freeOnly,
     hasBounds,
     level,
+    locale,
     mode,
     neLat,
     neLng,

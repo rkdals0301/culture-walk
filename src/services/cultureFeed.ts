@@ -36,7 +36,7 @@ const getCultureSearchText = (culture: CultureSearchableListItem) =>
 const getCultureSearchScore = (culture: CultureSearchableListItem, query: string, tokens: readonly string[]) => {
   if (!query) return 0;
 
-  const title = normalizeText(culture.title);
+  const title = normalizeText([culture.title, culture.en?.title].filter(Boolean).join('\n'));
   const place = normalizeText(culture.place);
   const region = normalizeText(culture.guName);
   const searchText = getCultureSearchText(culture);

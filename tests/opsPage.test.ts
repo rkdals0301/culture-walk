@@ -8,7 +8,7 @@ const readProjectFile = (relativePath: string) =>
 
 test('ops page reuses public health logic and stays out of search indexing', async () => {
   const [page, robots] = await Promise.all([
-    readProjectFile('../src/app/ops/page.tsx'),
+    readProjectFile('../src/app/(ko)/ops/page.tsx'),
     readProjectFile('../public/robots.txt'),
   ]);
 

@@ -1,4 +1,7 @@
+'use client';
+
 import CultureItem from '@/components/Header/CultureItem';
+import { useI18n } from '@/i18n/useI18n';
 import { FormattedCultureListItem } from '@/types/culture';
 import { GeoPoint } from '@/utils/geo';
 
@@ -29,6 +32,7 @@ const CultureList = ({
   onFocusCultureHandled,
   onScrollPositionChange,
 }: CultureListProps) => {
+  const { t } = useI18n();
   const parentRef = useRef<HTMLDivElement>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const itemCount = cultures.length;
@@ -123,7 +127,7 @@ const CultureList = ({
                 onClick={() => onItemClick(culture)}
                 aria-current={isSelected ? 'true' : undefined}
                 aria-pressed={isSelected}
-                aria-label={`${culture.title}, ${culture.displayDate}, ${culture.displayPlace}${isSelected ? ', 선택됨' : ''}`}
+                aria-label={`${culture.title}, ${culture.displayDate}, ${culture.displayPlace}${isSelected ? t(', 선택됨', ', selected') : ''}`}
               >
                 <div
                   className={clsx(
@@ -133,7 +137,7 @@ const CultureList = ({
                       : 'hover:bg-[var(--color-surface-chip)]/70 active:bg-[var(--color-surface-chip)]'
                   )}
                 >
-                  {isSelected && <span className='sr-only'>선택됨</span>}
+                  {isSelected && <span className='sr-only'>{t('선택됨', 'Selected')}</span>}
                   <CultureItem culture={culture} isSelected={isSelected} currentLocation={currentLocation} />
                 </div>
               </button>
@@ -145,8 +149,8 @@ const CultureList = ({
         type='button'
         onClick={handleScrollToTop}
         tabIndex={showScrollTop ? 0 : -1}
-        aria-label='목록 맨 위로 스크롤'
-        title='목록 맨 위로 스크롤'
+        aria-label={t('목록 맨 위로 스크롤', 'Back to top of list')}
+        title={t('목록 맨 위로 스크롤', 'Back to top of list')}
         className={clsx(
           'pointer-events-auto absolute bottom-3 right-3 z-10 flex size-9 items-center justify-center border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] text-[var(--color-text-primary)] transition-all duration-200 hover:bg-[var(--color-surface-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95',
           showScrollTop

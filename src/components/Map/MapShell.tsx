@@ -5,6 +5,8 @@ import MapViewClientOnly from '@/components/Map/MapViewClientOnly';
 import BottomTabs from '@/components/Navigation/BottomTabs';
 import { useExploreContext } from '@/context/ExploreContext';
 import { useCultureMapData } from '@/hooks/useCultureMapData';
+import { stripLocale } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
 import type { CultureMapBounds, CultureMapViewport } from '@/types/culture';
 import { MAP_LIST_FALLBACK_VIEWPORT } from '@/utils/mapViewport';
 
@@ -18,8 +20,9 @@ interface MapShellProps {
 }
 
 const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
+  const { href } = useI18n();
   const { searchQuery, mapCategory, mapRegion, mapFreeOnly, mapPeriod } = useExploreContext();
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
   const router = useRouter();
   const [listRequest, setListRequest] = useState(0);
   // Wait for Kakao Maps' first idle event so the initial request includes the
@@ -57,13 +60,13 @@ const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
     if (pathname !== '/map') {
       const params = new URLSearchParams(window.location.search);
       params.set('list', 'open');
-      router.replace(`/map?${params.toString()}`, { scroll: false });
+      router.replace(href(`/map?${params.toString()}`), { scroll: false });
       return;
     }
 
     setMapViewport(MAP_LIST_FALLBACK_VIEWPORT);
     setListRequest(request => request + 1);
-  }, [pathname, router]);
+  }, [href, pathname, router]);
   const handleMapSdkError = useCallback(() => {
     if (pathname !== '/map' || new URLSearchParams(window.location.search).get('list') !== 'open') return;
 

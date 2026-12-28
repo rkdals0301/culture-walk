@@ -1,9 +1,12 @@
 'use client';
 
 import IconButton from '@/components/Common/IconButton';
+import LanguageLink from '@/components/Navigation/LanguageLink';
 import { NAVIGATION_LINKS } from '@/constants/navigation';
 import { useSideMenu } from '@/context/SideMenuContext';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { stripLocale } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
 
 import { useEffect, useRef } from 'react';
 
@@ -15,11 +18,12 @@ import clsx from 'clsx';
 import CloseIcon from '../../../public/assets/images/close-icon.svg';
 
 const SideMenu = () => {
+  const { href, t } = useI18n();
   const { isOpen, closeSideMenu } = useSideMenu();
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
   const panelRef = useRef<HTMLElement>(null);
 
-  useDialogFocusTrap(isOpen, panelRef, closeSideMenu, '[aria-label="사이드메뉴 닫기"]');
+  useDialogFocusTrap(isOpen, panelRef, closeSideMenu, '[data-dialog-close]');
 
   useEffect(() => {
     if (!isOpen) {
@@ -60,20 +64,21 @@ const SideMenu = () => {
       >
         <div className='flex items-center justify-between gap-4'>
           <h2 id='side-menu-title' className='text-lg font-extrabold tracking-[-0.03em]'>
-            <Link href='/' onClick={closeSideMenu}>
-              문화산책
+            <Link href={href('/')} onClick={closeSideMenu}>
+              {t('문화산책', 'CultureWalk')}
             </Link>
           </h2>
           <IconButton
             icon={<CloseIcon />}
-            ariaLabel='사이드메뉴 닫기'
+            ariaLabel={t('사이드메뉴 닫기', 'Close menu')}
+            data-dialog-close
             onClick={closeSideMenu}
             variant='secondary'
             className='-mr-3 size-11 border-transparent hover:border-transparent'
           />
         </div>
 
-        <nav className='mt-8' aria-label='주요 메뉴'>
+        <nav className='mt-8' aria-label={t('주요 메뉴', 'Main menu')}>
           {NAVIGATION_LINKS.map(link => {
             const isActive =
               link.href === '/'
@@ -85,7 +90,7 @@ const SideMenu = () => {
             return (
               <Link
                 key={link.href}
-                href={link.href}
+                href={href(link.href)}
                 onClick={closeSideMenu}
                 aria-current={isActive ? 'page' : undefined}
                 className={clsx(
@@ -93,20 +98,21 @@ const SideMenu = () => {
                   isActive && 'underline'
                 )}
               >
-                {link.label}
+                {t(link.label, link.labelEn)}
               </Link>
             );
           })}
         </nav>
 
-        <div className='mt-auto pt-4'>
+        <div className='mt-auto flex items-center justify-between gap-4 pt-4'>
           <Link
-            href='/privacy'
+            href={href('/privacy')}
             onClick={closeSideMenu}
             className='inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline'
           >
-            개인정보처리방침
+            {t('개인정보처리방침', 'Privacy policy')}
           </Link>
+          <LanguageLink />
         </div>
       </aside>
     </>

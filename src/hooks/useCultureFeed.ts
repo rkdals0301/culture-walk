@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n/useI18n';
 import { useCulturePeriodRange } from '@/hooks/useCulturePeriodRange';
 import type { CultureFeedFilters } from '@/services/cultureFeed';
 import type { CultureFeedPage, FormattedCultureListItem } from '@/types/culture';
@@ -45,6 +46,7 @@ export const useCultureFeed = ({
   initialData,
   initialDataFilterKey,
 }: UseCultureFeedOptions) => {
+  const { locale } = useI18n();
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(() => searchQuery.trim());
 
   useEffect(() => {
@@ -75,7 +77,7 @@ export const useCultureFeed = ({
   const initialDataFilterKeyRef = useRef(initialDataFilterKey);
   const initialDataConsumedRef = useRef(false);
   const [cultures, setCultures] = useState<FormattedCultureListItem[]>(() =>
-    initialData ? formatCultureData(initialData.items ?? []) : []
+    initialData ? formatCultureData(initialData.items ?? [], locale) : []
   );
   const [totalCount, setTotalCount] = useState(() => initialData?.totalCount ?? 0);
   const [freeCount, setFreeCount] = useState(() => initialData?.freeCount ?? 0);
@@ -113,7 +115,7 @@ export const useCultureFeed = ({
 
       if (version !== requestVersionRef.current) return;
 
-      const nextItems = formatCultureData(page.items ?? []);
+      const nextItems = formatCultureData(page.items ?? [], locale);
 
       setCultures(current => {
         if (version !== requestVersionRef.current) return current;
@@ -146,7 +148,7 @@ export const useCultureFeed = ({
       hasMoreRef.current = page.hasMore;
       setError(null);
     },
-    [filterKey, filters]
+    [filterKey, filters, locale]
   );
 
   useEffect(() => {
@@ -187,7 +189,7 @@ export const useCultureFeed = ({
       (!initialDataFilterKeyRef.current || initialDataFilterKeyRef.current === filterKey);
 
     if (canUseServerData) {
-      const serverCultures = formatCultureData(serverData.items ?? []);
+      const serverCultures = formatCultureData(serverData.items ?? [], locale);
       cultureFeedClientCache.write(filterKey, {
         cultures: serverCultures,
         totalCount: serverData.totalCount,
@@ -249,7 +251,7 @@ export const useCultureFeed = ({
         abortControllerRef.current = null;
       }
     };
-  }, [fetchPage, filterKey, retryNonce]);
+  }, [fetchPage, filterKey, locale, retryNonce]);
 
   const loadMore = useCallback(async (options?: { retry?: boolean }) => {
     const cursor = nextCursorRef.current;
