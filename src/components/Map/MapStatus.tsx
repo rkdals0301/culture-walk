@@ -56,7 +56,7 @@ const MapStatus = ({ kind, code, message, onRetry, onContinueWithList }: MapStat
       data-status={kind}
       role='alert'
     >
-      <div className='status-callout-card w-full max-w-xl rounded-[1.25rem] p-5 text-[var(--color-text-primary)] sm:p-7'>
+      <div className='status-callout-card w-full max-w-xl p-5 text-[var(--color-text-primary)] sm:p-7'>
         <div className='status-callout-icon' aria-hidden='true'>
           <AlertCircle className='size-6' strokeWidth={2} />
         </div>
@@ -69,7 +69,7 @@ const MapStatus = ({ kind, code, message, onRetry, onContinueWithList }: MapStat
                 <button
                   type='button'
                   onClick={onRetry}
-                  className='inline-flex min-h-11 items-center rounded-xl bg-[var(--color-brand-primary)] px-4 text-sm font-semibold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-active)]'
+                  className='inline-flex min-h-11 items-center bg-[var(--color-brand-primary)] px-4 text-sm font-semibold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-active)]'
                 >
                   {copy.retryLabel}
                 </button>
@@ -78,7 +78,7 @@ const MapStatus = ({ kind, code, message, onRetry, onContinueWithList }: MapStat
                 <button
                   type='button'
                   onClick={onContinueWithList}
-                  className='soft-chip inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold transition hover:bg-[var(--color-interactive-hover)] active:bg-[var(--color-interactive-active)]'
+                  className='soft-chip inline-flex min-h-11 items-center px-4 text-sm font-semibold transition hover:bg-[var(--color-interactive-hover)] active:bg-[var(--color-interactive-active)]'
                 >
                   {copy.continueLabel}
                 </button>

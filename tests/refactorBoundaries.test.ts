@@ -113,8 +113,8 @@ test('FeedView delegates loading, empty, error, and result-grid presentation to 
   ]);
 
   assert.match(feed, /FeedResults/);
-  assert.doesNotMatch(feed, /CalendarX|조건에 맞는 행사가 없습니다|FeedCultureCard|FeedSkeleton/);
-  assert.match(results, /CalendarX/);
+  assert.doesNotMatch(feed, /PosterNotice|조건에 맞는 행사가 없습니다|FeedCultureCard|FeedSkeleton/);
+  assert.match(results, /PosterNotice/);
   assert.match(results, /조건에 맞는 행사가 없습니다/);
   assert.match(results, /FeedCultureCard/);
   assert.match(results, /FeedSkeleton/);

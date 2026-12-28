@@ -48,16 +48,16 @@ test('optional Google integrations extend CSP only when their environment flags 
   assert.match(nextConfig, /https:\/\/googleads\.g\.doubleclick\.net/);
 });
 
-test('Pretendard dynamic font subsets are self-hosted without a runtime stylesheet dependency', async () => {
+test('Wanted Sans dynamic font subsets are self-hosted without a runtime stylesheet dependency', async () => {
   const [layout, dynamicFontStyles] = await Promise.all([
     readProjectFile('../src/app/layout.tsx'),
-    readProjectFile('../src/styles/_pretendard-dynamic.scss'),
+    readProjectFile('../src/styles/_wanted-sans-dynamic.scss'),
   ]);
 
-  assert.doesNotMatch(layout, /PretendardStylesheet|cdn\.jsdelivr\.net/);
+  assert.doesNotMatch(layout, /cdn\.jsdelivr\.net/);
   assert.match(dynamicFontStyles, /@font-face/);
-  assert.match(dynamicFontStyles, /font-family: 'Pretendard Variable'/);
-  assert.match(dynamicFontStyles, /url\(\/assets\/fonts\/pretendard-1\.3\.9\/woff2-dynamic-subset\/PretendardVariable\.subset\.0\.woff2\)/);
+  assert.match(dynamicFontStyles, /font-family: 'Wanted Sans Variable'/);
+  assert.match(dynamicFontStyles, /url\(\/assets\/fonts\/wanted-sans-1\.0\.3\/split\/WantedSansVariable\.split\.0\.woff2\)/);
   assert.match(dynamicFontStyles, /font-display: swap/);
   assert.doesNotMatch(dynamicFontStyles, /src:\s*url\(['"]?https?:\/\//);
 });

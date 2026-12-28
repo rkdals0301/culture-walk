@@ -15,10 +15,10 @@ interface SaveCultureButtonProps {
 }
 
 const VARIANT_CLASS_NAMES = {
-  poster: 'pointer-events-auto absolute bottom-0.5 right-0.5 z-10 size-11',
+  poster: 'pointer-events-auto absolute bottom-0 right-0 z-10 size-11',
   header:
-    'size-11 rounded-md text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)]',
-  chip: 'min-h-11 shrink-0 gap-1 rounded-lg border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-xs font-bold text-[var(--color-text-primary)] shadow-2xs hover:bg-[var(--color-surface-chip)]',
+    'size-11 text-[var(--color-text-primary)] hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)]',
+  chip: 'min-h-11 shrink-0 gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-chip)]',
 } as const;
 
 const SaveCultureButton = ({ culture, variant = 'poster' }: SaveCultureButtonProps) => {
@@ -33,7 +33,7 @@ const SaveCultureButton = ({ culture, variant = 'poster' }: SaveCultureButtonPro
   const icon = (
     <Heart
       aria-hidden='true'
-      className={clsx('size-4', isSaved && 'fill-current text-[var(--color-error)]')}
+      className={clsx('size-5', isSaved && 'fill-current text-[var(--color-accent-primary)]')}
       strokeWidth={2}
     />
   );
@@ -50,7 +50,7 @@ const SaveCultureButton = ({ culture, variant = 'poster' }: SaveCultureButtonPro
       )}
     >
       {variant === 'poster' ? (
-        <span className='flex size-8 items-center justify-center rounded-full border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] text-[var(--color-text-secondary)] shadow-xs group-hover/save:text-[var(--color-text-primary)]'>
+        <span className='flex size-11 items-center justify-center bg-[var(--color-surface-primary)] text-[var(--color-text-primary)] group-hover/save:bg-[var(--color-surface-chip)]'>
           {icon}
         </span>
       ) : (

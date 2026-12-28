@@ -28,37 +28,37 @@ const Button = ({
   ...props
 }: ButtonProps) => {
   const baseClass = clsx(
-    'inline-flex items-center justify-center rounded-xl border font-bold transition-all duration-150',
+    'inline-flex items-center justify-center border font-bold transition-all duration-150',
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]',
     disabled && 'cursor-not-allowed opacity-100'
   );
 
   const colorClasses = {
     primary:
-      'border-transparent bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)] shadow-xs hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-active)]',
+      'border-transparent bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)] hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-active)]',
     secondary:
       'border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)] hover:bg-[var(--color-surface-chip)] active:bg-[var(--color-interactive-active)]',
     success:
-      'border-transparent bg-[var(--color-accent-primary)] text-[var(--color-accent-on-primary)] shadow-xs hover:bg-[var(--color-accent-hover)] active:bg-[var(--color-accent-active)]',
+      'border-transparent bg-[var(--color-accent-primary)] text-[var(--color-accent-on-primary)] hover:bg-[var(--color-accent-hover)] active:bg-[var(--color-accent-active)]',
     danger:
-      'border-transparent bg-[var(--color-error)] text-[var(--color-error-on-primary)] shadow-xs hover:bg-[var(--color-error-hover)] active:bg-[var(--color-error-hover)]',
+      'border-transparent bg-[var(--color-error)] text-[var(--color-error-on-primary)] hover:bg-[var(--color-error-hover)] active:bg-[var(--color-error-hover)]',
   };
 
   const disabledColorClasses = {
     primary:
-      'border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)] shadow-none',
+      'border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)]',
     secondary:
-      'border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)] shadow-none',
+      'border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)]',
     success:
-      'border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)] shadow-none',
+      'border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)]',
     danger:
-      'border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)] shadow-none',
+      'border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)]',
   };
 
   const colorClass = disabled ? disabledColorClasses[variant] : colorClasses[variant];
 
   const sizeClasses = {
-    sm: 'h-9 px-3 text-xs font-bold',
+    sm: 'h-9 px-3 text-sm font-bold',
     md: 'h-11 px-4 text-xs sm:text-sm font-bold',
     lg: 'h-12 px-6 text-sm sm:text-base font-bold',
   };

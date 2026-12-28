@@ -29,17 +29,14 @@ const CultureItem = ({ culture, isSelected = false, currentLocation = null }: Cu
   };
 
   const hasCultureImage =
-    typeof imgSrc === 'string' &&
-    Boolean(imgSrc.trim()) &&
-    !imageFailed &&
-    !imgSrc.includes('/assets/images/logo');
+    typeof imgSrc === 'string' && Boolean(imgSrc.trim()) && !imageFailed && !imgSrc.includes('/assets/images/logo');
   const distance = currentLocation
     ? formatDistance(calculateDistanceMeters(currentLocation, { lat: culture.lat, lng: culture.lng }))
     : null;
 
   return (
     <div className='flex size-full min-h-[108px] items-center gap-3.5'>
-      <div className='relative h-24 w-20 shrink-0 overflow-hidden rounded-xl border border-[var(--color-border-primary)] bg-[var(--color-surface-chip)] shadow-xs transition-transform duration-200 group-hover:scale-[1.02]'>
+      <div className='relative h-24 w-20 shrink-0 overflow-hidden bg-[var(--color-surface-chip)]'>
         {hasCultureImage ? (
           <Image
             src={imgSrc}
@@ -51,13 +48,13 @@ const CultureItem = ({ culture, isSelected = false, currentLocation = null }: Cu
             className='object-cover'
           />
         ) : (
-          <CultureImageFallback compact classification={culture.classification} />
+          <CultureImageFallback title={culture.title} classification={culture.classification} ratio={1.2} decorative />
         )}
       </div>
       <div className='min-w-0 flex-1 overflow-hidden py-0.5'>
         <div className='mb-1.5 flex items-center gap-2'>
-          <CultureCategoryBadge classification={culture.classification} className='shrink-0' />
-          <span className='truncate text-[0.74rem] font-medium text-[var(--color-text-secondary)]'>
+          <CultureCategoryBadge classification={culture.classification} className='shrink-0 px-1.5 py-0.5 text-xs' />
+          <span className='truncate text-xs font-medium text-[var(--color-text-secondary)]'>
             {culture.guName || '전국'}
           </span>
           {isSelected && (
@@ -79,17 +76,15 @@ const CultureItem = ({ culture, isSelected = false, currentLocation = null }: Cu
           <span className='truncate'>{culture.displayDate}</span>
           <div className='flex items-center justify-between gap-1'>
             <span className='truncate text-[var(--color-text-secondary)]'>{culture.displayPlace}</span>
-            <div className='flex items-center gap-1 shrink-0'>
+            <div className='flex shrink-0 items-center gap-1'>
               {distance && (
-                <span className='inline-flex items-center gap-0.5 rounded-sm bg-[var(--color-brand-subtle)] px-1.5 py-0.5 text-[0.7rem] font-semibold text-[var(--color-brand-primary)]'>
+                <span className='inline-flex items-center gap-0.5 bg-[var(--color-brand-subtle)] px-1.5 py-0.5 text-xs font-semibold text-[var(--color-brand-primary)]'>
                   <Navigation className='size-2.5 fill-current' />
                   {distance}
                 </span>
               )}
               {culture.displayPrice && (
-                <span className='text-[0.72rem] font-medium text-[var(--color-text-secondary)]'>
-                  {culture.displayPrice}
-                </span>
+                <span className='text-xs font-medium text-[var(--color-text-secondary)]'>{culture.displayPrice}</span>
               )}
             </div>
           </div>

@@ -60,7 +60,7 @@
   .info-page-intro {
     padding: clamp(1.5rem, 4vw, 3rem);
     border: 1px solid var(--info-line);
-    border-radius: 20px;
+    border-radius: 0;
     background: var(--info-surface);
     box-shadow: var(--info-shadow);
   }
@@ -106,7 +106,7 @@
     gap: 0.85rem;
     padding: 0.9rem 1rem;
     border: 1px solid transparent;
-    border-radius: 16px;
+    border-radius: 0;
     background: var(--info-ink-surface);
     color: var(--info-ink-on);
     box-shadow: 0 16px 30px -22px rgba(20, 41, 68, 0.8);
@@ -143,7 +143,7 @@
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    border-radius: 12px;
+    border-radius: 0;
     background: var(--info-accent);
     color: var(--info-accent-on);
   }
@@ -283,7 +283,7 @@
     align-items: center;
     justify-content: center;
     border: 1px solid var(--info-line);
-    border-radius: 12px;
+    border-radius: 0;
     background: var(--info-accent-soft);
     color: var(--info-accent-strong);
   }
@@ -342,7 +342,7 @@
     align-items: start;
     padding: 1.35rem 1.5rem;
     border: 1px solid var(--info-line);
-    border-radius: 16px;
+    border-radius: 0;
     background: var(--info-accent-soft);
   }
 
@@ -354,7 +354,7 @@
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    border-radius: 12px;
+    border-radius: 0;
     background: var(--info-accent);
     color: var(--info-accent-on);
   }
@@ -414,7 +414,7 @@
     gap: 1.25rem;
     padding: 1.5rem;
     border: 1px solid var(--info-line-strong);
-    border-radius: 20px;
+    border-radius: 0;
     background: var(--info-ink-surface);
     color: var(--info-ink-on);
     box-shadow: var(--info-shadow);
@@ -463,7 +463,7 @@
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    border-radius: 10px;
+    border-radius: 0;
     background: var(--info-accent-soft);
     color: var(--info-accent-strong);
   }
@@ -495,7 +495,7 @@
     gap: 1rem;
     padding: 0.9rem 1rem;
     border: 1px solid transparent;
-    border-radius: 14px;
+    border-radius: 0;
     background: var(--info-accent);
     color: var(--info-accent-on);
     transition:
@@ -539,7 +539,7 @@
 
     .info-page-intro {
       padding: 1.35rem;
-      border-radius: 18px;
+      border-radius: 0;
     }
 
     .info-page-intro-grid,
@@ -632,7 +632,7 @@
     .info-contact-card {
       order: -1;
       padding: 1.25rem;
-      border-radius: 18px;
+      border-radius: 0;
     }
 
     .info-topic-list {

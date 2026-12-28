@@ -14,7 +14,6 @@ test('feed reserves high fetch priority for one LCP image while keeping two abov
   assert.match(results, /isLcpCandidate=\{index === 0\}/);
   assert.match(card, /loading=\{isAboveFold \? 'eager' : 'lazy'\}/);
   assert.match(card, /fetchPriority=\{isLcpCandidate \? 'high' : 'auto'\}/);
-  assert.match(card, /priority=\{isLcpCandidate\}/);
 });
 
 test('map detail poster does not render a second blurred copy of the same source image', async () => {

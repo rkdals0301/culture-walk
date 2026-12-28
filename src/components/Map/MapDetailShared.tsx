@@ -1,7 +1,7 @@
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
 import type { FormattedCultureDetail } from '@/types/culture';
-import { formatCultureDetailText, hasMeaningfulCultureValue } from '@/utils/cultureUtils';
 import { getCultureDetailViewModel } from '@/utils/cultureDetailViewModel';
+import { formatCultureDetailText, hasMeaningfulCultureValue } from '@/utils/cultureUtils';
 
 import Image from 'next/image';
 
@@ -27,10 +27,10 @@ export const CultureDetailPoster = ({
     !imageSrc.includes('/assets/images/logo');
 
   return (
-    <div className='relative w-full overflow-hidden rounded-2xl border border-[var(--color-border-primary)] bg-[var(--color-surface-chip)] shadow-xs'>
+    <div className='relative w-full overflow-hidden bg-[var(--color-surface-chip)]'>
       {hasCultureImage ? (
-        <div className='relative flex aspect-[3/4] max-h-[380px] w-full items-center justify-center overflow-hidden bg-black/10'>
-          <div className='relative z-10 size-full p-2.5'>
+        <div className='relative flex aspect-[3/4] max-h-[380px] w-full items-center justify-center overflow-hidden'>
+          <div className='relative z-10 size-full'>
             <Image
               src={imageSrc}
               alt={culture.title}
@@ -44,7 +44,12 @@ export const CultureDetailPoster = ({
         </div>
       ) : (
         <div className='aspect-[16/9] w-full'>
-          <CultureImageFallback classification={culture.classification || '문화행사'} />
+          <CultureImageFallback
+            title={culture.title}
+            classification={culture.classification}
+            details={[culture.displayDate]}
+            ratio={0.56}
+          />
         </div>
       )}
     </div>
@@ -57,42 +62,49 @@ interface CultureDetailFactsProps {
 }
 
 export const CultureDetailFacts = ({ culture, extended = false }: CultureDetailFactsProps) => {
-  const { address, contactSegments, displayFee: fee, duration, eventTime, hasSeparateAddress, venueName } =
-    getCultureDetailViewModel(culture);
+  const {
+    address,
+    contactSegments,
+    displayFee: fee,
+    duration,
+    eventTime,
+    hasSeparateAddress,
+    venueName,
+  } = getCultureDetailViewModel(culture);
 
   return (
     <dl className='border-t border-[var(--color-detail-divider)] text-sm'>
       <div className='flex items-baseline justify-between gap-4 py-3.5'>
-        <dt className='shrink-0 text-xs font-medium text-[var(--color-text-tertiary)]'>일정</dt>
+        <dt className='shrink-0 text-sm font-medium text-[var(--color-text-secondary)]'>일정</dt>
         <dd className='text-right font-semibold text-[var(--color-text-primary)]'>{culture.displayDate}</dd>
       </div>
       <div className='flex items-baseline justify-between gap-4 py-3.5'>
-        <dt className='shrink-0 text-xs font-medium text-[var(--color-text-tertiary)]'>장소</dt>
+        <dt className='shrink-0 text-sm font-medium text-[var(--color-text-secondary)]'>장소</dt>
         <dd className='break-words text-right font-semibold text-[var(--color-text-primary)]'>
           {venueName || '장소 정보 없음'}
         </dd>
       </div>
       {extended && hasSeparateAddress && (
         <div className='flex items-baseline justify-between gap-4 py-3.5'>
-          <dt className='shrink-0 text-xs font-medium text-[var(--color-text-tertiary)]'>주소</dt>
+          <dt className='shrink-0 text-sm font-medium text-[var(--color-text-secondary)]'>주소</dt>
           <dd className='break-words text-right font-semibold text-[var(--color-text-primary)]'>{address}</dd>
         </div>
       )}
       <div className='flex items-baseline justify-between gap-4 py-3.5'>
-        <dt className='shrink-0 text-xs font-medium text-[var(--color-text-tertiary)]'>관람료</dt>
+        <dt className='shrink-0 text-sm font-medium text-[var(--color-text-secondary)]'>관람료</dt>
         <dd className='whitespace-pre-line break-words text-right font-semibold text-[var(--color-text-primary)]'>
           {fee}
         </dd>
       </div>
       {extended && hasMeaningfulCultureValue(culture.useTarget) && (
         <div className='flex items-baseline justify-between gap-4 py-3.5'>
-          <dt className='shrink-0 text-xs font-medium text-[var(--color-text-tertiary)]'>대상</dt>
+          <dt className='shrink-0 text-sm font-medium text-[var(--color-text-secondary)]'>대상</dt>
           <dd className='break-words text-right font-semibold text-[var(--color-text-primary)]'>{culture.useTarget}</dd>
         </div>
       )}
       {extended && hasMeaningfulCultureValue(culture.organizationName) && (
         <div className='flex items-baseline justify-between gap-4 py-3.5'>
-          <dt className='shrink-0 text-xs font-medium text-[var(--color-text-tertiary)]'>주최·주관</dt>
+          <dt className='shrink-0 text-sm font-medium text-[var(--color-text-secondary)]'>주최·주관</dt>
           <dd className='whitespace-pre-line break-words text-right font-semibold text-[var(--color-text-primary)]'>
             {culture.organizationName}
           </dd>
@@ -100,7 +112,7 @@ export const CultureDetailFacts = ({ culture, extended = false }: CultureDetailF
       )}
       {extended && eventTime && (
         <div className='flex items-baseline justify-between gap-4 py-3.5'>
-          <dt className='shrink-0 text-xs font-medium text-[var(--color-text-tertiary)]'>운영 시간</dt>
+          <dt className='shrink-0 text-sm font-medium text-[var(--color-text-secondary)]'>운영 시간</dt>
           <dd className='whitespace-pre-line break-words text-right font-semibold text-[var(--color-text-primary)]'>
             {formatCultureDetailText(eventTime)}
           </dd>
@@ -108,7 +120,7 @@ export const CultureDetailFacts = ({ culture, extended = false }: CultureDetailF
       )}
       {extended && duration && (
         <div className='flex items-baseline justify-between gap-4 py-3.5'>
-          <dt className='shrink-0 text-xs font-medium text-[var(--color-text-tertiary)]'>소요 시간</dt>
+          <dt className='shrink-0 text-sm font-medium text-[var(--color-text-secondary)]'>소요 시간</dt>
           <dd className='whitespace-pre-line break-words text-right font-semibold text-[var(--color-text-primary)]'>
             {formatCultureDetailText(duration)}
           </dd>
@@ -116,7 +128,7 @@ export const CultureDetailFacts = ({ culture, extended = false }: CultureDetailF
       )}
       {extended && contactSegments.length > 0 && (
         <div className='flex items-start justify-between gap-4 py-3.5'>
-          <dt className='shrink-0 pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>문의</dt>
+          <dt className='shrink-0 pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>문의</dt>
           <dd className='flex min-w-0 flex-wrap justify-end gap-x-2.5 gap-y-1 text-right font-semibold text-[var(--color-text-primary)]'>
             {contactSegments.map((segment, index) =>
               segment.type === 'phone' ? (

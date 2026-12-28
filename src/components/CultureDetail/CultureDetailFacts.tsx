@@ -16,7 +16,7 @@ const CopyAddressButton = ({ copied, onCopy }: { copied: boolean; onCopy: () => 
   <button
     type='button'
     onClick={onCopy}
-    className='inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-[var(--color-brand-primary)] transition hover:bg-[var(--color-brand-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+    className='-my-2.5 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 text-sm font-bold text-[var(--color-brand-primary)] transition hover:bg-[var(--color-brand-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
     title='주소 복사'
     aria-live='polite'
   >
@@ -51,33 +51,35 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
   }, [fullAddress]);
 
   return (
-    <section className='mt-8 border-t border-[var(--color-detail-divider)] text-sm'>
+    <section className='mt-7 border-t-2 border-[var(--color-border-strong)] text-base'>
       <dl>
-        <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-          <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>일정</dt>
+        <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+          <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>일정</dt>
           <dd className='min-w-0 font-medium text-[var(--color-text-primary)]'>{culture.displayDate}</dd>
         </div>
 
         {displayEventTime && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>운영 시간</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>운영 시간</dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
               {formatCultureDetailText(displayEventTime)}
             </dd>
           </div>
         )}
 
-        <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-          <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>장소</dt>
+        <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+          <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>장소</dt>
           <dd className='flex min-w-0 flex-wrap items-start justify-between gap-2 font-medium text-[var(--color-text-primary)]'>
             <span className='min-w-0 break-words'>{venueName || '장소 정보 없음'}</span>
-            {fullAddress && !hasSeparateAddress && <CopyAddressButton copied={copiedAddress} onCopy={handleCopyAddress} />}
+            {fullAddress && !hasSeparateAddress && (
+              <CopyAddressButton copied={copiedAddress} onCopy={handleCopyAddress} />
+            )}
           </dd>
         </div>
 
         {hasSeparateAddress && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>주소</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>주소</dt>
             <dd className='flex min-w-0 flex-wrap items-start justify-between gap-2 font-medium text-[var(--color-text-primary)]'>
               <span className='min-w-0 break-words'>{address}</span>
               <CopyAddressButton copied={copiedAddress} onCopy={handleCopyAddress} />
@@ -86,22 +88,24 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
         )}
 
         {hasMeaningfulCultureValue(culture.placeInformation) && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>장소 안내</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>장소 안내</dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
               {culture.placeInformation}
             </dd>
           </div>
         )}
 
-        <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-          <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>관람료</dt>
-          <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>{displayFee}</dd>
+        <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+          <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>관람료</dt>
+          <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
+            {displayFee}
+          </dd>
         </div>
 
         {displayDuration && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>소요 시간</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>소요 시간</dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
               {formatCultureDetailText(displayDuration)}
             </dd>
@@ -109,8 +113,8 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
         )}
 
         {hasMeaningfulCultureValue(culture.bookingPlace) && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>예매처</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>예매처</dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
               {formatCultureDetailText(culture.bookingPlace)}
             </dd>
@@ -118,8 +122,8 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
         )}
 
         {hasMeaningfulCultureValue(culture.discountInformation) && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>할인</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>할인</dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
               {formatCultureDetailText(culture.discountInformation)}
             </dd>
@@ -127,15 +131,15 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
         )}
 
         {hasMeaningfulCultureValue(culture.useTarget) && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>대상</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>대상</dt>
             <dd className='min-w-0 font-medium text-[var(--color-text-primary)]'>{culture.useTarget}</dd>
           </div>
         )}
 
         {hasMeaningfulCultureValue(culture.festivalGrade) && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>축제 등급</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>축제 등급</dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
               {culture.festivalGrade}
             </dd>
@@ -143,8 +147,8 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
         )}
 
         {hasMeaningfulCultureValue(culture.organizationName) && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>주최·주관</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>주최·주관</dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
               {culture.organizationName}
             </dd>
@@ -152,8 +156,8 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
         )}
 
         {hasMeaningfulCultureValue(culture.contact) && (
-          <div className='grid grid-cols-[4.5rem_minmax(0,1fr)] gap-4 py-4 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
-            <dt className='pt-0.5 text-xs font-medium text-[var(--color-text-tertiary)]'>문의</dt>
+          <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
+            <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>문의</dt>
             <dd className='flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-medium text-[var(--color-text-primary)]'>
               {contactSegments.map((segment, index) =>
                 segment.type === 'phone' ? (

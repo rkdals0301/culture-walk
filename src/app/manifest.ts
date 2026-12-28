@@ -1,6 +1,6 @@
-import type { MetadataRoute } from 'next';
-
 import { BRAND_ASSET_VERSION, SITE_NAME, SITE_URL } from '@/utils/siteMetadata';
+
+import type { MetadataRoute } from 'next';
 
 const manifest = (): MetadataRoute.Manifest => ({
   name: SITE_NAME,
@@ -12,8 +12,8 @@ const manifest = (): MetadataRoute.Manifest => ({
   display: 'standalone',
   orientation: 'portrait-primary',
   lang: 'ko-KR',
-  background_color: '#f9fafb',
-  theme_color: '#3182F6',
+  background_color: '#ffffff',
+  theme_color: '#000000',
   categories: ['travel', 'lifestyle'],
   icons: [
     {

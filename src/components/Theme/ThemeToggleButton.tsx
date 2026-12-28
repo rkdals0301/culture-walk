@@ -30,9 +30,7 @@ const ThemeToggle = ({ className }: ThemeToggleProps) => {
     }
 
     const updateThemeColor = () => {
-      const themeColor = getComputedStyle(document.documentElement)
-        .getPropertyValue('--color-bg-primary')
-        .trim();
+      const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--color-bg-primary').trim();
       if (!themeColor) {
         return;
       }
@@ -59,7 +57,7 @@ const ThemeToggle = ({ className }: ThemeToggleProps) => {
       title={isDark ? '라이트모드로 전환' : '다크모드로 전환'}
       onClick={handleClick}
       variant='secondary'
-      className={className ?? 'size-11 rounded-lg transition-colors hover:bg-[var(--color-surface-chip)]'}
+      className={className ?? 'size-11 border-transparent hover:border-transparent'}
       icon={isDark ? <LightModeIcon /> : <DarkModeIcon />}
     />
   );

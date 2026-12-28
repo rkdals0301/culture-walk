@@ -51,13 +51,13 @@ const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
   }, [culture.displayDate, culture.displayPlace, culture.title]);
 
   return (
-    <header className='sticky top-0 z-40 border-b border-[var(--color-detail-divider)] bg-[var(--color-surface-primary)] transition-colors'>
-      <div className='mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8'>
+    <header className='sticky top-0 z-40 bg-[var(--color-surface-primary)] transition-colors'>
+      <div className='mx-auto flex h-14 max-w-[90rem] items-center justify-between px-4 sm:px-6 lg:px-8'>
         <button
           type='button'
           onClick={handleBack}
           aria-label='이전 페이지로 돌아가기'
-          className='flex size-9 items-center justify-center rounded-md text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+          className='-ml-3 flex size-11 items-center justify-center text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
         >
           <ArrowLeft className='size-5' strokeWidth={1.8} />
         </button>
@@ -74,9 +74,9 @@ const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
             type='button'
             onClick={handleShare}
             aria-label='행사 링크 공유하기'
-            className='flex size-9 items-center justify-center rounded-md text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+            className='flex size-11 items-center justify-center text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
           >
-            <Share2 className='size-4' strokeWidth={1.8} />
+            <Share2 className='size-5' strokeWidth={2} />
           </button>
           <ThemeToggleButton />
         </div>

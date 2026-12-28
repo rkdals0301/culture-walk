@@ -14,7 +14,7 @@ const CultureDetailError = ({ retry, backHref, backLabel }: CultureDetailErrorPr
   <div className='mx-auto flex min-h-[60vh] w-full max-w-2xl items-center justify-center px-4 py-16 sm:px-6'>
     <section
       aria-labelledby='culture-detail-error-title'
-      className='w-full rounded-3xl border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] px-6 py-10 text-center shadow-sm sm:px-10'
+      className='w-full border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] px-6 py-10 text-center sm:px-10'
       role='alert'
     >
       <p className='mb-2 text-sm font-semibold text-[var(--color-brand-primary)]'>일시적인 오류</p>
@@ -29,7 +29,7 @@ const CultureDetailError = ({ retry, backHref, backLabel }: CultureDetailErrorPr
           다시 시도
         </Button>
         <Link
-          className='inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-[var(--color-text-primary)] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
+          className='inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-[var(--color-text-primary)] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
           href={backHref}
         >
           {backLabel}

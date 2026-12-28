@@ -28,12 +28,12 @@ export const FilterSelect = ({
       value={value}
       onChange={event => onChange(event.target.value)}
       className={clsx(
-        'appearance-none rounded-xl border font-bold shadow-2xs transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
+        'appearance-none border font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
         isActive
-          ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-subtle)] text-[var(--color-brand-primary)]'
-          : 'border-[var(--color-border-primary)] bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)]',
+          ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]'
+          : 'border-transparent bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)]',
         className?.includes('w-full') ? 'w-full' : '',
-        size === 'sm' ? 'min-h-11 h-8 pl-2.5 pr-6 text-[0.72rem]' : 'min-h-11 h-8 sm:h-9 pl-3 pr-7 text-xs'
+        size === 'sm' ? 'min-h-11 pl-2.5 pr-6 text-[0.8125rem]' : 'min-h-11 pl-3 pr-7 text-sm'
       )}
     >
       {options.map(option => (
@@ -45,7 +45,7 @@ export const FilterSelect = ({
     <ChevronDown
       aria-hidden='true'
       className={clsx(
-        'pointer-events-none absolute top-1/2 -translate-y-1/2 text-[var(--color-text-tertiary)]',
+        'pointer-events-none absolute top-1/2 -translate-y-1/2 text-current',
         size === 'sm' ? 'right-1.5 size-3.5' : 'right-2 size-3.5'
       )}
       strokeWidth={2}

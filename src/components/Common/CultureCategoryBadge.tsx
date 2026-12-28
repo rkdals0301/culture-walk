@@ -22,15 +22,14 @@ const getToneClassName = (classification?: string | null) => {
   }
 };
 
-const CultureCategoryBadge = ({ classification, className }: CultureCategoryBadgeProps) => (
+const CultureCategoryBadge = ({ classification, className = 'px-1.5 py-0.5 text-xs' }: CultureCategoryBadgeProps) => (
   <span
     className={clsx(
-      'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.7rem] font-bold leading-tight tracking-tight shadow-2xs',
+      'inline-flex items-center gap-1 font-bold leading-tight',
       getToneClassName(classification),
       className
     )}
   >
-    <span className='size-1.5 rounded-full bg-current opacity-70' aria-hidden='true' />
     {classification || '문화행사'}
   </span>
 );

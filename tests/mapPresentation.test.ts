@@ -21,20 +21,19 @@ const stylePaths = [
 ].map(path => fileURLToPath(new URL(path, import.meta.url)));
 const readPresentationStyles = async () => (await Promise.all(stylePaths.map(path => readFile(path, 'utf8')))).join('\n');
 
-test('모바일 지도는 피드 링크와 지도 컨트롤 사이에 안전한 세로 간격을 확보한다', async () => {
+test('모바일 지도는 헤더 아래에 안전한 간격을 두고 지도 컨트롤을 배치한다', async () => {
   const [shell, view, styles] = await Promise.all([
     readFile(shellPath, 'utf8'),
     readFile(viewPath, 'utf8'),
     readPresentationStyles(),
   ]);
 
-  assert.match(shell, /safe-area-map-feed-link/);
+  assert.match(shell, /<BottomTabs active='map' \/>/);
   assert.doesNotMatch(shell, /absolute right-4 top-20/);
   assert.match(view, /map-controls-safe absolute z-20/);
-  assert.match(styles, /\.safe-area-map-feed-link\s*\{[\s\S]*?top:\s*calc\(5rem \+ env\(safe-area-inset-top, 0px\)\);/);
   assert.match(
     styles,
-    /\.map-controls-safe\s*\{[\s\S]*?top:\s*calc\(5rem \+ 2\.25rem \+ 1rem \+ env\(safe-area-inset-top, 0px\)\);/
+    /\.map-controls-safe\s*\{[\s\S]*?top:\s*calc\(4\.75rem \+ env\(safe-area-inset-top, 0px\)\);/
   );
   assert.match(
     styles,
@@ -42,12 +41,12 @@ test('모바일 지도는 피드 링크와 지도 컨트롤 사이에 안전한 
   );
 });
 
-test('지도 API 인라인 오류는 피드 링크 아래의 별도 레인에 표시된다', async () => {
+test('지도 API 인라인 오류는 지도 컨트롤 옆의 별도 레인에 표시된다', async () => {
   const styles = await readPresentationStyles();
 
   assert.match(
     styles,
-    /\.map-inline-status\s*\{[\s\S]*?top:\s*calc\(5rem \+ 2\.25rem \+ 3rem \+ env\(safe-area-inset-top, 0px\)\);/
+    /\.map-inline-status\s*\{[\s\S]*?top:\s*calc\(4\.75rem \+ env\(safe-area-inset-top, 0px\)\);/
   );
   assert.match(styles, /\.map-inline-status\s*\{[\s\S]*?right:\s*calc\(5rem \+ env\(safe-area-inset-right, 0px\)\);/);
 });
@@ -96,7 +95,7 @@ test('전역 탐색 컨텍스트는 상세 조회 상태나 상세 API 요청을
   assert.doesNotMatch(source, /\/api\/cultures\/\$\{id\}/);
 });
 
-test('오류 알림은 토스 스타일의 안전 영역 플로팅 표면으로 표시된다', async () => {
+test('오류 알림은 각진 안전 영역 플로팅 표면으로 표시된다', async () => {
   const [toastSource, styles] = await Promise.all([readFile(toastPath, 'utf8'), readPresentationStyles()]);
 
   assert.match(toastSource, /className='culture-toast-container'/);
@@ -111,7 +110,7 @@ test('오류 알림은 토스 스타일의 안전 영역 플로팅 표면으로 
     styles,
     /\.Toastify__toast-container\.culture-toast-container\s*\{[\s\S]*?right:\s*calc\(7\.5rem \+ env\(safe-area-inset-right, 0px\)\);[\s\S]*?width:\s*min\(22rem, calc\(100vw - 8\.25rem\)\);/
   );
-  assert.match(styles, /\.Toastify__toast\.culture-toast\s*\{[\s\S]*?border-radius:\s*1\.125rem;[\s\S]*?box-shadow:/);
+  assert.match(styles, /\.Toastify__toast\.culture-toast\s*\{[\s\S]*?border-radius:\s*0;/);
   assert.match(styles, /\.Toastify__toast--error\.culture-toast[\s\S]*?border-color:/);
   assert.match(styles, /\.Toastify__progress-bar\.culture-toast-progress[\s\S]*?height:\s*0\.125rem;/);
 });
