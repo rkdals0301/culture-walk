@@ -37,6 +37,14 @@ test('언어 링크는 같은 화면을 다른 언어로 연다', async ({ page 
   await expect(page.getByRole('heading', { name: '문화산책 테스트 공연', level: 1 })).toBeVisible();
 });
 
+test('언어를 바꿔도 지도 필터가 남는다', async ({ page }) => {
+  await gotoApp(page, '/map?category=festival');
+  await page.getByRole('link', { name: 'English', exact: true }).click();
+  await expect(page).toHaveURL(
+    url => url.pathname === '/en/map' && url.searchParams.get('category') === 'festival'
+  );
+});
+
 test('영어 지도와 안내 화면은 접근성 검사를 통과한다', async ({ page }) => {
   for (const path of ['/en/map', '/en/saved', '/en/about', '/en/contact', '/en/privacy']) {
     await gotoApp(page, path);

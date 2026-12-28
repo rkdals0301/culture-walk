@@ -3,30 +3,39 @@
 import { localizePath, stripLocale } from '@/i18n/locale';
 import { useI18n } from '@/i18n/useI18n';
 
-import Link from 'next/link';
+import type { MouseEvent } from 'react';
+
 import { usePathname } from 'next/navigation';
 
-/** Opens the same page in the other language. Each language has its own root layout, so this is a full page load. */
+/** Map filters and camera live in the query. Reading it on click keeps static pages static. */
+const keepQuery = (event: MouseEvent<HTMLAnchorElement>) => {
+  event.currentTarget.search = window.location.search;
+};
+
+/**
+ * Opens the same page in the other language. Each language has its own root layout,
+ * so this is always a full page load and needs no client-side link.
+ */
 const LanguageLink = () => {
   const { locale } = useI18n();
   const path = stripLocale(usePathname());
   if (path === '/ops') return null;
 
   return locale === 'en' ? (
-    <Link href={path} hrefLang='ko' lang='ko' prefetch={false} className={CLASS_NAME}>
+    <a href={path} hrefLang='ko' lang='ko' onClick={keepQuery} className={CLASS_NAME}>
       한국어
-    </Link>
+    </a>
   ) : (
-    <Link
+    <a
       href={localizePath(path, 'en')}
       hrefLang='en'
       lang='en'
-      prefetch={false}
       aria-label='English'
+      onClick={keepQuery}
       className={CLASS_NAME}
     >
       EN
-    </Link>
+    </a>
   );
 };
 
