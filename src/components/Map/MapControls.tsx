@@ -38,12 +38,7 @@ export const MapFilterControls = ({
   onRegionChange,
 }: MapFilterControlsProps) => (
   <div className='grid gap-2.5'>
-    <CategoryChips
-      selected={category}
-      onSelect={onCategoryChange}
-      layout='scroll'
-      size='sm'
-    />
+    <CategoryChips selected={category} onSelect={onCategoryChange} layout='scroll' size='sm' />
     <div className='flex items-center gap-2'>
       <div className='min-w-0 flex-1'>
         <PeriodSelect period={period} onChange={onPeriodChange} size='sm' className='w-full' />
@@ -57,17 +52,11 @@ export const MapFilterControls = ({
           className='w-full'
         />
       </div>
-      <FreeOnlyToggle
-        isFreeOnly={freeOnly}
-        onToggle={() => onFreeOnlyChange(!freeOnly)}
-        size='sm'
-      />
+      <FreeOnlyToggle isFreeOnly={freeOnly} onToggle={() => onFreeOnlyChange(!freeOnly)} size='sm' />
     </div>
   </div>
 );
 
 export type MapSortControlProps = SortControlProps;
 
-export const MapSortControl = (props: MapSortControlProps) => (
-  <SortControl {...props} size={props.size ?? 'sm'} />
-);
+export const MapSortControl = (props: MapSortControlProps) => <SortControl {...props} size={props.size ?? 'sm'} />;

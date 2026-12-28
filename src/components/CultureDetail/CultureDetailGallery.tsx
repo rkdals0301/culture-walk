@@ -2,6 +2,8 @@
 
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { formatRegionName } from '@/i18n/koreanNames';
+import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -19,6 +21,7 @@ interface CultureDetailGalleryProps {
 const POSTER_RATIO = 1.41;
 
 const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps) => {
+  const { locale, t } = useI18n();
   const [currentIndex, setCurrentIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const [imageRatio, setImageRatio] = useState(POSTER_RATIO);
@@ -35,7 +38,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
 
   const isLandscape = imageRatio < 1;
 
-  useDialogFocusTrap(isLightboxOpen, lightboxRef, () => setIsLightboxOpen(false), '[aria-label="확대 보기 닫기"]');
+  useDialogFocusTrap(isLightboxOpen, lightboxRef, () => setIsLightboxOpen(false), '[data-dialog-close]');
 
   const handlePrevImage = useCallback(() => {
     if (imageList.length <= 1) return;
@@ -93,7 +96,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
               className='relative cursor-zoom-in'
               style={{ height: isLandscape ? `${(imageRatio / POSTER_RATIO) * 100}%` : '100%' }}
               onClick={() => setIsLightboxOpen(true)}
-              title='클릭하여 전체 포스터 크게 보기'
+              title={t('클릭하여 전체 포스터 크게 보기', 'View the full poster')}
             >
               <Image
                 src={currentImageUrl}
@@ -126,7 +129,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
             <CultureImageFallback
               title={culture.title}
               classification={culture.classification}
-              details={[culture.displayDate, culture.guName]}
+              details={[culture.displayDate, formatRegionName(culture.guName, locale)]}
             />
           </div>
         )}
@@ -139,7 +142,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 event.stopPropagation();
                 handlePrevImage();
               }}
-              aria-label='이전 사진 보기'
+              aria-label={t('이전 사진 보기', 'Previous photo')}
               className='absolute left-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <ChevronLeft className='size-4' strokeWidth={1.8} />
@@ -150,7 +153,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 event.stopPropagation();
                 handleNextImage();
               }}
-              aria-label='다음 사진 보기'
+              aria-label={t('다음 사진 보기', 'Next photo')}
               className='absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <ChevronRight className='size-4' strokeWidth={1.8} />
@@ -167,7 +170,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
             className='inline-flex min-h-11 items-center gap-1.5 font-bold text-[var(--color-brand-primary)] transition hover:bg-[var(--color-brand-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
           >
             <Maximize2 className='size-3.5' strokeWidth={1.8} />
-            <span>포스터 크게 보기</span>
+            <span>{t('포스터 크게 보기', 'View full poster')}</span>
           </button>
           {imageList.length > 1 && (
             <span className='tabular-nums text-[var(--color-text-tertiary)]'>
@@ -180,7 +183,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
       {imageList.length > 1 && (
         <div
           className='mt-2 flex justify-center gap-2 overflow-x-auto pb-1 lg:justify-start'
-          aria-label='추가 사진 목록'
+          aria-label={t('추가 사진 목록', 'More photos')}
         >
           {imageList.map((imageUrl, index) => (
             <button
@@ -195,7 +198,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                   ? 'border-2 border-[var(--color-brand-primary)]'
                   : 'border-[var(--color-detail-divider)] opacity-75 hover:opacity-100'
               }`}
-              aria-label={`사진 ${index + 1} 선택`}
+              aria-label={t(`사진 ${index + 1} 선택`, `Show photo ${index + 1}`)}
             >
               <Image src={imageUrl} alt='' fill sizes='56px' className='object-cover' />
             </button>
@@ -208,7 +211,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
           ref={lightboxRef}
           role='dialog'
           aria-modal='true'
-          aria-label='포스터 전체화면 크게 보기'
+          aria-label={t('포스터 전체화면 크게 보기', 'Full-screen poster')}
           className='fixed inset-0 z-50 flex select-none flex-col bg-zinc-950/95'
           onClick={() => setIsLightboxOpen(false)}
         >
@@ -218,14 +221,19 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
           >
             <div className='flex items-center gap-2'>
               <span className='text-xs font-medium tabular-nums text-zinc-300'>
-                {imageList.length > 1 ? `${currentIndex + 1} / ${imageList.length}` : '원본 포스터'}
+                {imageList.length > 1
+                  ? `${currentIndex + 1} / ${imageList.length}`
+                  : t('원본 포스터', 'Original poster')}
               </span>
-              <span className='hidden text-xs text-zinc-400 sm:inline'>클릭 또는 ESC 키로 닫기</span>
+              <span className='hidden text-xs text-zinc-400 sm:inline'>
+                {t('클릭 또는 ESC 키로 닫기', 'Click or press Esc to close')}
+              </span>
             </div>
             <button
               type='button'
               onClick={() => setIsLightboxOpen(false)}
-              aria-label='확대 보기 닫기'
+              aria-label={t('확대 보기 닫기', 'Close full view')}
+              data-dialog-close
               className='flex size-10 items-center justify-center text-zinc-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <X className='size-5' strokeWidth={1.8} />
@@ -251,7 +259,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 <button
                   type='button'
                   onClick={handlePrevImage}
-                  aria-label='이전 사진'
+                  aria-label={t('이전 사진', 'Previous photo')}
                   className='absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center border border-white/15 bg-zinc-900/85 text-white transition hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
                 >
                   <ChevronLeft className='size-6' strokeWidth={1.8} />
@@ -259,7 +267,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 <button
                   type='button'
                   onClick={handleNextImage}
-                  aria-label='다음 사진'
+                  aria-label={t('다음 사진', 'Next photo')}
                   className='absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center border border-white/15 bg-zinc-900/85 text-white transition hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
                 >
                   <ChevronRight className='size-6' strokeWidth={1.8} />
@@ -270,8 +278,14 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
 
           <div className='pb-6 pt-2 text-center text-xs text-zinc-400'>
             {imageList.length > 1
-              ? '좌우로 밀거나 키보드 방향키로 사진을 넘길 수 있습니다'
-              : '화면 빈 곳을 탭하거나 닫기(X)를 누르면 상세 페이지로 돌아갑니다'}
+              ? t(
+                  '좌우로 밀거나 키보드 방향키로 사진을 넘길 수 있습니다',
+                  'Swipe or use the arrow keys to change photos'
+                )
+              : t(
+                  '화면 빈 곳을 탭하거나 닫기(X)를 누르면 상세 페이지로 돌아갑니다',
+                  'Tap outside the photo or press X to go back'
+                )}
           </div>
         </div>
       )}

@@ -3,6 +3,8 @@
 import { useBottomSheet } from '@/context/BottomSheetContext';
 import { useSideMenu } from '@/context/SideMenuContext';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useI18n } from '@/i18n/useI18n';
+import { getMapDetailId } from '@/utils/mapRoute';
 
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -15,6 +17,7 @@ import CloseIcon from '../../../public/assets/images/close-icon.svg';
 const SHEET_EASE = [0.16, 1, 0.3, 1] as const;
 
 const BottomSheet = () => {
+  const { t } = useI18n();
   const { isOpen, content, footer, closeOnRouteExit, closeBottomSheet, dismissBottomSheet } = useBottomSheet();
   const { isOpen: isSideMenuOpen } = useSideMenu();
   const pathname = usePathname();
@@ -30,7 +33,7 @@ const BottomSheet = () => {
   const backdropTransition = shouldReduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: SHEET_EASE };
   const contentTransition = shouldReduceMotion ? { duration: 0.01 } : { duration: 0.18, ease: SHEET_EASE };
 
-  useDialogFocusTrap(isInteractive, panelRef, closeBottomSheet, '[aria-label="상세 패널 닫기"]');
+  useDialogFocusTrap(isInteractive, panelRef, closeBottomSheet, '[data-dialog-close]');
 
   useEffect(() => {
     setMounted(true);
@@ -74,7 +77,7 @@ const BottomSheet = () => {
   }, []);
 
   useEffect(() => {
-    if (isOpen && closeOnRouteExit && !/^\/map\/\d+$/.test(pathname ?? '')) {
+    if (isOpen && closeOnRouteExit && getMapDetailId(pathname) === null) {
       dismissBottomSheet();
     }
   }, [closeOnRouteExit, dismissBottomSheet, isOpen, pathname]);
@@ -129,7 +132,7 @@ const BottomSheet = () => {
             role='dialog'
             aria-hidden={isSideMenuOpen}
             aria-modal={isInteractive}
-            aria-label='행사 상세 정보'
+            aria-label={t('행사 상세 정보', 'Event details')}
             inert={isSideMenuOpen}
             tabIndex={-1}
             drag={!isDesktop ? 'y' : false}
@@ -171,7 +174,8 @@ const BottomSheet = () => {
                   onClick={closeBottomSheet}
                   onPointerDown={e => e.stopPropagation()}
                   className='soft-chip flex size-11 items-center justify-center text-[var(--color-text-secondary)] transition hover:bg-[var(--color-interactive-hover)] hover:text-[var(--color-text-primary)] active:bg-[var(--color-interactive-active)]'
-                  aria-label='상세 패널 닫기'
+                  aria-label={t('상세 패널 닫기', 'Close details')}
+                  data-dialog-close
                 >
                   <CloseIcon className='size-3.5' />
                 </button>

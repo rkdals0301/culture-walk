@@ -1,6 +1,7 @@
 'use client';
 
 import { useIsCultureSaved } from '@/hooks/useSavedCultures';
+import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail, FormattedCultureListItem } from '@/types/culture';
 import { MAX_SAVED_CULTURES, savedCulturesStore } from '@/utils/savedCultures';
 
@@ -22,12 +23,17 @@ const VARIANT_CLASS_NAMES = {
 } as const;
 
 const SaveCultureButton = ({ culture, variant = 'poster' }: SaveCultureButtonProps) => {
+  const { t } = useI18n();
   const isSaved = useIsCultureSaved(culture.id);
 
   const handleToggle = () => {
     const result = savedCulturesStore.toggle(culture);
-    if (result === 'full') toast.error(`찜은 ${MAX_SAVED_CULTURES}개까지 할 수 있습니다.`);
-    if (result === 'unavailable') toast.error('이 브라우저에서는 찜을 저장할 수 없습니다.');
+    if (result === 'full')
+      toast.error(
+        t(`찜은 ${MAX_SAVED_CULTURES}개까지 할 수 있습니다.`, `You can save up to ${MAX_SAVED_CULTURES} events.`)
+      );
+    if (result === 'unavailable')
+      toast.error(t('이 브라우저에서는 찜을 저장할 수 없습니다.', 'This browser cannot save events.'));
   };
 
   const icon = (
@@ -43,7 +49,7 @@ const SaveCultureButton = ({ culture, variant = 'poster' }: SaveCultureButtonPro
       type='button'
       onClick={handleToggle}
       aria-pressed={isSaved}
-      aria-label={`${culture.title} 찜하기`}
+      aria-label={t(`${culture.title} 찜하기`, `Save ${culture.title}`)}
       className={clsx(
         'group/save flex items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95',
         VARIANT_CLASS_NAMES[variant]
@@ -56,7 +62,7 @@ const SaveCultureButton = ({ culture, variant = 'poster' }: SaveCultureButtonPro
       ) : (
         icon
       )}
-      {variant === 'chip' && <span aria-hidden='true'>찜</span>}
+      {variant === 'chip' && <span aria-hidden='true'>{t('찜', 'Save')}</span>}
     </button>
   );
 };

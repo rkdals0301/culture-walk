@@ -1,4 +1,4 @@
-import type { CultureListItemDto } from '@/types/culture';
+import type { CultureDisplayFields, CultureEnglish, CultureListItemDto } from '@/types/culture';
 
 export const SAVED_CULTURES_STORAGE_KEY = 'culture-walk:saved-cultures';
 export const MAX_SAVED_CULTURES = 200;
@@ -6,7 +6,9 @@ export const MAX_SAVED_CULTURES = 200;
 /** A copy of the list item is kept so an event stays readable after it leaves the public list. */
 export type SavedCulture = CultureListItemDto;
 
-type SavableCulture = Omit<CultureListItemDto, 'startDate' | 'endDate'> & {
+type SavableCulture = Omit<CultureListItemDto, 'startDate' | 'endDate' | 'en'> & {
+  en?: CultureEnglish;
+  original?: CultureDisplayFields['original'];
   startDate: Date | string;
   endDate: Date | string;
 };
@@ -23,12 +25,23 @@ const toIsoOrNull = (value: unknown) => {
 
 const toText = (value: unknown) => (typeof value === 'string' ? value : '');
 
+const toSavedEnglish = (value: unknown): SavedCulture['en'] => {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { source, title, place } = value as Record<string, unknown>;
+  if ((source !== 'official' && source !== 'machine') || typeof title !== 'string' || !title) return undefined;
+  return { source, title, place: toText(place) };
+};
+
 const toSavedCulture = (value: unknown): SavedCulture | null => {
   if (typeof value !== 'object' || value === null) return null;
   const item = value as Record<string, unknown>;
   const startDate = toIsoOrNull(item.startDate);
   const endDate = toIsoOrNull(item.endDate);
   if (!Number.isSafeInteger(item.id) || (item.id as number) <= 0 || !startDate || !endDate) return null;
+
+  // An item saved from an English page still keeps its Korean title as the title.
+  const original = item.original as { title?: unknown; place?: unknown } | undefined;
+  const en = toSavedEnglish(item.en);
 
   return {
     id: item.id as number,
@@ -38,11 +51,12 @@ const toSavedCulture = (value: unknown): SavedCulture | null => {
     lat: Number(item.lat),
     lng: Number(item.lng),
     mainImage: toText(item.mainImage),
-    place: toText(item.place),
-    title: toText(item.title),
+    place: toText(original?.place ?? item.place),
+    title: toText(original?.title ?? item.title),
     useFee: toText(item.useFee),
     startDate,
     endDate,
+    ...(en ? { en } : {}),
   };
 };
 

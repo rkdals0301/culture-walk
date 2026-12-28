@@ -1,3 +1,7 @@
+'use client';
+
+import { useI18n } from '@/i18n/useI18n';
+
 interface LoaderProps {
   color?: string;
   size?: number;
@@ -5,6 +9,7 @@ interface LoaderProps {
 }
 
 const Loader = ({ color = 'var(--color-brand-primary)', size = 42, isFullscreen = false }: LoaderProps) => {
+  const { t } = useI18n();
   return (
     <div
       className={`flex size-full items-center justify-center ${
@@ -13,7 +18,7 @@ const Loader = ({ color = 'var(--color-brand-primary)', size = 42, isFullscreen 
     >
       <span
         role='status'
-        aria-label='불러오는 중'
+        aria-label={t('불러오는 중', 'Loading')}
         className='inline-block animate-spin rounded-full border-[3px]'
         style={{
           width: size,

@@ -21,6 +21,7 @@ export const toCultureListItemDto = (item: CultureListItem): CultureListItemDto 
   useFee: item.useFee,
   startDate: toIsoString(item.startDate),
   endDate: toIsoString(item.endDate),
+  ...(item.en ? { en: { source: item.en.source, title: item.en.title, place: item.en.place } } : {}),
 });
 
 export const toCultureListItemDtos = (items: readonly CultureListItem[]): CultureListItemDto[] =>

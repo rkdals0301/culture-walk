@@ -8,7 +8,7 @@ const publicReadPaths = [
   '../src/app/api/cultures/feed/route.ts',
   '../src/app/api/cultures/viewport/route.ts',
   '../src/app/api/cultures/[id]/route.ts',
-  '../src/app/map/[id]/page.tsx',
+  '../src/app/_shared/mapDetail.tsx',
   '../src/app/sitemap.ts',
   '../src/app/api/health/route.ts',
 ].map(path => fileURLToPath(new URL(path, import.meta.url)));

@@ -1,6 +1,7 @@
 'use client';
 
 import IconButton from '@/components/Common/IconButton';
+import { useI18n } from '@/i18n/useI18n';
 import { useTheme } from '@/providers/ThemeProvider';
 
 import React, { useEffect, useState } from 'react';
@@ -15,6 +16,7 @@ interface ThemeToggleProps {
 }
 
 const ThemeToggle = ({ className }: ThemeToggleProps) => {
+  const { t } = useI18n();
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
@@ -53,8 +55,8 @@ const ThemeToggle = ({ className }: ThemeToggleProps) => {
 
   return (
     <IconButton
-      ariaLabel={isDark ? '라이트모드로 전환' : '다크모드로 전환'}
-      title={isDark ? '라이트모드로 전환' : '다크모드로 전환'}
+      ariaLabel={isDark ? t('라이트모드로 전환', 'Switch to light mode') : t('다크모드로 전환', 'Switch to dark mode')}
+      title={isDark ? t('라이트모드로 전환', 'Switch to light mode') : t('다크모드로 전환', 'Switch to dark mode')}
       onClick={handleClick}
       variant='secondary'
       className={className ?? 'size-11 border-transparent hover:border-transparent'}

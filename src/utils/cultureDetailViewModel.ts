@@ -1,3 +1,4 @@
+import { type Locale, getTranslate } from '@/i18n/locale';
 import type { FormattedCultureDetail } from '@/types/culture';
 import {
   formatCultureDetailText,
@@ -10,7 +11,8 @@ import {
   splitCultureContact,
 } from '@/utils/cultureUtils';
 
-export const getCultureDetailViewModel = (culture: FormattedCultureDetail) => {
+export const getCultureDetailViewModel = (culture: FormattedCultureDetail, locale: Locale = 'ko') => {
+  const t = getTranslate(locale);
   const imageList: string[] = [];
   if (culture.mainImage && !culture.mainImage.includes('/assets/images/logo')) imageList.push(culture.mainImage);
   for (const image of culture.additionalImages ?? []) {
@@ -38,8 +40,8 @@ export const getCultureDetailViewModel = (culture: FormattedCultureDetail) => {
       : hasMeaningfulCultureValue(culture.displayPrice)
         ? formatCultureDetailText(culture.displayPrice)
         : priceTone === 'free'
-          ? '무료'
-          : '요금 정보 확인',
+          ? t('무료', 'Free')
+          : t('요금 정보 확인', 'Check price'),
     contactSegments: splitCultureContact(culture.contact),
     hasOverview: hasMeaningfulCultureValue(culture.overview),
     hasProgram:

@@ -50,7 +50,7 @@ test('optional Google integrations extend CSP only when their environment flags 
 
 test('Wanted Sans dynamic font subsets are self-hosted without a runtime stylesheet dependency', async () => {
   const [layout, dynamicFontStyles] = await Promise.all([
-    readProjectFile('../src/app/layout.tsx'),
+    readProjectFile('../src/app/_shared/RootDocument.tsx'),
     readProjectFile('../src/styles/_wanted-sans-dynamic.scss'),
   ]);
 

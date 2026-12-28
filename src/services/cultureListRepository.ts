@@ -1,4 +1,10 @@
-import { toCultureListItem } from '@/services/cultureD1Repository';
+import { formatRegionName } from '@/i18n/koreanNames';
+import {
+  CULTURE_ENGLISH_JOIN,
+  CULTURE_ENGLISH_SUMMARY_SELECT,
+  getCultureSourceRevision,
+  toCultureListItem,
+} from '@/services/cultureD1Repository';
 import { CULTURE_INFO_SOURCE_KEY_PREFIX } from '@/services/cultureIdentity';
 import {
   type D1Binding,
@@ -47,6 +53,8 @@ const buildCultureSearchText = (item: CultureListItem, row: Record<string, unkno
     row.organizationName,
     row.themeClassification,
     row.overview,
+    // Lets visitors search in English on the same index.
+    ...(item.en ? [item.en.title, item.en.place, formatRegionName(item.guName, 'en')] : []),
   ]
     .filter(value => typeof value === 'string' && value.trim())
     .join('\n');
@@ -67,12 +75,14 @@ export const queryCultureListFromD1 = async (d1: D1Binding) => {
               CASE WHEN cultures.source_key LIKE '${CULTURE_INFO_SOURCE_KEY_PREFIX}%'
                 THEN substr(json_extract(details.common_json, '$.overview'), 1, ${CULTURE_INFO_SEARCH_OVERVIEW_LENGTH})
                 ELSE json_extract(details.common_json, '$.overview')
-              END AS overview
+              END AS overview,
+              ${CULTURE_ENGLISH_SUMMARY_SELECT}
        FROM cultures
        LEFT JOIN culture_tour_api_details details
          ON details.source_key = cultures.source_key
         AND details.is_complete = 1
         AND details.source_modified_at IS cultures.registration_date
+       ${CULTURE_ENGLISH_JOIN}
        WHERE cultures.is_active = 1
          AND cultures.lat IS NOT NULL
          AND cultures.lng IS NOT NULL
@@ -101,7 +111,10 @@ export const queryCultureListFromD1 = async (d1: D1Binding) => {
   const items = (result.results ?? []).flatMap<CultureSearchableListItem>(row => {
     const item = toCultureListItem(row);
     if (!item) return [];
-    revisions[String(item.id)] = createCultureListItemRevision(item, String(row.sourceModifiedAt ?? ''));
+    revisions[String(item.id)] = createCultureListItemRevision(
+      item,
+      getCultureSourceRevision(row, row.sourceModifiedAt)
+    );
     return [{ ...item, searchText: buildCultureSearchText(item, row) }];
   });
 

@@ -1,3 +1,5 @@
+import { stripLocale } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
 import type { CultureCategoryKey } from '@/utils/cultureCategory';
 import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import {
@@ -62,7 +64,8 @@ export const useMapExploreUrlSync = ({
   setRestoredSelectedCultureId,
   setSearchQuery,
 }: UseMapExploreUrlSyncOptions) => {
-  const pathname = usePathname();
+  const { href } = useI18n();
+  const pathname = stripLocale(usePathname());
   const router = useRouter();
   const routeRestorePendingRef = useRef(false);
   const previousFilterSignatureRef = useRef('');
@@ -116,8 +119,8 @@ export const useMapExploreUrlSync = ({
     params.delete('lng');
     params.delete('level');
     const query = params.toString();
-    router.replace(`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
-  }, [currentLocation, pathname, router]);
+    router.replace(href(`${pathname}${query ? `?${query}` : ''}`), { scroll: false });
+  }, [currentLocation, href, pathname, router]);
 
   useEffect(() => {
     if (pathname !== '/map' || typeof window === 'undefined') return;
@@ -142,11 +145,12 @@ export const useMapExploreUrlSync = ({
     });
     const nextSearch = serializedSearch ? `?${serializedSearch}` : '';
     if (window.location.search !== nextSearch) {
-      router.replace(`/map${nextSearch}`, { scroll: false });
+      router.replace(href(`/map${nextSearch}`), { scroll: false });
     }
   }, [
     currentLocation,
     focusCultureId,
+    href,
     isMobileSheetVisible,
     mapCategory,
     mapFreeOnly,

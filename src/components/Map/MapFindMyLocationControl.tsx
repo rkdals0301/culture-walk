@@ -2,12 +2,14 @@
 
 import IconButton from '@/components/Common/IconButton';
 import { useExploreLocationControls } from '@/hooks/useExploreLocationControls';
+import { useI18n } from '@/i18n/useI18n';
 
 import React, { useCallback } from 'react';
 
 import MapFindMyLocationIcon from '../../../public/assets/images/map-find-my-location-icon.svg';
 
 const MapFindMyLocationControl = () => {
+  const { t } = useI18n();
   const { isLocating: loading, requestLocationWithFeedback, toggleLocation } = useExploreLocationControls();
 
   const handleFindMyLocation = useCallback(async () => {
@@ -25,13 +27,13 @@ const MapFindMyLocationControl = () => {
           type='button'
           onClick={handleFindMyLocation}
           className='flex size-11 items-center justify-center text-sm font-bold text-[var(--color-text-secondary)] transition hover:bg-[var(--color-interactive-hover)] hover:text-[var(--color-text-primary)] active:bg-[var(--color-interactive-active)]'
-          aria-label='위치 확인 취소'
+          aria-label={t('위치 확인 취소', 'Cancel location request')}
         >
-          취소
+          {t('취소', 'Cancel')}
         </button>
       ) : (
         <IconButton
-          ariaLabel='내 위치 찾기'
+          ariaLabel={t('내 위치 찾기', 'Find my location')}
           fullWidth={false}
           onClick={handleFindMyLocation}
           className='size-11 border-transparent hover:border-transparent'

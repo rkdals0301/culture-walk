@@ -1,5 +1,6 @@
-import { getCulturePublicListSnapshot } from '@/services/cultureList';
+import { localizePath } from '@/i18n/locale';
 import { getRuntimeDeps } from '@/server/cloudflare';
+import { getCulturePublicListSnapshot } from '@/services/cultureList';
 import { SITE_URL } from '@/utils/siteMetadata';
 
 import type { MetadataRoute } from 'next';
@@ -8,33 +9,27 @@ import type { MetadataRoute } from 'next';
 // Paid D1 is only used to recover a missing KV model, not on the normal crawler path.
 export const dynamic = 'force-dynamic';
 
-const STATIC_ENTRIES: MetadataRoute.Sitemap = [
-  {
-    url: SITE_URL,
-    changeFrequency: 'daily',
-    priority: 1,
-  },
-  {
-    url: `${SITE_URL}/map`,
-    changeFrequency: 'daily',
-    priority: 0.9,
-  },
-  {
-    url: `${SITE_URL}/about`,
-    changeFrequency: 'monthly',
-    priority: 0.6,
-  },
-  {
-    url: `${SITE_URL}/contact`,
-    changeFrequency: 'yearly',
-    priority: 0.3,
-  },
-  {
-    url: `${SITE_URL}/privacy`,
-    changeFrequency: 'yearly',
-    priority: 0.3,
-  },
-];
+const withLanguages = (path: string) => {
+  const korean = path === '/' ? SITE_URL : `${SITE_URL}${path}`;
+  const english = `${SITE_URL}${localizePath(path, 'en')}`;
+  return { korean, english, alternates: { languages: { ko: korean, en: english, 'x-default': korean } } };
+};
+
+const STATIC_PAGES = [
+  { path: '/', changeFrequency: 'daily', priority: 1 },
+  { path: '/map', changeFrequency: 'daily', priority: 0.9 },
+  { path: '/about', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/contact', changeFrequency: 'yearly', priority: 0.3 },
+  { path: '/privacy', changeFrequency: 'yearly', priority: 0.3 },
+] as const;
+
+const STATIC_ENTRIES: MetadataRoute.Sitemap = STATIC_PAGES.flatMap(({ path, ...entry }) => {
+  const { korean, english, alternates } = withLanguages(path);
+  return [
+    { ...entry, url: korean, alternates },
+    { ...entry, url: english, alternates },
+  ];
+});
 
 const toSitemapImage = (value: string | null) => {
   const imageUrl = value?.trim();
@@ -56,15 +51,23 @@ const sitemap = async (): Promise<MetadataRoute.Sitemap> => {
 
   const cultureEntries: MetadataRoute.Sitemap = [...snapshot.items]
     .sort((left, right) => left.id - right.id)
-    .map(row => {
+    .flatMap(row => {
       const image = toSitemapImage(row.mainImage);
 
-      return {
-        url: `${SITE_URL}/cultures/${row.id}`,
+      const { korean, english, alternates } = withLanguages(`/cultures/${row.id}`);
+      const entry = {
         changeFrequency: 'daily' as const,
         priority: 0.8,
         ...(image ? { images: [image] } : {}),
       };
+
+      // English detail pages are listed once their content is in English.
+      return row.en
+        ? [
+            { ...entry, url: korean, alternates },
+            { ...entry, url: english, alternates },
+          ]
+        : [{ ...entry, url: korean }];
     });
 
   return [...STATIC_ENTRIES, ...cultureEntries];

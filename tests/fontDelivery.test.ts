@@ -7,7 +7,7 @@ const readProjectFile = (relativePath: string) =>
   readFile(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
 
 test('Wanted Sans preloads a small self-hosted dynamic subset and keeps uncommon glyph fallback', async () => {
-  const layout = await readProjectFile('../src/app/layout.tsx');
+  const layout = await readProjectFile('../src/app/_shared/RootDocument.tsx');
   const dynamicFontStyles = await readProjectFile('../src/styles/_wanted-sans-dynamic.scss');
   const preloadedFontPath = fileURLToPath(
     new URL('../public/assets/fonts/wanted-sans-1.0.3/split/WantedSansVariable.split.90.woff2', import.meta.url)

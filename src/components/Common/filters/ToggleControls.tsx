@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '@/i18n/useI18n';
+
 import type React from 'react';
 
 import clsx from 'clsx';
@@ -11,23 +13,26 @@ interface FreeOnlyToggleProps {
   size?: 'sm' | 'md';
 }
 
-export const FreeOnlyToggle = ({ isFreeOnly, onToggle, size = 'md' }: FreeOnlyToggleProps) => (
-  <button
-    type='button'
-    onClick={onToggle}
-    aria-pressed={isFreeOnly}
-    className={clsx(
-      'flex shrink-0 items-center gap-1.5 border font-bold transition-all',
-      size === 'sm' ? 'min-h-11 px-2 text-[0.8125rem]' : 'min-h-11 px-3 text-sm',
-      isFreeOnly
-        ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]'
-        : 'border-transparent bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)] hover:text-[var(--color-text-primary)]'
-    )}
-  >
-    <Ticket className='size-3.5' strokeWidth={2} />
-    <span>무료만</span>
-  </button>
-);
+export const FreeOnlyToggle = ({ isFreeOnly, onToggle, size = 'md' }: FreeOnlyToggleProps) => {
+  const { t } = useI18n();
+  return (
+    <button
+      type='button'
+      onClick={onToggle}
+      aria-pressed={isFreeOnly}
+      className={clsx(
+        'flex shrink-0 items-center gap-1.5 border font-bold transition-all',
+        size === 'sm' ? 'min-h-11 px-2 text-[0.8125rem]' : 'min-h-11 px-3 text-sm',
+        isFreeOnly
+          ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]'
+          : 'border-transparent bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)] hover:text-[var(--color-text-primary)]'
+      )}
+    >
+      <Ticket className='size-3.5' strokeWidth={2} />
+      <span>{t('무료만', 'Free only')}</span>
+    </button>
+  );
+};
 
 interface LocationToggleProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   isActive: boolean;
@@ -48,7 +53,12 @@ export const LocationToggle = ({
   title,
   ...rest
 }: LocationToggleProps) => {
-  const defaultLabel = isLocating ? '위치 확인 취소' : isActive ? '내 주변 해제' : '내 위치';
+  const { t } = useI18n();
+  const defaultLabel = isLocating
+    ? t('위치 확인 취소', 'Cancel location request')
+    : isActive
+      ? t('내 주변 해제', 'Stop using my location')
+      : t('내 위치', 'My location');
   const effectiveLabel = ariaLabel ?? defaultLabel;
 
   return (
@@ -75,7 +85,15 @@ export const LocationToggle = ({
         className={clsx('size-3.5', isLocating && 'animate-spin text-[var(--color-brand-primary)]')}
         strokeWidth={2}
       />
-      {!compact && <span>{isLocating ? '확인 중...' : isActive ? '내 주변' : '내 위치'}</span>}
+      {!compact && (
+        <span>
+          {isLocating
+            ? t('확인 중...', 'Checking...')
+            : isActive
+              ? t('내 주변', 'Near me')
+              : t('내 위치', 'My location')}
+        </span>
+      )}
     </button>
   );
 };
@@ -85,17 +103,20 @@ interface ResetFiltersButtonProps {
   size?: 'sm' | 'md';
 }
 
-export const ResetFiltersButton = ({ onReset, size = 'md' }: ResetFiltersButtonProps) => (
-  <button
-    type='button'
-    onClick={onReset}
-    className={clsx(
-      'flex shrink-0 items-center gap-1 font-bold text-[var(--color-brand-primary)] transition-colors hover:bg-[var(--color-surface-chip)]',
-      size === 'sm' ? 'min-h-11 px-2 text-[0.8125rem]' : 'min-h-11 px-3 text-sm'
-    )}
-    aria-label='필터 조건 초기화'
-  >
-    <RotateCcw className='size-3' />
-    <span>초기화</span>
-  </button>
-);
+export const ResetFiltersButton = ({ onReset, size = 'md' }: ResetFiltersButtonProps) => {
+  const { t } = useI18n();
+  return (
+    <button
+      type='button'
+      onClick={onReset}
+      className={clsx(
+        'flex shrink-0 items-center gap-1 font-bold text-[var(--color-brand-primary)] transition-colors hover:bg-[var(--color-surface-chip)]',
+        size === 'sm' ? 'min-h-11 px-2 text-[0.8125rem]' : 'min-h-11 px-3 text-sm'
+      )}
+      aria-label={t('필터 조건 초기화', 'Reset filters')}
+    >
+      <RotateCcw className='size-3' />
+      <span>{t('초기화', 'Reset')}</span>
+    </button>
+  );
+};

@@ -190,10 +190,10 @@ test('일시적 상세 부재 metadata는 검색에서 제외하고 원래 URL�
 
 test('두 상세 경로는 unavailable은 재시도 경계로, 실제 미존재만 404로 보낸다', async () => {
   const routeFiles = [
-    '../src/app/cultures/[id]/page.tsx',
-    '../src/app/map/[id]/page.tsx',
-    '../src/app/cultures/[id]/error.tsx',
-    '../src/app/map/[id]/error.tsx',
+    '../src/app/_shared/cultureDetail.tsx',
+    '../src/app/_shared/mapDetail.tsx',
+    '../src/app/(ko)/cultures/[id]/error.tsx',
+    '../src/app/(ko)/map/[id]/error.tsx',
     '../src/components/CultureDetail/CultureDetailError.tsx',
   ];
   const sources = await Promise.all(
@@ -209,7 +209,7 @@ test('두 상세 경로는 unavailable은 재시도 경계로, 실제 미존재�
   }
   assert.ok(sources[2].includes('CultureDetailError'));
   assert.ok(sources[3].includes('CultureDetailError'));
-  assert.ok(sources[4].includes("ariaLabel='다시 시도'"));
+  assert.ok(sources[4].includes("ariaLabel={t('다시 시도'"));
   assert.ok(sources[4].includes('role=\'alert\''));
 });
 

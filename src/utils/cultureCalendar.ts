@@ -1,3 +1,4 @@
+import { type Locale, getTranslate, localizePath } from '@/i18n/locale';
 import type { FormattedCultureDetail } from '@/types/culture';
 import { getCultureDetailViewModel } from '@/utils/cultureDetailViewModel';
 import { getKoreaTodayKey, normalizeDateKey } from '@/utils/culturePeriod';
@@ -28,17 +29,18 @@ export const isCultureVisitDate = (
   (value as string) >= toDateKey(culture.startDate) &&
   (value as string) <= toDateKey(culture.endDate);
 
-const getCalendarFields = (culture: FormattedCultureDetail) => {
-  const { displayFee, eventTime, fullAddress, venueName } = getCultureDetailViewModel(culture);
-  const url = `${SITE_URL}/cultures/${culture.id}`;
+const getCalendarFields = (culture: FormattedCultureDetail, locale: Locale) => {
+  const t = getTranslate(locale);
+  const { displayFee, eventTime, fullAddress, venueName } = getCultureDetailViewModel(culture, locale);
+  const url = `${SITE_URL}${localizePath(`/cultures/${culture.id}`, locale)}`;
   return {
     url,
     title: culture.title,
     location: fullAddress && fullAddress !== venueName ? `${venueName}, ${fullAddress}` : venueName,
     description: [
-      `행사 기간: ${culture.displayDate}`,
-      eventTime ? `운영 시간: ${eventTime}` : '',
-      `관람료: ${displayFee}`,
+      `${t('행사 기간', 'Dates')}: ${culture.displayDate}`,
+      eventTime ? `${t('운영 시간', 'Hours')}: ${eventTime}` : '',
+      `${t('관람료', 'Admission')}: ${displayFee}`,
       url,
     ]
       .filter(Boolean)
@@ -47,8 +49,8 @@ const getCalendarFields = (culture: FormattedCultureDetail) => {
 };
 
 // Event hours are free text in the source data, so the visit is an all-day entry.
-export const createGoogleCalendarUrl = (culture: FormattedCultureDetail, visitDate: string) => {
-  const { title, location, description } = getCalendarFields(culture);
+export const createGoogleCalendarUrl = (culture: FormattedCultureDetail, visitDate: string, locale: Locale = 'ko') => {
+  const { title, location, description } = getCalendarFields(culture, locale);
   const params = new URLSearchParams({
     action: 'TEMPLATE',
     text: title,
@@ -84,8 +86,13 @@ const foldIcsLine = (line: string) => {
   return [...lines, current].join('\r\n');
 };
 
-export const createCultureIcs = (culture: FormattedCultureDetail, visitDate: string, now: Date = new Date()) => {
-  const { url, title, location, description } = getCalendarFields(culture);
+export const createCultureIcs = (
+  culture: FormattedCultureDetail,
+  visitDate: string,
+  now: Date = new Date(),
+  locale: Locale = 'ko'
+) => {
+  const { url, title, location, description } = getCalendarFields(culture, locale);
   const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
 
   return [

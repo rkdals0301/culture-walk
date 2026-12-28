@@ -84,6 +84,23 @@ export const cultureTourApiDetails = sqliteTable('culture_tour_api_details', {
   syncedAt: text('synced_at').notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
+export const cultureTranslations = sqliteTable('culture_translations', {
+  sourceKey: text('source_key').primaryKey(),
+  origin: text('origin').notNull(),
+  sourceVersion: text('source_version'),
+  title: text('title').notNull().default(''),
+  place: text('place').notNull().default(''),
+  textsJson: text('texts_json').notNull().default('{}'),
+  failCount: integer('fail_count').notNull().default(0),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const cultureTranslationDays = sqliteTable('culture_translation_days', {
+  day: text('day').primaryKey(),
+  neurons: integer('neurons').notNull().default(0),
+  officialSyncedAt: text('official_synced_at'),
+});
+
 export type CultureRow = typeof cultures.$inferSelect;
 export type NewCultureRow = typeof cultures.$inferInsert;
 export type CultureTourApiDetailsRow = typeof cultureTourApiDetails.$inferSelect;

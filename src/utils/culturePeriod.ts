@@ -7,11 +7,11 @@ export interface CultureDateRange {
   dateTo: string | null;
 }
 
-export const CULTURE_PERIOD_OPTIONS: ReadonlyArray<{ key: CulturePeriodKey; label: string }> = [
-  { key: 'all', label: '전체 일정' },
-  { key: 'today', label: '오늘' },
-  { key: 'weekend', label: '이번 주말' },
-  { key: 'month', label: '이번 달' },
+export const CULTURE_PERIOD_OPTIONS: ReadonlyArray<{ key: CulturePeriodKey; label: string; labelEn: string }> = [
+  { key: 'all', label: '전체 일정', labelEn: 'Any date' },
+  { key: 'today', label: '오늘', labelEn: 'Today' },
+  { key: 'weekend', label: '이번 주말', labelEn: 'This weekend' },
+  { key: 'month', label: '이번 달', labelEn: 'This month' },
 ];
 
 export const isCulturePeriodKey = (value: unknown): value is CulturePeriodKey =>
