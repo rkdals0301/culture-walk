@@ -92,6 +92,17 @@ const FeedFilterRail = ({
               onToggle={onToggleLocation}
               size='md'
             />
+          </div>
+
+          {/* Reset shares the sort row so an active filter never adds another line to the sticky bar. */}
+          <div className='flex items-center gap-2'>
+            <SortControl
+              mode={sortMode}
+              hasLocation={Boolean(currentLocation)}
+              isLocating={isLocating}
+              onChange={onChangeSortMode}
+              size='md'
+            />
 
             {isFiltered && (
               <ResetFiltersButton
@@ -100,14 +111,6 @@ const FeedFilterRail = ({
               />
             )}
           </div>
-
-          <SortControl
-            mode={sortMode}
-            hasLocation={Boolean(currentLocation)}
-            isLocating={isLocating}
-            onChange={onChangeSortMode}
-            size='md'
-          />
         </div>
       </div>
     </div>
