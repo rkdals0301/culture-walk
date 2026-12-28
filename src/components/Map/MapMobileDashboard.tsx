@@ -30,6 +30,7 @@ const MapMobileDashboard = ({
       onFreeOnlyChange: handleFreeOnlyChange,
       onLocationToggle: handleLocationToggle,
       onOpenCulture: handleOpenCulture,
+      onPeriodChange: handlePeriodChange,
       onRegionChange: handleRegionChange,
       onResetFilters: resetMapFilters,
       onRetry,
@@ -46,6 +47,7 @@ const MapMobileDashboard = ({
       hasActiveFilters,
       isFilterPending,
       isLocating,
+      period: mapPeriod,
       region: mapRegion,
       regionOptions,
       searchQuery,
@@ -166,10 +168,12 @@ const MapMobileDashboard = ({
               <MapFilterControls
                 category={mapCategory}
                 freeOnly={mapFreeOnly}
+                period={mapPeriod}
                 region={mapRegion}
                 regionOptions={regionOptions}
                 onCategoryChange={handleCategoryChange}
                 onFreeOnlyChange={handleFreeOnlyChange}
+                onPeriodChange={handlePeriodChange}
                 onRegionChange={handleRegionChange}
               />
             </div>

@@ -16,6 +16,7 @@ const baseState: MapFilterState = {
   mapCategory: 'all',
   mapRegion: 'all',
   mapFreeOnly: false,
+  mapPeriod: 'all',
   sortMode: 'date',
 };
 
@@ -24,6 +25,7 @@ test('탐색 조건의 모든 값이 바뀌면 상태 서명도 바뀐다', () =
   assert.notEqual(getMapFilterSignature(baseState), getMapFilterSignature({ ...baseState, mapCategory: 'performance' }));
   assert.notEqual(getMapFilterSignature(baseState), getMapFilterSignature({ ...baseState, mapRegion: '종로구' }));
   assert.notEqual(getMapFilterSignature(baseState), getMapFilterSignature({ ...baseState, mapFreeOnly: true }));
+  assert.notEqual(getMapFilterSignature(baseState), getMapFilterSignature({ ...baseState, mapPeriod: 'today' }));
   assert.notEqual(getMapFilterSignature(baseState), getMapFilterSignature({ ...baseState, sortMode: 'distance' }));
 });
 
@@ -47,6 +49,7 @@ test('탐색 URL 상태를 직렬화하고 복원하면 검색·필터·정렬·
     mapCategory: 'performance',
     mapRegion: '종로구',
     mapFreeOnly: true,
+    mapPeriod: 'weekend',
     sortMode: 'date',
     mapListScrollTop: 248,
     listOpen: true,

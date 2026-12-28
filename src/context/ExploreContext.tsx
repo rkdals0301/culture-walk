@@ -1,6 +1,7 @@
 'use client';
 
 import { CultureCategoryKey } from '@/utils/cultureCategory';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import { type LocationStatus, type MapSortMode } from '@/utils/exploreState';
 import { markCurrentLocationUsed, resetExploreNavigationMemory } from '@/utils/exploreNavigationMemory';
 import { GeoPoint, LocationRequestError, requestCurrentLocation } from '@/utils/geo';
@@ -12,6 +13,7 @@ interface ExploreContextValue {
   mapCategory: CultureCategoryKey;
   mapRegion: string;
   mapFreeOnly: boolean;
+  mapPeriod: CulturePeriodKey;
   currentLocation: GeoPoint | null;
   mapSortMode: MapSortMode;
   locationStatus: LocationStatus;
@@ -20,6 +22,7 @@ interface ExploreContextValue {
   setMapCategory: (category: CultureCategoryKey) => void;
   setMapRegion: (region: string) => void;
   setMapFreeOnly: (freeOnly: boolean) => void;
+  setMapPeriod: (period: CulturePeriodKey) => void;
   setCurrentLocation: (location: GeoPoint | null) => void;
   setMapSortMode: (mode: MapSortMode) => void;
   requestLocation: () => Promise<GeoPoint | null>;
@@ -34,6 +37,7 @@ export const ExploreProvider = ({ children }: { children: React.ReactNode }) => 
   const [mapCategory, setMapCategory] = useState<CultureCategoryKey>('all');
   const [mapRegion, setMapRegion] = useState('all');
   const [mapFreeOnly, setMapFreeOnly] = useState(false);
+  const [mapPeriod, setMapPeriod] = useState<CulturePeriodKey>('all');
   const [currentLocation, setCurrentLocation] = useState<GeoPoint | null>(null);
   const [mapSortMode, setMapSortMode] = useState<MapSortMode>('date');
   const [locationStatus, setLocationStatus] = useState<LocationStatus>('idle');
@@ -121,6 +125,7 @@ export const ExploreProvider = ({ children }: { children: React.ReactNode }) => 
     setMapCategory('all');
     setMapRegion('all');
     setMapFreeOnly(false);
+    setMapPeriod('all');
     setMapSortMode('date');
     resetExploreNavigationMemory();
     updateCurrentLocation(null);
@@ -132,6 +137,7 @@ export const ExploreProvider = ({ children }: { children: React.ReactNode }) => 
       mapCategory,
       mapRegion,
       mapFreeOnly,
+      mapPeriod,
       currentLocation,
       mapSortMode,
       locationStatus,
@@ -140,6 +146,7 @@ export const ExploreProvider = ({ children }: { children: React.ReactNode }) => 
       setMapCategory,
       setMapRegion,
       setMapFreeOnly,
+      setMapPeriod,
       setCurrentLocation: updateCurrentLocation,
       setMapSortMode,
       requestLocation,
@@ -151,6 +158,7 @@ export const ExploreProvider = ({ children }: { children: React.ReactNode }) => 
       mapCategory,
       mapRegion,
       mapFreeOnly,
+      mapPeriod,
       currentLocation,
       mapSortMode,
       locationStatus,

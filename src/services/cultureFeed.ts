@@ -1,6 +1,7 @@
 import { CultureCategoryKey, matchesCultureCategory } from '@/utils/cultureCategory';
 import type { MapSortMode } from '@/utils/exploreState';
 import { getCulturePriceTone } from '@/utils/cultureDisplayUtils';
+import { normalizeDateKey } from '@/utils/culturePeriod';
 import { sortCulturesByDistance } from '@/utils/cultureSort';
 import { CultureListItem, CultureSearchableListItem } from '@/types/culture';
 
@@ -9,6 +10,9 @@ export interface CultureFeedFilters {
   category: CultureCategoryKey;
   region: string;
   freeOnly: boolean;
+  /** Korean calendar dates (YYYY-MM-DD), inclusive. Matches events that overlap the range. */
+  dateFrom?: string | null;
+  dateTo?: string | null;
   sortMode?: MapSortMode;
   userLat?: number | null;
   userLng?: number | null;
@@ -69,6 +73,8 @@ export const normalizeCultureFeedFilters = (filters: CultureFeedFilters): Cultur
   category: filters.category,
   region: filters.region.trim().slice(0, MAX_REGION_LENGTH),
   freeOnly: filters.freeOnly,
+  dateFrom: normalizeDateKey(filters.dateFrom),
+  dateTo: normalizeDateKey(filters.dateTo),
   sortMode: filters.sortMode === 'distance' ? 'distance' : 'date',
   userLat: typeof filters.userLat === 'number' && Number.isFinite(filters.userLat) ? filters.userLat : null,
   userLng: typeof filters.userLng === 'number' && Number.isFinite(filters.userLng) ? filters.userLng : null,
@@ -144,6 +150,10 @@ const matchesCultureFeedFilters = (
   if (filters.freeOnly && !isFreeCultureListItem(culture)) {
     return false;
   }
+
+  // Culture dates are UTC-midnight values for Korean calendar dates.
+  if (filters.dateFrom && new Date(culture.endDate).getTime() < Date.parse(filters.dateFrom)) return false;
+  if (filters.dateTo && new Date(culture.startDate).getTime() > Date.parse(filters.dateTo)) return false;
 
   if (queryTokens.length > 0) {
     const searchText = getCultureSearchText(culture);

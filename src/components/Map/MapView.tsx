@@ -68,6 +68,7 @@ const MapView = ({
     searchQuery,
     mapCategory,
     mapFreeOnly,
+    mapPeriod,
     mapSortMode,
   } = useExploreContext();
   const [activeMarkerId, setActiveMarkerId] = useState<number | null>(null);
@@ -136,6 +137,7 @@ const MapView = ({
         mapCategory,
         mapRegion,
         mapFreeOnly,
+        mapPeriod,
         sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
         mapListScrollTop: getMapListScrollTop(),
         listOpen: false,
@@ -153,6 +155,7 @@ const MapView = ({
       getCurrentMapCamera,
       mapCategory,
       mapFreeOnly,
+      mapPeriod,
       mapRegion,
       mapSortMode,
       router,

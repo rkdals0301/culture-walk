@@ -82,8 +82,8 @@ const FeedResults = ({
         </h3>
         <p className='max-w-sm text-xs text-[var(--color-text-secondary)]'>
           {searchQuery
-            ? '검색어를 조금 줄이거나 지역·분류 조건을 넓혀 다시 찾아보세요.'
-            : '선택한 카테고리나 지역에 해당하는 행사가 없습니다. 다른 조건으로 검색하거나 필터를 초기화해 보세요.'}
+            ? '검색어를 조금 줄이거나 날짜·지역·분류 조건을 넓혀 다시 찾아보세요.'
+            : '선택한 날짜·카테고리·지역에 해당하는 행사가 없습니다. 다른 조건으로 검색하거나 필터를 초기화해 보세요.'}
         </p>
         {isFiltered && (
           <div className='mt-2 flex flex-wrap justify-center gap-2'>

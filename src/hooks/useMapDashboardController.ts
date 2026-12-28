@@ -2,6 +2,7 @@ import { useExploreContext } from '@/context/ExploreContext';
 import { useExploreLocationControls } from '@/hooks/useExploreLocationControls';
 import type { FormattedCultureListItem } from '@/types/culture';
 import { CULTURE_CATEGORY_OPTIONS, type CultureCategoryKey } from '@/utils/cultureCategory';
+import { CULTURE_PERIOD_OPTIONS, type CulturePeriodKey } from '@/utils/culturePeriod';
 import { getEffectiveMapSortMode } from '@/utils/exploreState';
 import {
   getMapCamera,
@@ -36,11 +37,13 @@ export const useMapDashboardController = ({
     mapCategory,
     mapRegion,
     mapFreeOnly,
+    mapPeriod,
     mapSortMode,
     setSearchQuery,
     setMapCategory,
     setMapRegion,
     setMapFreeOnly,
+    setMapPeriod,
     resetMapFilters,
     currentLocation,
     setMapSortMode,
@@ -72,7 +75,12 @@ export const useMapDashboardController = ({
     return sortCulturesByDistance(viewportCultures, currentLocation);
   }, [currentLocation, mapSortMode, viewportCultures]);
 
-  const hasActiveFilters = Boolean(searchQuery.trim()) || mapCategory !== 'all' || mapRegion !== 'all' || mapFreeOnly;
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    mapCategory !== 'all' ||
+    mapRegion !== 'all' ||
+    mapFreeOnly ||
+    mapPeriod !== 'all';
   const activeFilterLabels = useMemo(() => {
     const labels: string[] = [];
     const normalizedSearchQuery = searchQuery.trim();
@@ -81,9 +89,12 @@ export const useMapDashboardController = ({
     if (normalizedSearchQuery) labels.push(`“${normalizedSearchQuery}”`);
     if (categoryLabel && mapCategory !== 'all') labels.push(categoryLabel);
     if (mapRegion !== 'all') labels.push(mapRegion);
+    if (mapPeriod !== 'all') {
+      labels.push(CULTURE_PERIOD_OPTIONS.find(option => option.key === mapPeriod)?.label ?? mapPeriod);
+    }
     if (mapFreeOnly) labels.push('무료');
     return labels;
-  }, [mapCategory, mapFreeOnly, mapRegion, searchQuery]);
+  }, [mapCategory, mapFreeOnly, mapPeriod, mapRegion, searchQuery]);
 
   const filterMotionKey = useMapExploreUrlSync({
     currentLocation,
@@ -91,6 +102,7 @@ export const useMapDashboardController = ({
     isMobileSheetVisible,
     mapCategory,
     mapFreeOnly,
+    mapPeriod,
     mapRegion,
     mapSortMode,
     restoredSelectedCultureId,
@@ -99,6 +111,7 @@ export const useMapDashboardController = ({
     setIsMobileSheetVisible,
     setMapCategory,
     setMapFreeOnly,
+    setMapPeriod,
     setMapRegion,
     setMapSortMode,
     setRestoredSelectedCultureId,
@@ -115,6 +128,10 @@ export const useMapDashboardController = ({
     startFilterTransition(() => setMapFreeOnly(nextFreeOnly));
   };
 
+  const handlePeriodChange = (nextPeriod: CulturePeriodKey) => {
+    startFilterTransition(() => setMapPeriod(nextPeriod));
+  };
+
   const handleRegionChange = (nextRegion: string) => {
     startFilterTransition(() => setMapRegion(nextRegion));
   };
@@ -125,6 +142,7 @@ export const useMapDashboardController = ({
       mapCategory,
       mapRegion,
       mapFreeOnly,
+      mapPeriod,
       sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
       mapListScrollTop: getMapListScrollTop(),
       listOpen: false,
@@ -171,6 +189,7 @@ export const useMapDashboardController = ({
     handleLocationToggle,
     handleOpenCulture,
     handleFocusCultureHandled,
+    handlePeriodChange,
     handleRegionChange,
     handleSortChange,
     hasActiveFilters,
@@ -183,6 +202,7 @@ export const useMapDashboardController = ({
     isMobileSheetVisible,
     mapCategory,
     mapFreeOnly,
+    mapPeriod,
     mapListScrollTop: getMapListScrollTop(),
     mapRegion,
     mapSortMode,

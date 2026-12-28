@@ -20,7 +20,7 @@ interface MapShellProps {
 }
 
 const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
-  const { searchQuery, mapCategory, mapRegion, mapFreeOnly } = useExploreContext();
+  const { searchQuery, mapCategory, mapRegion, mapFreeOnly, mapPeriod } = useExploreContext();
   const pathname = usePathname();
   const router = useRouter();
   const [listRequest, setListRequest] = useState(0);
@@ -33,6 +33,7 @@ const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
     category: mapCategory,
     region: mapRegion,
     freeOnly: mapFreeOnly,
+    period: mapPeriod,
   });
   const handleViewportChange = useCallback((nextViewport: CultureMapViewport) => {
     const normalizeCoordinate = (value: number) => Math.round(value * 10_000) / 10_000;

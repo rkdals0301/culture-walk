@@ -1,5 +1,6 @@
 'use client';
 
+import SaveCultureButton from '@/components/Common/SaveCultureButton';
 import ThemeToggleButton from '@/components/Theme/ThemeToggleButton';
 import type { FormattedCultureDetail } from '@/types/culture';
 
@@ -68,6 +69,7 @@ const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
         </div>
 
         <div className='flex items-center gap-1'>
+          <SaveCultureButton culture={culture} variant='header' />
           <button
             type='button'
             onClick={handleShare}

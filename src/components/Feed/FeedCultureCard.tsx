@@ -1,6 +1,7 @@
 'use client';
 
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
+import SaveCultureButton from '@/components/Common/SaveCultureButton';
 import { FormattedCultureListItem } from '@/types/culture';
 import { getCultureTimingStatus } from '@/utils/cultureTimingStatus';
 import { getCulturePriceTone } from '@/utils/cultureDisplayUtils';
@@ -69,7 +70,7 @@ const FeedCultureCard = ({
     .join(' ');
 
   return (
-    <article className={`feed-card flex flex-col rounded-xl ${isAboveFold ? 'feed-card-above-fold' : ''}`}>
+    <article className={`feed-card relative flex flex-col rounded-xl ${isAboveFold ? 'feed-card-above-fold' : ''}`}>
       <Link
         href={`/cultures/${culture.id}`}
         onClick={() => onOpenCulture(culture)}
@@ -176,6 +177,10 @@ const FeedCultureCard = ({
           </div>
         </div>
       </Link>
+      {/* Mirrors the poster box. The button stays outside the link and clear of the status badges. */}
+      <div className='pointer-events-none absolute inset-x-0 top-0 aspect-[1/1.38]'>
+        <SaveCultureButton culture={culture} />
+      </div>
     </article>
   );
 };

@@ -1,5 +1,6 @@
 'use client';
 
+import AddToCalendar from '@/components/CultureDetail/AddToCalendar';
 import CultureDetailGallery from '@/components/CultureDetail/CultureDetailGallery';
 import CultureDetailFacts from '@/components/CultureDetail/CultureDetailFacts';
 import CultureDetailHeader from '@/components/CultureDetail/CultureDetailHeader';
@@ -80,6 +81,8 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
             </h1>
 
             <CultureDetailFacts culture={culture} detail={detail} />
+
+            <AddToCalendar culture={culture} />
 
             <CultureDetailSections culture={culture} detail={detail} />
           </div>

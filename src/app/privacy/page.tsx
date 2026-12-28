@@ -50,6 +50,14 @@ const PrivacyPage = () => {
             </p>
           </article>
           <article className='grid gap-3 py-6 sm:grid-cols-[12rem_1fr] sm:gap-8'>
+            <h3 className='text-lg font-semibold'>찜한 행사</h3>
+            <p className='text-sm leading-7 text-[var(--color-text-secondary)]'>
+              찜 목록은 사용 중인 브라우저에만 저장됩니다. 찜한 행사 화면을 열면 최신 일정을 확인하기 위해 행사 번호가
+              서비스 서버로 전송되며, 누구의 찜인지 알 수 있는 정보는 함께 보내지 않습니다. 찜을 해제하거나 브라우저의
+              사이트 데이터를 지우면 목록이 삭제됩니다.
+            </p>
+          </article>
+          <article className='grid gap-3 py-6 sm:grid-cols-[12rem_1fr] sm:gap-8'>
             <h3 className='text-lg font-semibold'>분석 및 광고</h3>
             <p className='text-sm leading-7 text-[var(--color-text-secondary)]'>
               서비스 품질 개선과 광고 제공을 위해 Google Analytics, Google AdSense 등 제3자 도구가 사용될 수 있습니다.

@@ -6,6 +6,7 @@ import {
   selectCultureMapViewport,
 } from '@/utils/cultureMapClientCache';
 import { CultureCategoryKey } from '@/utils/cultureCategory';
+import { type CulturePeriodKey, getCulturePeriodRange } from '@/utils/culturePeriod';
 import {
   MAP_ITEM_REQUEST_GRID_SIZE,
   expandMapBounds,
@@ -32,12 +33,20 @@ interface UseCultureMapDataOptions {
   category: CultureCategoryKey;
   region: string;
   freeOnly: boolean;
+  period?: CulturePeriodKey;
 }
 
 const toError = (error: unknown) =>
   error instanceof Error ? error : new Error('현재 지도 영역 데이터를 불러오지 못했습니다.');
 
-export const useCultureMapData = ({ viewport, searchQuery, category, region, freeOnly }: UseCultureMapDataOptions) => {
+export const useCultureMapData = ({
+  viewport,
+  searchQuery,
+  category,
+  region,
+  freeOnly,
+  period = 'all',
+}: UseCultureMapDataOptions) => {
   const [data, setData] = useState<CultureMapResponse>(EMPTY_MAP_RESPONSE);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -48,6 +57,7 @@ export const useCultureMapData = ({ viewport, searchQuery, category, region, fre
 
   const normalizedSearchQuery = searchQuery.trim();
   const normalizedRegion = region.trim();
+  const { dateFrom, dateTo } = getCulturePeriodRange(period);
   const viewportBounds = viewport?.bounds;
   const level = viewport?.level ?? 0;
   const mode = getMapDataMode(level);
@@ -79,7 +89,7 @@ export const useCultureMapData = ({ viewport, searchQuery, category, region, fre
   const fetchBoundsKey = fetchBounds
     ? `${fetchBounds.swLat},${fetchBounds.swLng},${fetchBounds.neLat},${fetchBounds.neLng}`
     : '';
-  const filterKey = JSON.stringify([normalizedSearchQuery, category, normalizedRegion, freeOnly, mode, clusterGridSize]);
+  const filterKey = JSON.stringify([normalizedSearchQuery, category, normalizedRegion, freeOnly, dateFrom, dateTo, mode, clusterGridSize]);
 
   useEffect(() => {
     const version = requestVersionRef.current + 1;
@@ -117,6 +127,8 @@ export const useCultureMapData = ({ viewport, searchQuery, category, region, fre
         region: normalizedRegion,
         free: freeOnly ? '1' : '0',
       };
+      if (dateFrom) params.from = dateFrom;
+      if (dateTo) params.to = dateTo;
       if (normalizedSearchQuery) params.q = normalizedSearchQuery;
 
       void getJson<Partial<CultureMapResponse>>('/api/cultures/viewport', {
@@ -148,6 +160,8 @@ export const useCultureMapData = ({ viewport, searchQuery, category, region, fre
     bounds,
     boundsKey,
     category,
+    dateFrom,
+    dateTo,
     fetchBounds,
     fetchBoundsKey,
     filterKey,
