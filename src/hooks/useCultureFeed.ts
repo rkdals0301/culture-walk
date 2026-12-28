@@ -1,9 +1,10 @@
+import { useCulturePeriodRange } from '@/hooks/useCulturePeriodRange';
 import type { CultureFeedFilters } from '@/services/cultureFeed';
 import type { CultureFeedPage, FormattedCultureListItem } from '@/types/culture';
 import { ApiRequestError, getJson, isRequestAbortError } from '@/utils/apiClient';
 import { CultureCategoryKey } from '@/utils/cultureCategory';
 import { formatCultureData } from '@/utils/cultureUtils';
-import { type CulturePeriodKey, getCulturePeriodRange } from '@/utils/culturePeriod';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import type { MapSortMode } from '@/utils/exploreState';
 import type { GeoPoint } from '@/utils/geo';
 import { cultureFeedClientCache } from '@/utils/cultureFeedClientCache';
@@ -51,8 +52,7 @@ export const useCultureFeed = ({
     return () => window.clearTimeout(timeout);
   }, [searchQuery]);
 
-  // Resolved on every render so a tab kept open past midnight moves to the new day.
-  const { dateFrom, dateTo } = getCulturePeriodRange(period);
+  const { dateFrom, dateTo } = useCulturePeriodRange(period);
 
   const filters = useMemo<CultureFeedFilters>(
     () =>

@@ -20,6 +20,22 @@ test('날짜 필터는 목록을 좁히고 지도 URL로 이어진다', async ({
   await expect(page).toHaveURL(url => url.pathname === '/map' && url.searchParams.get('when') === 'weekend');
 });
 
+test('자정이 지난 뒤 화면으로 돌아오면 오늘 필터가 새 날짜로 바뀐다', async ({ page }) => {
+  await gotoApp(page, '/');
+  const waitForDate = (date: string) =>
+    page.waitForRequest(request => new URL(request.url()).searchParams.get('from') === date);
+
+  await page.clock.setFixedTime('2099-09-02T14:59:00Z');
+  const firstRequest = waitForDate('2099-09-02');
+  await page.getByLabel('날짜 필터').selectOption('today');
+  await firstRequest;
+
+  await page.clock.setFixedTime('2099-09-02T15:01:00Z');
+  const nextRequest = waitForDate('2099-09-03');
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await nextRequest;
+});
+
 test('찜한 행사는 새로고침 뒤에도 남고 찜 화면에서 해제할 수 있다', async ({ page }) => {
   await gotoApp(page, '/');
   const saveButton = page.getByRole('button', { name: '문화산책 테스트 공연 찜하기', exact: true });
