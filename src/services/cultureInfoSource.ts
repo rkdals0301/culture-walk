@@ -150,7 +150,9 @@ export const fetchCultureInfoItems = async (
       }
       if (pageNo === INITIAL_PAGE_NUMBER) {
         totalCount = page.totalCount;
-        totalPages = Math.min(MAX_PAGES, Math.ceil(totalCount / CULTURE_INFO_PAGE_SIZE));
+        totalPages = Math.ceil(totalCount / CULTURE_INFO_PAGE_SIZE);
+        // A truncated list would retire the events that were left out.
+        if (totalPages > MAX_PAGES) throw new Error(`문화포털 전체 건수가 수집 한도를 넘었습니다. total=${totalCount}`);
       }
       for (const item of page.items) {
         if (/^\d+$/.test(item.seq ?? '')) items.set(item.seq, item);
