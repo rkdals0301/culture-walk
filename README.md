@@ -53,7 +53,7 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 | :--- | :--- |
 | **Framework** | Next.js 16 (App Router, webpack mode), React 19, TypeScript |
 | **Styling** | Tailwind CSS 3, Sass (SCSS), Framer Motion, Lucide React |
-| **Platform** | Cloudflare Workers, OpenNext (`@opennextjs/cloudflare` 1.20.6) |
+| **Platform** | Cloudflare Workers, OpenNext (`@opennextjs/cloudflare` 1.21.2) |
 | **Database** | Cloudflare D1 (Serverless SQLite), Drizzle schema and row types |
 | **Caching** | Cloudflare KV (`CULTURE_CACHE`), Cloudflare Workers Cache, Cloudflare Images (`IMAGES`) |
 | **External APIs** | 공공데이터포털 한국관광공사 TourAPI (KorService2), 카카오 지도 SDK |
