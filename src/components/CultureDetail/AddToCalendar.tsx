@@ -76,7 +76,7 @@ const AddToCalendar = ({ culture }: { culture: FormattedCultureDetail }) => {
             <div className='grid grid-cols-2 gap-2'>
               {/* A new tab keeps the installed web app from being replaced by the calendar file. */}
               <a
-                href={`/api/cultures/${culture.id}/calendar?date=${visitDate}`}
+                href={`/api/cultures/${culture.id}/calendar?date=${encodeURIComponent(visitDate)}`}
                 target='_blank'
                 rel='noreferrer'
                 className={LINK_CLASS_NAME}
