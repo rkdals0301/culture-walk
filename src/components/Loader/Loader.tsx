@@ -8,7 +8,7 @@ const Loader = ({ color = 'var(--color-brand-primary)', size = 42, isFullscreen 
   return (
     <div
       className={`flex size-full items-center justify-center ${
-        isFullscreen ? 'fixed inset-0 z-50 bg-[var(--color-overlay)] backdrop-blur-sm' : ''
+        isFullscreen ? 'fixed inset-0 z-50 bg-[var(--color-overlay)]' : ''
       }`}
     >
       <span

@@ -15,9 +15,13 @@ interface CultureDetailGalleryProps {
   imageList: string[];
 }
 
+/** Height over width of a standard Korean event poster (A series paper). */
+const POSTER_RATIO = 1.41;
+
 const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
+  const [imageRatio, setImageRatio] = useState(POSTER_RATIO);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const lightboxRef = useRef<HTMLDivElement>(null);
   const touchStartX = useRef<number | null>(null);
@@ -29,12 +33,9 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
     !imageFailed &&
     !currentImageUrl.includes('/assets/images/logo');
 
-  useDialogFocusTrap(
-    isLightboxOpen,
-    lightboxRef,
-    () => setIsLightboxOpen(false),
-    '[aria-label="확대 보기 닫기"]'
-  );
+  const isLandscape = imageRatio < 1;
+
+  useDialogFocusTrap(isLightboxOpen, lightboxRef, () => setIsLightboxOpen(false), '[aria-label="확대 보기 닫기"]');
 
   const handlePrevImage = useCallback(() => {
     if (imageList.length <= 1) return;
@@ -82,29 +83,51 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
   return (
     <>
       <div
-        className='group relative mx-auto aspect-[4/5] w-full max-w-md select-none overflow-hidden rounded-xl border border-[var(--color-detail-divider)] bg-[var(--color-surface-secondary)] sm:aspect-[3/4] lg:max-w-none'
+        className='group relative mx-auto aspect-[1/1.41] w-full max-w-md select-none overflow-hidden bg-[var(--color-surface-chip)] lg:max-w-none'
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
         {hasCultureImage ? (
-          <div
-            className='relative size-full cursor-zoom-in'
-            onClick={() => setIsLightboxOpen(true)}
-            title='클릭하여 전체 포스터 크게 보기'
-          >
-            <Image
-              src={currentImageUrl}
-              alt={culture.title}
-              fill
-              sizes='(min-width: 1024px) 420px, (min-width: 640px) 440px, 100vw'
-              className='object-contain transition-opacity duration-200'
-              priority
-              onError={() => setImageFailed(true)}
-            />
-          </div>
+          <>
+            <div
+              className='relative cursor-zoom-in'
+              style={{ height: isLandscape ? `${(imageRatio / POSTER_RATIO) * 100}%` : '100%' }}
+              onClick={() => setIsLightboxOpen(true)}
+              title='클릭하여 전체 포스터 크게 보기'
+            >
+              <Image
+                src={currentImageUrl}
+                alt={culture.title}
+                fill
+                sizes='(min-width: 1024px) 480px, (min-width: 640px) 448px, 100vw'
+                className='object-contain transition-opacity duration-200'
+                priority
+                onLoad={event => {
+                  const { naturalWidth, naturalHeight } = event.currentTarget;
+                  if (naturalWidth > 0) setImageRatio(naturalHeight / naturalWidth);
+                }}
+                onError={() => setImageFailed(true)}
+              />
+            </div>
+            {/* A photo is not a poster: the title fills the paper left under it. */}
+            {isLandscape && (
+              <div style={{ height: `${(1 - imageRatio / POSTER_RATIO) * 100}%` }}>
+                <CultureImageFallback
+                  title={culture.title}
+                  classification={culture.classification}
+                  ratio={POSTER_RATIO - imageRatio}
+                  decorative
+                />
+              </div>
+            )}
+          </>
         ) : (
           <div className='size-full'>
-            <CultureImageFallback classification={culture.classification || '문화행사'} />
+            <CultureImageFallback
+              title={culture.title}
+              classification={culture.classification}
+              details={[culture.displayDate, culture.guName]}
+            />
           </div>
         )}
 
@@ -117,7 +140,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 handlePrevImage();
               }}
               aria-label='이전 사진 보기'
-              className='absolute left-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md border border-white/20 bg-zinc-950/75 text-white opacity-0 transition hover:bg-zinc-950 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95 group-hover:opacity-100'
+              className='absolute left-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <ChevronLeft className='size-4' strokeWidth={1.8} />
             </button>
@@ -128,7 +151,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 handleNextImage();
               }}
               aria-label='다음 사진 보기'
-              className='absolute right-3 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-md border border-white/20 bg-zinc-950/75 text-white opacity-0 transition hover:bg-zinc-950 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95 group-hover:opacity-100'
+              className='absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <ChevronRight className='size-4' strokeWidth={1.8} />
             </button>
@@ -137,11 +160,11 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
       </div>
 
       {hasCultureImage && (
-        <div className='mt-2.5 flex items-center justify-between gap-3 px-0.5 text-xs'>
+        <div className='mx-auto mt-1 flex max-w-md items-center justify-between gap-3 text-sm lg:max-w-none'>
           <button
             type='button'
             onClick={() => setIsLightboxOpen(true)}
-            className='inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 font-medium text-[var(--color-brand-primary)] transition hover:bg-[var(--color-brand-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+            className='inline-flex min-h-11 items-center gap-1.5 font-bold text-[var(--color-brand-primary)] transition hover:bg-[var(--color-brand-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
           >
             <Maximize2 className='size-3.5' strokeWidth={1.8} />
             <span>포스터 크게 보기</span>
@@ -155,7 +178,10 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
       )}
 
       {imageList.length > 1 && (
-        <div className='mt-2 flex justify-center gap-2 overflow-x-auto pb-1 lg:justify-start' aria-label='추가 사진 목록'>
+        <div
+          className='mt-2 flex justify-center gap-2 overflow-x-auto pb-1 lg:justify-start'
+          aria-label='추가 사진 목록'
+        >
           {imageList.map((imageUrl, index) => (
             <button
               type='button'
@@ -164,7 +190,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 setCurrentIndex(index);
                 setImageFailed(false);
               }}
-              className={`relative size-14 shrink-0 overflow-hidden rounded-md border transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95 ${
+              className={`relative size-14 shrink-0 overflow-hidden border transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95 ${
                 currentIndex === index
                   ? 'border-2 border-[var(--color-brand-primary)]'
                   : 'border-[var(--color-detail-divider)] opacity-75 hover:opacity-100'
@@ -186,7 +212,10 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
           className='fixed inset-0 z-50 flex select-none flex-col bg-zinc-950/95'
           onClick={() => setIsLightboxOpen(false)}
         >
-          <div className='flex h-14 shrink-0 items-center justify-between px-4 text-white sm:px-6' onClick={event => event.stopPropagation()}>
+          <div
+            className='flex h-14 shrink-0 items-center justify-between px-4 text-white sm:px-6'
+            onClick={event => event.stopPropagation()}
+          >
             <div className='flex items-center gap-2'>
               <span className='text-xs font-medium tabular-nums text-zinc-300'>
                 {imageList.length > 1 ? `${currentIndex + 1} / ${imageList.length}` : '원본 포스터'}
@@ -197,7 +226,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
               type='button'
               onClick={() => setIsLightboxOpen(false)}
               aria-label='확대 보기 닫기'
-              className='flex size-10 items-center justify-center rounded-md text-zinc-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
+              className='flex size-10 items-center justify-center text-zinc-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <X className='size-5' strokeWidth={1.8} />
             </button>
@@ -209,14 +238,21 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
             onTouchEnd={handleTouchEnd}
             onClick={event => event.stopPropagation()}
           >
-            <Image src={currentImageUrl} alt={culture.title} fill sizes='100vw' className='select-none object-contain' priority />
+            <Image
+              src={currentImageUrl}
+              alt={culture.title}
+              fill
+              sizes='100vw'
+              className='select-none object-contain'
+              priority
+            />
             {imageList.length > 1 && (
               <>
                 <button
                   type='button'
                   onClick={handlePrevImage}
                   aria-label='이전 사진'
-                  className='absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md border border-white/15 bg-zinc-900/85 text-white transition hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
+                  className='absolute left-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center border border-white/15 bg-zinc-900/85 text-white transition hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
                 >
                   <ChevronLeft className='size-6' strokeWidth={1.8} />
                 </button>
@@ -224,7 +260,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                   type='button'
                   onClick={handleNextImage}
                   aria-label='다음 사진'
-                  className='absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center rounded-md border border-white/15 bg-zinc-900/85 text-white transition hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
+                  className='absolute right-3 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center border border-white/15 bg-zinc-900/85 text-white transition hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
                 >
                   <ChevronRight className='size-6' strokeWidth={1.8} />
                 </button>

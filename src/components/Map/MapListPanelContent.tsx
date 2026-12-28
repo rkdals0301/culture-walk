@@ -49,7 +49,7 @@ const MapListPanelContent = ({
         data-status='api-error'
         role='alert'
       >
-        <div className='status-callout-card w-full rounded-[1.25rem] p-5 text-left'>
+        <div className='status-callout-card w-full p-5 text-left'>
           <div className='status-callout-icon' aria-hidden='true'>
             <AlertCircle className='size-5' strokeWidth={2} />
           </div>
@@ -60,7 +60,7 @@ const MapListPanelContent = ({
           <button
             type='button'
             onClick={onRetry}
-            className='mt-5 inline-flex min-h-11 items-center rounded-xl bg-[var(--color-brand-primary)] px-4 text-sm font-semibold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-active)]'
+            className='mt-5 inline-flex min-h-11 items-center bg-[var(--color-brand-primary)] px-4 text-sm font-semibold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-active)]'
           >
             다시 불러오기
           </button>
@@ -92,7 +92,7 @@ const MapListPanelContent = ({
         <button
           type='button'
           onClick={onResetFilters}
-          className='mt-4 inline-flex min-h-11 items-center rounded-lg bg-[var(--color-brand-primary)] px-4 text-sm font-semibold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)]'
+          className='mt-4 inline-flex min-h-11 items-center bg-[var(--color-brand-primary)] px-4 text-sm font-semibold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)]'
         >
           {hasActiveFilters ? '조건 초기화' : '필터 초기화'}
         </button>

@@ -8,7 +8,7 @@ import { useId, useState } from 'react';
 import { CalendarPlus, ChevronDown } from 'lucide-react';
 
 const LINK_CLASS_NAME =
-  'flex min-h-11 items-center justify-center rounded-lg border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]';
+  'flex min-h-11 items-center justify-center bg-[var(--color-brand-primary)] px-3 text-sm font-bold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]';
 
 const formatVisitDate = (dateKey: string) =>
   new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'UTC' }).format(
@@ -33,9 +33,9 @@ const AddToCalendar = ({ culture }: { culture: FormattedCultureDetail }) => {
         onClick={() => setIsOpen(current => !current)}
         aria-expanded={isOpen}
         aria-controls={`${fieldId}-panel`}
-        className='flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[var(--color-detail-divider)] px-4 text-xs font-semibold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
+        className='flex min-h-12 w-full items-center justify-center gap-2 border-2 border-[var(--color-border-strong)] px-4 text-base font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
       >
-        <CalendarPlus aria-hidden='true' className='size-4 text-[var(--color-brand-primary)]' strokeWidth={1.8} />
+        <CalendarPlus aria-hidden='true' className='size-5' strokeWidth={1.8} />
         <span>캘린더에 추가</span>
         <ChevronDown
           aria-hidden='true'
@@ -45,17 +45,12 @@ const AddToCalendar = ({ culture }: { culture: FormattedCultureDetail }) => {
       </button>
 
       {isOpen && (
-        <div
-          id={`${fieldId}-panel`}
-          className='mt-2 grid gap-3 rounded-lg border border-[var(--color-detail-divider)] p-3'
-        >
+        <div id={`${fieldId}-panel`} className='grid gap-3 border-2 border-t-0 border-[var(--color-border-strong)] p-4'>
           {dates.min === dates.max ? (
-            <p className='text-sm font-medium text-[var(--color-text-primary)]'>
-              방문일 {formatVisitDate(dates.min)}
-            </p>
+            <p className='text-sm font-medium text-[var(--color-text-primary)]'>방문일 {formatVisitDate(dates.min)}</p>
           ) : (
             <div className='grid gap-1.5'>
-              <label htmlFor={fieldId} className='text-xs font-medium text-[var(--color-text-secondary)]'>
+              <label htmlFor={fieldId} className='text-sm font-medium text-[var(--color-text-secondary)]'>
                 방문할 날짜
               </label>
               <input
@@ -67,7 +62,7 @@ const AddToCalendar = ({ culture }: { culture: FormattedCultureDetail }) => {
                 onChange={event => setSelectedDate(event.target.value)}
                 aria-invalid={!isValid}
                 aria-describedby={`${fieldId}-help`}
-                className='h-11 w-full min-w-0 appearance-none rounded-lg border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-base text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] sm:text-sm'
+                className='h-11 w-full min-w-0 appearance-none border border-[var(--color-border-strong)] bg-[var(--color-surface-secondary)] px-3 text-base text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] sm:text-sm'
               />
             </div>
           )}
@@ -97,7 +92,7 @@ const AddToCalendar = ({ culture }: { culture: FormattedCultureDetail }) => {
           <p
             id={`${fieldId}-help`}
             role={isValid ? undefined : 'alert'}
-            className='text-xs leading-relaxed text-[var(--color-text-secondary)]'
+            className='text-sm leading-relaxed text-[var(--color-text-secondary)]'
           >
             {isValid
               ? '애플·기본 캘린더에는 전날 오전 9시 알림이 함께 들어갑니다. 구글 캘린더는 내 기본 알림 설정을 따릅니다.'

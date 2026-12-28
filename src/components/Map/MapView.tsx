@@ -1,8 +1,8 @@
 'use client';
 
 import Loader from '@/components/Loader/Loader';
-import MapFindMyLocationControl from '@/components/Map/MapFindMyLocationControl';
 import MapDuplicateLocationSheet from '@/components/Map/MapDuplicateLocationSheet';
+import MapFindMyLocationControl from '@/components/Map/MapFindMyLocationControl';
 import MapStatus from '@/components/Map/MapStatus';
 import MapZoomControls from '@/components/Map/MapZoomControls';
 import { useBottomSheet } from '@/context/BottomSheetContext';
@@ -12,16 +12,12 @@ import { useKakaoMapMarkers } from '@/hooks/useKakaoMapMarkers';
 import { useKakaoMapViewport } from '@/hooks/useKakaoMapViewport';
 import type { CultureMapCluster, CultureMapViewport, FormattedCultureListItem } from '@/types/culture';
 import {
-  getEffectiveMapSortMode,
-  normalizeMapCameraState,
-  parseMapExploreStateFromSearch,
-} from '@/utils/exploreState';
-import {
   getMapCamera,
   getMapListScrollTop,
   setMapCamera,
   shouldHideMapCameraInUrl,
 } from '@/utils/exploreNavigationMemory';
+import { getEffectiveMapSortMode, normalizeMapCameraState, parseMapExploreStateFromSearch } from '@/utils/exploreState';
 import { type CoordinateGroup, groupItemsByCoordinate } from '@/utils/mapMarkers';
 import { createMapExploreUrl, getMapDetailId } from '@/utils/mapRoute';
 
@@ -62,19 +58,12 @@ const MapView = ({
   const mapSearch = searchParams.toString();
   const { openBottomSheet } = useBottomSheet();
 
-  const {
-    mapRegion,
-    currentLocation,
-    searchQuery,
-    mapCategory,
-    mapFreeOnly,
-    mapPeriod,
-    mapSortMode,
-  } = useExploreContext();
+  const { mapRegion, currentLocation, searchQuery, mapCategory, mapFreeOnly, mapPeriod, mapSortMode } =
+    useExploreContext();
   const [activeMarkerId, setActiveMarkerId] = useState<number | null>(null);
   const [pendingDetailId, setPendingDetailId] = useState<number | null>(null);
   const [initialCamera] = useState(() =>
-    typeof window === 'undefined' ? null : parseMapExploreStateFromSearch(window.location.search)?.mapCamera ?? null
+    typeof window === 'undefined' ? null : (parseMapExploreStateFromSearch(window.location.search)?.mapCamera ?? null)
   );
   const { mapContainerRef, markerClustererRef, mapInstance, sdkError, isMapReady, retry } = useKakaoMapInstance({
     initialCamera,
@@ -229,9 +218,7 @@ const MapView = ({
   });
 
   if (sdkError) {
-    return (
-      <MapStatus kind='map-error' code={sdkError.code} onRetry={retry} onContinueWithList={onContinueWithList} />
-    );
+    return <MapStatus kind='map-error' code={sdkError.code} onRetry={retry} onContinueWithList={onContinueWithList} />;
   }
 
   return (
@@ -260,7 +247,7 @@ const MapView = ({
 
       {isMapReady && isLoading && (
         <div className='pointer-events-none absolute left-3 right-3 top-20 z-20 md:left-auto md:right-6 md:max-w-xs'>
-          <div className='surface-panel rounded-lg px-3 py-2 text-xs font-medium text-[var(--color-text-secondary)]'>
+          <div className='surface-panel px-3 py-2 text-xs font-medium text-[var(--color-text-secondary)]'>
             행사 데이터를 불러오는 중입니다.
           </div>
         </div>

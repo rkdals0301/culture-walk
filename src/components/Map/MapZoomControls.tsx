@@ -30,9 +30,9 @@ const MapZoomControls = ({ map }: MapZoomControlsProps) => {
   }, [map]);
 
   return (
-    <div className='surface-panel flex flex-col items-center justify-center gap-1 rounded-2xl p-1 shadow-lg backdrop-blur-md'>
+    <div className='surface-panel flex flex-col items-center justify-center'>
       <IconButton
-        className='size-11 rounded-xl'
+        className='size-11 border-transparent hover:border-transparent'
         icon={<MapAddIcon className='size-4' />}
         ariaLabel='지도 확대'
         onClick={handleZoomIn}
@@ -40,7 +40,7 @@ const MapZoomControls = ({ map }: MapZoomControlsProps) => {
       />
       <IconButton
         icon={<MapRemoveIcon className='size-4' />}
-        className='size-11 rounded-xl'
+        className='size-11 border-transparent hover:border-transparent'
         ariaLabel='지도 축소'
         onClick={handleZoomOut}
         variant='secondary'

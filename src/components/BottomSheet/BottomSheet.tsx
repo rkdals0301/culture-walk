@@ -125,7 +125,7 @@ const BottomSheet = () => {
           />
           <motion.div
             ref={panelRef}
-            className='bottom-sheet-panel surface-panel pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden rounded-b-none rounded-t-[24px] bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] shadow-2xl backdrop-blur-xl md:inset-x-auto md:left-auto md:right-6 md:w-[420px] lg:h-auto min-[1280px]:left-[var(--map-sidebar-width)] min-[1280px]:right-auto min-[1280px]:top-[var(--map-header-height,64px)] min-[1280px]:h-[calc(100dvh-var(--map-header-height,64px))] min-[1280px]:w-[480px] min-[1280px]:rounded-none min-[1280px]:border-b-0 min-[1280px]:border-l-0 min-[1280px]:border-t-0 min-[1280px]:shadow-none'
+            className='bottom-sheet-panel surface-panel pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] md:inset-x-auto md:left-auto md:right-6 md:w-[420px] lg:h-auto min-[1280px]:left-[var(--map-sidebar-width)] min-[1280px]:right-auto min-[1280px]:top-[var(--map-header-height,64px)] min-[1280px]:h-[calc(100dvh-var(--map-header-height,64px))] min-[1280px]:w-[480px] min-[1280px]:border-b-0 min-[1280px]:border-l-0 min-[1280px]:border-t-0'
             role='dialog'
             aria-hidden={isSideMenuOpen}
             aria-modal={isInteractive}
@@ -149,7 +149,7 @@ const BottomSheet = () => {
           >
             {/* Header with grab handle on mobile and close button */}
             <div
-              className='relative flex shrink-0 items-center justify-between px-4 pb-1 pt-2 select-none'
+              className='relative flex shrink-0 select-none items-center justify-between px-4 pb-1 pt-2'
               onPointerDown={!isDesktop ? e => dragControls.start(e) : undefined}
               style={{ touchAction: 'none' }}
             >
@@ -158,10 +158,10 @@ const BottomSheet = () => {
 
               {/* Mobile swipe/drag handle indicator */}
               <div
-                className='flex flex-1 items-center justify-center py-2 cursor-grab active:cursor-grabbing lg:hidden'
+                className='flex flex-1 cursor-grab items-center justify-center py-2 active:cursor-grabbing lg:hidden'
                 aria-hidden='true'
               >
-                <div className='h-1.5 w-10 rounded-full bg-[var(--color-text-tertiary)]/35 transition-colors hover:bg-[var(--color-text-tertiary)]/60' />
+                <div className='bg-[var(--color-text-tertiary)]/35 hover:bg-[var(--color-text-tertiary)]/60 h-1.5 w-10 rounded-full transition-colors' />
               </div>
 
               {/* Close button (stops drag propagation) */}
@@ -170,7 +170,7 @@ const BottomSheet = () => {
                   type='button'
                   onClick={closeBottomSheet}
                   onPointerDown={e => e.stopPropagation()}
-                  className='soft-chip flex size-11 items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition hover:bg-[var(--color-interactive-hover)] hover:text-[var(--color-text-primary)] active:bg-[var(--color-interactive-active)]'
+                  className='soft-chip flex size-11 items-center justify-center text-[var(--color-text-secondary)] transition hover:bg-[var(--color-interactive-hover)] hover:text-[var(--color-text-primary)] active:bg-[var(--color-interactive-active)]'
                   aria-label='상세 패널 닫기'
                 >
                   <CloseIcon className='size-3.5' />

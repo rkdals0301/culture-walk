@@ -15,7 +15,7 @@ const AppErrorFallback = ({ retry, fullScreen = false }: AppErrorFallbackProps) 
     className={`grid ${fullScreen ? 'min-h-dvh' : 'min-h-[60dvh]'} place-content-center px-4 py-12 text-center`}
     role='alert'
   >
-    <div className='mx-auto w-full max-w-xl rounded-3xl border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] px-6 py-10 shadow-sm sm:px-10'>
+    <div className='mx-auto w-full max-w-xl border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] px-6 py-10 sm:px-10'>
       <p className='mb-2 text-sm font-semibold text-[var(--color-brand-primary)]'>일시적인 오류</p>
       <h1 id='app-error-title' className='text-2xl font-bold text-[var(--color-text-primary)]'>
         페이지를 표시할 수 없습니다.
@@ -28,7 +28,7 @@ const AppErrorFallback = ({ retry, fullScreen = false }: AppErrorFallbackProps) 
           다시 시도
         </Button>
         <Link
-          className='inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold text-[var(--color-text-primary)] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
+          className='inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-[var(--color-text-primary)] underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
           href='/'
         >
           홈으로 이동

@@ -1,80 +1,67 @@
 import { getCultureTone } from '@/utils/cultureCategory';
+import { getPosterLines } from '@/utils/posterLettering';
 
-import Image from 'next/image';
+import clsx from 'clsx';
 
 interface CultureImageFallbackProps {
-  compact?: boolean;
+  title: string;
   classification?: string;
-  priority?: boolean;
+  /** Printed at the foot of the poster. Leave out for thumbnails. */
+  details?: Array<string | null | undefined>;
   decorative?: boolean;
+  /** Height of the frame relative to its width. */
+  ratio?: number;
 }
 
-const FALLBACK_ART_BY_TONE = {
-  education: '/assets/images/fallback-education.svg',
-  exhibition: '/assets/images/fallback-exhibition.svg',
-  festival: '/assets/images/fallback-festival.svg',
-  performance: '/assets/images/fallback-performance.svg',
-  other: '/assets/images/fallback-neutral.svg',
+const TONE_CLASS_NAMES = {
+  education: 'bg-[var(--color-category-education-surface)] text-[var(--color-category-education-text)]',
+  exhibition: 'bg-[var(--color-category-exhibition-surface)] text-[var(--color-category-exhibition-text)]',
+  festival: 'bg-[var(--color-category-festival-surface)] text-[var(--color-category-festival-text)]',
+  performance: 'bg-[var(--color-category-performance-surface)] text-[var(--color-category-performance-text)]',
+  other: 'bg-[var(--color-category-neutral-surface)] text-[var(--color-category-neutral-text)]',
 } as const;
 
-const FALLBACK_LABEL_BY_TONE = {
-  education: '교육·체험',
-  exhibition: '전시·미술',
-  festival: '축제',
-  performance: '공연',
-  other: '문화행사',
-} as const;
-
+/** Events without artwork get a poster lettered from their own title. */
 const CultureImageFallback = ({
-  compact = false,
+  title,
   classification,
-  priority = false,
+  details = [],
   decorative = false,
+  ratio = 1.41,
 }: CultureImageFallbackProps) => {
-  const tone = getCultureTone(classification);
-  const fallbackLabel = FALLBACK_LABEL_BY_TONE[tone];
-  const fallbackArt = FALLBACK_ART_BY_TONE[tone];
+  const footer = details.filter(Boolean);
+  const lines = getPosterLines(title, { maxHeight: ratio * 100 - (footer.length > 0 ? 40 : 16) });
 
   return (
     <div
-      className='relative size-full overflow-hidden bg-[var(--color-image-fallback-surface)] text-white'
+      className='size-full overflow-hidden'
+      style={{ containerType: 'inline-size' }}
       role={decorative ? undefined : 'img'}
-      aria-label={decorative ? undefined : `${classification || '문화행사'} 대표 이미지 없음`}
+      aria-label={decorative ? undefined : `${title}, 대표 이미지 없음`}
       aria-hidden={decorative ? true : undefined}
     >
-      <Image
-        src={fallbackArt}
-        alt=''
-        aria-hidden='true'
-        draggable={false}
-        fill
-        sizes={compact ? '96px' : '(max-width: 640px) 50vw, 480px'}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        unoptimized
-        className='size-full select-none object-cover'
-      />
       <div
-        className={
-          compact
-            ? 'absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/80 via-slate-950/45 to-transparent px-2 pb-2 pt-7'
-            : 'from-slate-950/88 via-slate-950/52 absolute inset-x-0 bottom-0 bg-gradient-to-t to-transparent px-4 pb-4 pt-16 sm:px-5 sm:pb-5'
-        }
-      >
-        {!compact && (
-          <span className='text-white/72 mb-1 block text-[0.62rem] font-semibold tracking-[0.08em]'>
-            대표 이미지 없음
-          </span>
+        className={clsx(
+          'flex size-full flex-col justify-between p-[7cqw]',
+          TONE_CLASS_NAMES[getCultureTone(classification)]
         )}
-        <span
-          className={
-            compact
-              ? 'block truncate text-[0.68rem] font-bold'
-              : 'block text-base font-extrabold tracking-tight sm:text-lg'
-          }
-        >
-          {fallbackLabel}
-        </span>
+      >
+        <div className='font-poster leading-none'>
+          {lines.map((line, index) => (
+            <span key={index} className='block whitespace-nowrap' style={{ fontSize: `${line.size}cqw` }}>
+              {line.text}
+            </span>
+          ))}
+        </div>
+        {footer.length > 0 && (
+          <div className='text-[clamp(0.75rem,7cqw,1.25rem)] font-bold leading-[1.35]'>
+            {footer.map((detail, index) => (
+              <span key={index} className='block truncate'>
+                {detail}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

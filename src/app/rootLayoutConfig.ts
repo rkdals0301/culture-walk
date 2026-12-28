@@ -1,17 +1,9 @@
+import { BRAND_ASSET_VERSION, OG_IMAGE_URL, SEARCH_THUMBNAIL_URL, SITE_NAME, SITE_URL } from '@/utils/siteMetadata';
+
 import type { Metadata, Viewport } from 'next';
 
-import {
-  BRAND_ASSET_VERSION,
-  OG_IMAGE_URL,
-  SEARCH_THUMBNAIL_URL,
-  SITE_NAME,
-  SITE_URL,
-} from '@/utils/siteMetadata';
-
-const GOOGLE_SITE_VERIFICATION =
-  process.env.GOOGLE_SITE_VERIFICATION || '66miDIhrDH8lCNzTkOQ4cJCs6iyOiVAdPxrF-ZoOEKo';
-const NAVER_SITE_VERIFICATION =
-  process.env.NAVER_SITE_VERIFICATION || 'a33276bf6f5a8e13bf6f4009af7828cbaa3cdbb1';
+const GOOGLE_SITE_VERIFICATION = process.env.GOOGLE_SITE_VERIFICATION || '66miDIhrDH8lCNzTkOQ4cJCs6iyOiVAdPxrF-ZoOEKo';
+const NAVER_SITE_VERIFICATION = process.env.NAVER_SITE_VERIFICATION || 'a33276bf6f5a8e13bf6f4009af7828cbaa3cdbb1';
 
 export const ADSENSE_CLIENT_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
@@ -77,9 +69,7 @@ export const rootMetadata: Metadata = {
       { url: `/favicon.ico?v=${BRAND_ASSET_VERSION}`, sizes: 'any' },
     ],
     shortcut: `/favicon.ico?v=${BRAND_ASSET_VERSION}`,
-    apple: [
-      { url: `/apple-touch-icon-180x180.png?v=${BRAND_ASSET_VERSION}`, type: 'image/png', sizes: '180x180' },
-    ],
+    apple: [{ url: `/apple-touch-icon-180x180.png?v=${BRAND_ASSET_VERSION}`, type: 'image/png', sizes: '180x180' }],
   },
   description:
     '전국 문화행사 지도를 통해 지역별 축제와 행사 정보를 한눈에 확인하세요. 매일 갱신되는 행사 정보를 지도에서 직접 찾아보세요.',
@@ -147,8 +137,8 @@ export const rootViewport: Viewport = {
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f9fafb' },
-    { media: '(prefers-color-scheme: dark)', color: '#101012' },
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
   ],
   colorScheme: 'light dark',
 };

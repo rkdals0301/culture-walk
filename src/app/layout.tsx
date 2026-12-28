@@ -12,14 +12,15 @@ import { SideMenuProvider } from '@/context/SideMenuContext';
 import ThemeProvider from '@/providers/ThemeProvider';
 import '@/styles/globals.scss';
 import { serializeJsonLd } from '@/utils/jsonLd';
+
 import Script from 'next/script';
 
 import {
   ADSENSE_CLIENT_ID,
   GA_MEASUREMENT_ID,
+  WEBSITE_STRUCTURED_DATA,
   rootMetadata,
   rootViewport,
-  WEBSITE_STRUCTURED_DATA,
 } from './rootLayoutConfig';
 
 export const metadata = rootMetadata;
@@ -35,19 +36,15 @@ const RootLayout = ({ children }: RootLayoutProps) => {
       <head>
         <link
           rel='preload'
-          href='/assets/fonts/pretendard-1.3.9/woff2-dynamic-subset/PretendardVariable.subset.91.woff2'
+          href='/assets/fonts/wanted-sans-1.0.3/split/WantedSansVariable.split.90.woff2'
           as='font'
           type='font/woff2'
           crossOrigin='anonymous'
         />
-        <Script
-          id='theme-initializer'
-          src='/assets/scripts/theme-initializer.js'
-          strategy='beforeInteractive'
-        />
+        <Script id='theme-initializer' src='/assets/scripts/theme-initializer.js' strategy='beforeInteractive' />
         {GA_MEASUREMENT_ID && <link rel='dns-prefetch' href='https://www.google-analytics.com' />}
       </head>
-      <body suppressHydrationWarning className='min-h-dvh font-pretendard'>
+      <body suppressHydrationWarning className='min-h-dvh font-body'>
         <ClientReadyMarker />
         <WebVitalsReporter />
         <script
