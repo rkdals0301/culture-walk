@@ -41,7 +41,7 @@ const ABOUT_STEPS = [
     icon: RefreshCw,
     title: '공개 정보로 갱신하기',
     detail:
-      '한국관광공사 TourAPI 데이터를 바탕으로 행사 정보를 동기화하고, 종료된 행사는 제외해 탐색 시점에 유효한 정보를 우선 보여드립니다.',
+      '한국관광공사 TourAPI와 문화포털(한국문화정보원) 데이터를 바탕으로 행사 정보를 동기화하고, 종료된 행사는 제외해 탐색 시점에 유효한 정보를 우선 보여드립니다.',
   },
   {
     icon: ExternalLink,
@@ -62,7 +62,7 @@ const AboutPage = () => {
   return (
     <InfoPageShell
       title='전국 문화행사를 지도 위에서 더 쉽게 찾습니다.'
-      description='문화산책은 한국관광공사 TourAPI 공개 정보를 바탕으로 전국의 축제, 공연, 전시, 체험 행사를 위치 중심으로 탐색할 수 있게 만든 서비스입니다.'
+      description='문화산책은 한국관광공사 TourAPI와 문화포털(한국문화정보원) 공개 정보를 바탕으로 전국의 축제, 공연, 전시, 체험 행사를 위치 중심으로 탐색할 수 있게 만든 서비스입니다.'
       action={
         <Link href='/map' className='info-map-action group'>
           <span className='info-map-action-main'>

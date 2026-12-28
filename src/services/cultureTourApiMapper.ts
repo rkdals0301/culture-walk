@@ -4,7 +4,7 @@ import type { TourApiFestival } from '@/types/culture';
 import { createTourApiSourceKey } from './cultureIdentity';
 import { normalizeTourApiImageUrl } from './tourApiDetails';
 
-const parseTourApiDateToIso = (value?: string) => {
+export const parseTourApiDateToIso = (value?: string) => {
   const match = value?.match(/^(\d{4})(\d{2})(\d{2})$/);
   if (!match) return null;
 
@@ -38,7 +38,7 @@ export const normalizeCultureClassification = (value?: string | null) => {
   return normalized === '선택안함' ? '기타' : normalized || '';
 };
 
-const formatTourApiDate = (value?: string) => {
+export const formatTourApiDate = (value?: string) => {
   const match = value?.match(/^(\d{4})(\d{2})(\d{2})$/);
   return match ? `${match[1]}.${match[2]}.${match[3]}` : value?.trim() || '';
 };
@@ -64,7 +64,7 @@ const REGION_NAME_ALIASES: Record<string, string> = {
   제주특별자치도: '제주',
 };
 
-const resolveRegionName = (address?: string) => {
+export const resolveRegionName = (address?: string) => {
   const parts = address?.trim().split(/\s+/).filter(Boolean) ?? [];
   if (parts.length === 0) return null;
 

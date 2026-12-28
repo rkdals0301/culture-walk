@@ -21,7 +21,7 @@ import {
 import { syncCultures } from '@/services/cultureSyncService';
 import { inspectCulturePublicReadModelRecovery, recoverCulturePublicReadModels } from '@/services/cultureSyncRecovery';
 import { type CultureSyncRunState, readLatestCultureSyncRun } from '@/services/cultureSyncRunRepository';
-import { TOUR_API_BASE_URL } from '@/services/cultureSyncTypes';
+import { CULTURE_INFO_API_BASE_URL, TOUR_API_BASE_URL } from '@/services/cultureSyncTypes';
 
 import {
   CULTURE_PUBLIC_CACHE_TAGS,
@@ -89,6 +89,7 @@ const runScheduledSync = async (
         beforeEach: () => heartbeat.renew(),
         beforeApply: heartbeat.ensureHeld,
         cache: env.CULTURE_CACHE,
+        cultureInfo: { baseUrl: CULTURE_INFO_API_BASE_URL, serviceKey },
       }
     );
     logEvent('info', 'culture.snapshot.completed', {
@@ -125,7 +126,7 @@ const runScheduledDetailRefresh = async (env: RuntimeEnv, ctx: CultureEdgeCacheC
     const result = await refreshStaleCachedTourApiDetails(
       { baseUrl: env.TOUR_API_BASE_URL || TOUR_API_BASE_URL, serviceKey },
       d1,
-      { beforeEach: () => heartbeat.renew() }
+      { beforeEach: () => heartbeat.renew(), cultureInfo: { baseUrl: CULTURE_INFO_API_BASE_URL, serviceKey } }
     );
     logEvent('info', 'culture.detail_refresh.completed', {
       refreshed: result.refreshed,
@@ -133,7 +134,11 @@ const runScheduledDetailRefresh = async (env: RuntimeEnv, ctx: CultureEdgeCacheC
     });
     if (result.refreshedCultureIds.length > 0) {
       try {
-        const publication = await refreshCulturePublicReadModelsAfterDetailRefresh(d1, env.CULTURE_CACHE);
+        const publication = await refreshCulturePublicReadModelsAfterDetailRefresh(
+          d1,
+          env.CULTURE_CACHE,
+          result.refreshedCultureIds
+        );
         if (!publication.published) {
           logEvent('warn', 'culture.detail_refresh.read_model_publish_failed', {
             refreshed: result.refreshed,

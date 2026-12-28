@@ -38,6 +38,8 @@ export const KOREA_LNG_MIN = 124;
 export const KOREA_LNG_MAX = 132;
 export const TOUR_API_BASE_URL = 'https://apis.data.go.kr/B551011/KorService2';
 
+export const CULTURE_INFO_API_BASE_URL = 'https://apis.data.go.kr/B553457/cultureinfo';
+
 export const toCount = (value: unknown) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
