@@ -1,6 +1,8 @@
 import GoogleAdSlot from '@/components/Ads/GoogleAdSlot';
 import Button from '@/components/Common/Button';
 import CultureCategoryBadge from '@/components/Common/CultureCategoryBadge';
+import SaveCultureButton from '@/components/Common/SaveCultureButton';
+import AddToCalendar from '@/components/CultureDetail/AddToCalendar';
 import { MapDetailImageRail } from '@/components/Map/MapDetailImageRail';
 import { MapDetailInformationSections } from '@/components/Map/MapDetailInformationSections';
 import { CultureDetailFacts, CultureDetailPoster } from '@/components/Map/MapDetailShared';
@@ -177,10 +179,11 @@ export const MapDetailSheetContent = ({
   const { hasOverview, hasProgram, priceTone, visibleAdditionalInformation } = getCultureDetailViewModel(culture);
   return (
     <div className='flex flex-col gap-4'>
-      <div>
+      <div className='flex items-start justify-between gap-3'>
         <h1 className='text-xl font-bold leading-tight tracking-tight text-[var(--color-text-primary)] sm:text-2xl'>
           {culture.title}
         </h1>
+        <SaveCultureButton culture={culture} variant='chip' />
       </div>
 
       <div className='flex items-center justify-between gap-2'>
@@ -223,6 +226,7 @@ export const MapDetailSheetContent = ({
       />
 
       <CultureDetailFacts culture={culture} extended />
+      <AddToCalendar culture={culture} />
       <MapDetailInformationSections
         culture={culture}
         hasOverview={hasOverview}

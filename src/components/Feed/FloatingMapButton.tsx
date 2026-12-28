@@ -12,7 +12,7 @@ import { Map as MapIcon } from 'lucide-react';
 
 const FloatingMapButton = () => {
   const router = useRouter();
-  const { searchQuery, mapCategory, mapRegion, mapFreeOnly, mapSortMode, currentLocation } = useExploreContext();
+  const { searchQuery, mapCategory, mapRegion, mapFreeOnly, mapPeriod, mapSortMode, currentLocation } = useExploreContext();
 
   const handleNavigateToMap = () => {
     const targetUrl = createMapExploreUrl('/map', {
@@ -20,6 +20,7 @@ const FloatingMapButton = () => {
       mapCategory,
       mapRegion,
       mapFreeOnly,
+      mapPeriod,
       sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
       mapListScrollTop: 0,
       listOpen: false,

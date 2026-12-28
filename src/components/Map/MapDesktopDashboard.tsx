@@ -28,6 +28,7 @@ const MapDesktopDashboard = ({
       onFreeOnlyChange: handleFreeOnlyChange,
       onLocationToggle: handleLocationToggle,
       onOpenCulture: handleOpenCulture,
+      onPeriodChange: handlePeriodChange,
       onRegionChange: handleRegionChange,
       onResetFilters: resetMapFilters,
       onRetry,
@@ -44,6 +45,7 @@ const MapDesktopDashboard = ({
       hasActiveFilters,
       isFilterPending,
       isLocating,
+      period: mapPeriod,
       region: mapRegion,
       regionOptions,
       searchQuery,
@@ -89,10 +91,12 @@ const MapDesktopDashboard = ({
         <MapFilterControls
           category={mapCategory}
           freeOnly={mapFreeOnly}
+          period={mapPeriod}
           region={mapRegion}
           regionOptions={regionOptions}
           onCategoryChange={handleCategoryChange}
           onFreeOnlyChange={handleFreeOnlyChange}
+          onPeriodChange={handlePeriodChange}
           onRegionChange={handleRegionChange}
         />
 
@@ -161,10 +165,12 @@ const MapDesktopDashboard = ({
           <MapFilterControls
             category={mapCategory}
             freeOnly={mapFreeOnly}
+            period={mapPeriod}
             region={mapRegion}
             regionOptions={regionOptions}
             onCategoryChange={handleCategoryChange}
             onFreeOnlyChange={handleFreeOnlyChange}
+            onPeriodChange={handlePeriodChange}
             onRegionChange={handleRegionChange}
           />
         </div>

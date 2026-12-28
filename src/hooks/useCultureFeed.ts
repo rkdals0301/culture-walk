@@ -1,8 +1,10 @@
+import { useCulturePeriodRange } from '@/hooks/useCulturePeriodRange';
 import type { CultureFeedFilters } from '@/services/cultureFeed';
 import type { CultureFeedPage, FormattedCultureListItem } from '@/types/culture';
 import { ApiRequestError, getJson, isRequestAbortError } from '@/utils/apiClient';
 import { CultureCategoryKey } from '@/utils/cultureCategory';
 import { formatCultureData } from '@/utils/cultureUtils';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import type { MapSortMode } from '@/utils/exploreState';
 import type { GeoPoint } from '@/utils/geo';
 import { cultureFeedClientCache } from '@/utils/cultureFeedClientCache';
@@ -23,6 +25,7 @@ interface UseCultureFeedOptions {
   category: CultureCategoryKey;
   region: string;
   freeOnly: boolean;
+  period?: CulturePeriodKey;
   sortMode?: MapSortMode;
   currentLocation?: GeoPoint | null;
   initialData?: CultureFeedPage;
@@ -36,6 +39,7 @@ export const useCultureFeed = ({
   category,
   region,
   freeOnly,
+  period = 'all',
   sortMode = 'date',
   currentLocation = null,
   initialData,
@@ -48,6 +52,8 @@ export const useCultureFeed = ({
     return () => window.clearTimeout(timeout);
   }, [searchQuery]);
 
+  const { dateFrom, dateTo } = useCulturePeriodRange(period);
+
   const filters = useMemo<CultureFeedFilters>(
     () =>
       createCultureFeedClientFilters({
@@ -55,10 +61,12 @@ export const useCultureFeed = ({
         category,
         region,
         freeOnly,
+        dateFrom,
+        dateTo,
         sortMode,
         currentLocation,
       }),
-    [category, currentLocation, debouncedSearchQuery, freeOnly, region, sortMode]
+    [category, currentLocation, dateFrom, dateTo, debouncedSearchQuery, freeOnly, region, sortMode]
   );
 
   const filterKey = useMemo(() => createCultureFeedClientCacheKey(filters), [filters]);

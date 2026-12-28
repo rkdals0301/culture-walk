@@ -8,6 +8,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+import { Heart } from 'lucide-react';
+
 import SideMenuIcon from '../../../public/assets/images/menu-icon.svg';
 
 import { NAVIGATION_LINKS } from '@/constants/navigation';
@@ -90,6 +92,14 @@ const Header = () => {
           })}
         </nav>
         <div className='flex shrink-0 items-center gap-1.5' data-keeps-detail-open>
+          <Link
+            href='/saved'
+            aria-label='찜한 행사'
+            aria-current={pathname === '/saved' ? 'page' : undefined}
+            className='flex size-11 items-center justify-center rounded-lg border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-border-control)] hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] lg:hidden'
+          >
+            <Heart aria-hidden='true' className='size-4 sm:size-5' strokeWidth={2} />
+          </Link>
           <ThemeToggleButton />
         </div>
       </div>

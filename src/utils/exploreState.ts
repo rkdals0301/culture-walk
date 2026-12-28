@@ -1,4 +1,5 @@
 import type { CultureCategoryKey } from '@/utils/cultureCategory';
+import { type CulturePeriodKey, isCulturePeriodKey } from '@/utils/culturePeriod';
 
 export type MapSortMode = 'date' | 'distance';
 
@@ -16,6 +17,7 @@ export interface MapFilterState {
   mapCategory: CultureCategoryKey;
   mapRegion: string;
   mapFreeOnly: boolean;
+  mapPeriod: CulturePeriodKey;
   sortMode: MapSortMode;
 }
 
@@ -82,6 +84,7 @@ export const serializeMapExploreStateToSearch = (state: MapExploreUrlState) => {
   if (state.mapCategory !== 'all') params.set('category', state.mapCategory);
   if (state.mapRegion !== 'all') params.set('region', state.mapRegion);
   if (state.mapFreeOnly) params.set('free', '1');
+  if (state.mapPeriod !== 'all') params.set('when', state.mapPeriod);
   if (state.sortMode === 'distance') params.set('sort', 'distance');
   if (state.mapListScrollTop > 0) params.set('scroll', String(Math.round(state.mapListScrollTop)));
   if (state.listOpen) params.set('list', 'open');
@@ -102,7 +105,7 @@ export const serializeMapExploreStateToSearch = (state: MapExploreUrlState) => {
 
 export const parseMapExploreStateFromSearch = (search: string): MapExploreUrlState | null => {
   const params = new URLSearchParams(search);
-  const hasExploreState = ['q', 'category', 'region', 'free', 'sort', 'scroll', 'list', 'lat', 'lng', 'level', 'focus', 'selected'].some(
+  const hasExploreState = ['q', 'category', 'region', 'free', 'when', 'sort', 'scroll', 'list', 'lat', 'lng', 'level', 'focus', 'selected'].some(
     key => params.has(key)
   );
 
@@ -114,6 +117,7 @@ export const parseMapExploreStateFromSearch = (search: string): MapExploreUrlSta
   const parsedFocusCultureId = Number(params.get('focus'));
   const parsedSelectedCultureId = Number(params.get('selected'));
   const parsedCategory = params.get('category');
+  const parsedPeriod = params.get('when');
   const parsedSortMode = params.get('sort');
   const cameraLat = params.get('lat');
   const cameraLng = params.get('lng');
@@ -132,6 +136,7 @@ export const parseMapExploreStateFromSearch = (search: string): MapExploreUrlSta
     mapCategory: isCultureCategoryKey(parsedCategory) ? parsedCategory : 'all',
     mapRegion: params.get('region')?.trim() || 'all',
     mapFreeOnly: params.get('free') === '1',
+    mapPeriod: isCulturePeriodKey(parsedPeriod) ? parsedPeriod : 'all',
     sortMode: isMapSortMode(parsedSortMode) ? parsedSortMode : 'date',
     mapListScrollTop: Number.isFinite(parsedScrollTop) && parsedScrollTop > 0 ? parsedScrollTop : 0,
     listOpen: params.get('list') === 'open',
@@ -161,6 +166,7 @@ export const getMapFilterSignature = (state: MapFilterState) =>
     state.mapCategory,
     state.mapRegion,
     state.mapFreeOnly,
+    state.mapPeriod,
     state.sortMode,
   ]);
 

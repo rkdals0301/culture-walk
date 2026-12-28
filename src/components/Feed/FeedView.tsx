@@ -6,6 +6,7 @@ import { useExploreLocationControls } from '@/hooks/useExploreLocationControls';
 import { useFeedViewportBehavior } from '@/hooks/useFeedViewportBehavior';
 import type { CultureFeedPage, FormattedCultureListItem } from '@/types/culture';
 import { CultureCategoryKey } from '@/utils/cultureCategory';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 
 import React, { useCallback, useTransition } from 'react';
 
@@ -30,6 +31,8 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     setMapRegion,
     mapFreeOnly,
     setMapFreeOnly,
+    mapPeriod,
+    setMapPeriod,
     mapSortMode,
     currentLocation,
     resetMapFilters,
@@ -52,6 +55,7 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     category: mapCategory,
     region: mapRegion,
     freeOnly: mapFreeOnly,
+    period: mapPeriod,
     sortMode: mapSortMode,
     currentLocation,
     initialData,
@@ -91,6 +95,15 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     [setMapRegion]
   );
 
+  const handleSelectPeriod = useCallback(
+    (period: CulturePeriodKey) => {
+      startTransition(() => {
+        setMapPeriod(period);
+      });
+    },
+    [setMapPeriod]
+  );
+
   const handleToggleFreeOnly = useCallback(() => {
     startTransition(() => {
       setMapFreeOnly(!mapFreeOnly);
@@ -106,11 +119,17 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     mapCategory !== 'all' ||
     mapRegion !== 'all' ||
     mapFreeOnly ||
+    mapPeriod !== 'all' ||
     mapSortMode !== 'date' ||
     Boolean(searchQuery) ||
     Boolean(currentLocation);
   const hasNonSearchFilters =
-    mapCategory !== 'all' || mapRegion !== 'all' || mapFreeOnly || mapSortMode !== 'date' || Boolean(currentLocation);
+    mapCategory !== 'all' ||
+    mapRegion !== 'all' ||
+    mapFreeOnly ||
+    mapPeriod !== 'all' ||
+    mapSortMode !== 'date' ||
+    Boolean(currentLocation);
   const handleClearSearch = useCallback(() => setSearchQuery(''), [setSearchQuery]);
 
   return (
@@ -132,6 +151,8 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
           selectedRegion={mapRegion}
           onSelectRegion={handleSelectRegion}
           regionOptions={regionOptions}
+          period={mapPeriod}
+          onSelectPeriod={handleSelectPeriod}
           isFreeOnly={mapFreeOnly}
           onToggleFreeOnly={handleToggleFreeOnly}
           currentLocation={currentLocation}

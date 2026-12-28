@@ -1,5 +1,6 @@
 import type { FormattedCultureListItem } from '@/types/culture';
 import type { CultureCategoryKey } from '@/utils/cultureCategory';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import type { MapSortMode } from '@/utils/exploreState';
 import type { GeoPoint } from '@/utils/geo';
 
@@ -13,6 +14,7 @@ export interface MapDashboardViewModel {
     hasActiveFilters: boolean;
     isFilterPending: boolean;
     isLocating: boolean;
+    period: CulturePeriodKey;
     region: string;
     regionOptions: string[];
     searchQuery: string;
@@ -35,6 +37,7 @@ export interface MapDashboardViewModel {
     onFreeOnlyChange: (freeOnly: boolean) => void;
     onLocationToggle: () => void;
     onOpenCulture: (culture: FormattedCultureListItem) => void;
+    onPeriodChange: (period: CulturePeriodKey) => void;
     onRegionChange: (region: string) => void;
     onResetFilters: () => void;
     onRetry: () => void;

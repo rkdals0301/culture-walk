@@ -4,11 +4,13 @@ import {
   CategoryChips,
   FreeOnlyToggle,
   LocationToggle,
+  PeriodSelect,
   RegionSelect,
   ResetFiltersButton,
   SortControl,
 } from '@/components/Common/FilterControls';
 import { CultureCategoryKey } from '@/utils/cultureCategory';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import type { MapSortMode } from '@/utils/exploreState';
 import { GeoPoint } from '@/utils/geo';
 
@@ -20,6 +22,8 @@ interface FeedFilterRailProps {
   selectedRegion: string;
   onSelectRegion: (region: string) => void;
   regionOptions: string[];
+  period: CulturePeriodKey;
+  onSelectPeriod: (period: CulturePeriodKey) => void;
   isFreeOnly: boolean;
   onToggleFreeOnly: () => void;
   currentLocation: GeoPoint | null;
@@ -38,6 +42,8 @@ const FeedFilterRail = ({
   selectedRegion,
   onSelectRegion,
   regionOptions,
+  period,
+  onSelectPeriod,
   isFreeOnly,
   onToggleFreeOnly,
   currentLocation,
@@ -62,6 +68,8 @@ const FeedFilterRail = ({
         {/* Secondary Filter & Sort Controls Row */}
         <div className='mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-primary)] pt-2 text-xs'>
           <div className='flex flex-wrap items-center gap-2'>
+            <PeriodSelect period={period} onChange={onSelectPeriod} size='md' />
+
             <RegionSelect
               region={selectedRegion}
               regionOptions={regionOptions}
@@ -84,6 +92,17 @@ const FeedFilterRail = ({
               onToggle={onToggleLocation}
               size='md'
             />
+          </div>
+
+          {/* Reset shares the sort row so an active filter never adds another line to the sticky bar. */}
+          <div className='flex items-center gap-2'>
+            <SortControl
+              mode={sortMode}
+              hasLocation={Boolean(currentLocation)}
+              isLocating={isLocating}
+              onChange={onChangeSortMode}
+              size='md'
+            />
 
             {isFiltered && (
               <ResetFiltersButton
@@ -92,14 +111,6 @@ const FeedFilterRail = ({
               />
             )}
           </div>
-
-          <SortControl
-            mode={sortMode}
-            hasLocation={Boolean(currentLocation)}
-            isLocating={isLocating}
-            onChange={onChangeSortMode}
-            size='md'
-          />
         </div>
       </div>
     </div>

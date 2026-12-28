@@ -14,7 +14,7 @@ import clsx from 'clsx';
 
 import { NAVIGATION_LINKS } from '@/constants/navigation';
 
-import { ChevronRight, Compass, Info, Mail, MapPin } from 'lucide-react';
+import { ChevronRight, Compass, Info, Mail, MapPin, Heart } from 'lucide-react';
 
 import CloseIcon from '../../../public/assets/images/close-icon.svg';
 
@@ -118,6 +118,7 @@ const SideMenu = () => {
                     >
                       {link.href === '/' && <Compass className='size-4' strokeWidth={2} />}
                       {link.href === '/map' && <MapPin className='size-4' strokeWidth={2} />}
+                      {link.href === '/saved' && <Heart className='size-4' strokeWidth={2} />}
                       {link.href === '/about' && <Info className='size-4' strokeWidth={2} />}
                       {link.href === '/contact' && <Mail className='size-4' strokeWidth={2} />}
                     </span>
