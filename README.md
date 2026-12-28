@@ -6,6 +6,8 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 
 ---
 
+공연이나 축제를 보려면 지도에서 지역을 이동하거나 검색·카테고리로 범위를 좁힐 수 있습니다. 개발 환경을 처음 설정하는 경우 아래 **로컬 개발 환경 구축**의 환경 변수와 로컬 D1 마이그레이션 절차를 먼저 확인하세요. 테스트에는 [npm 스크립트](package.json)와 [tests/](tests/)를 참고하세요.
+
 ## 📌 주요 특징 및 기능
 
 ### 1. 지도 기반 실시간 문화행사 탐색
