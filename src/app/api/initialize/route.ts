@@ -8,7 +8,7 @@ import {
   runWithInitializeLock,
 } from '@/services/cultureSyncLock';
 import { syncCultures } from '@/services/cultureSyncService';
-import { TOUR_API_BASE_URL } from '@/services/cultureSyncTypes';
+import { CULTURE_INFO_API_BASE_URL, TOUR_API_BASE_URL } from '@/services/cultureSyncTypes';
 
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -61,6 +61,7 @@ export async function POST(request: NextRequest) {
           beforeEach: () => heartbeat.renew(),
           beforeApply: heartbeat.ensureHeld,
           cache: env.CULTURE_CACHE,
+          cultureInfo: { baseUrl: CULTURE_INFO_API_BASE_URL, serviceKey },
         }
       );
     });

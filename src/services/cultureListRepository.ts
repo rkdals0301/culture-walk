@@ -1,4 +1,5 @@
 import { toCultureListItem } from '@/services/cultureD1Repository';
+import { CULTURE_INFO_SOURCE_KEY_PREFIX } from '@/services/cultureIdentity';
 import {
   type D1Binding,
   KOREA_LAT_MAX,
@@ -9,6 +10,10 @@ import {
 import type { CultureListItem, CultureSearchableListItem } from '@/types/culture';
 import { sortCulturesByRelevantDate } from '@/utils/cultureSort';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
+
+// The whole list is one KV value with a 2 MB budget. 문화포털 adds around a
+// thousand rows, so only the opening of each description is searchable.
+const CULTURE_INFO_SEARCH_OVERVIEW_LENGTH = 150;
 
 const hashCultureListItem = (item: CultureListItem) => {
   const payload = JSON.stringify([
@@ -59,7 +64,10 @@ export const queryCultureListFromD1 = async (d1: D1Binding) => {
               cultures.title AS title, cultures.use_fee AS useFee, cultures.registration_date AS sourceModifiedAt,
               cultures.program_introduction AS programIntroduction, cultures.use_target AS useTarget,
               cultures.organization_name AS organizationName, cultures.theme_classification AS themeClassification,
-              json_extract(details.common_json, '$.overview') AS overview
+              CASE WHEN cultures.source_key LIKE '${CULTURE_INFO_SOURCE_KEY_PREFIX}%'
+                THEN substr(json_extract(details.common_json, '$.overview'), 1, ${CULTURE_INFO_SEARCH_OVERVIEW_LENGTH})
+                ELSE json_extract(details.common_json, '$.overview')
+              END AS overview
        FROM cultures
        LEFT JOIN culture_tour_api_details details
          ON details.source_key = cultures.source_key

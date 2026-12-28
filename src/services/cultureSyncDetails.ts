@@ -1,9 +1,17 @@
 import { logEvent } from '@/server/structuredLog';
 import type { CultureCacheBinding } from '@/server/runtimeTypes';
+import type { TourApiFestivalDetails } from '@/types/culture';
 import { refreshCultureListSnapshotCache } from '@/services/cultureList';
 
 import { publishCurrentCultureDetailReadModels } from './cultureDetailReadModelPublisher';
-import { getTourApiContentId } from './cultureIdentity';
+import {
+  CULTURE_INFO_SOURCE_KEY_PREFIX,
+  type CultureSourceKeyPrefix,
+  getCultureInfoSeq,
+  getTourApiContentId,
+  TOUR_API_SOURCE_KEY_PREFIX,
+} from './cultureIdentity';
+import { fetchCultureInfoDetails } from './cultureInfoSource';
 import {
   hasStaleCachedTourApiDetails,
   persistCultureDetailRefreshFailure,
@@ -29,12 +37,18 @@ export { hasStaleCachedTourApiDetails, publishCurrentCultureDetailReadModels, re
 
 export const refreshCulturePublicReadModelsAfterDetailRefresh = async (
   d1: D1Binding,
-  cache?: CultureCacheBinding
+  cache?: CultureCacheBinding,
+  refreshedCultureIds: readonly number[] = []
 ) => {
   const listPublication = await refreshCultureListSnapshotCache({ d1, cache });
   if (!listPublication.published) return { ...listPublication, detailReadModel: null };
 
-  const detailReadModel = await publishCurrentCultureDetailReadModels(d1, cache, listPublication.revisions);
+  const detailReadModel = await publishCurrentCultureDetailReadModels(
+    d1,
+    cache,
+    listPublication.revisions,
+    refreshedCultureIds
+  );
   return { ...listPublication, detailReadModel };
 };
 
@@ -45,8 +59,35 @@ const retryDelayMinutes = (failCount: number, sourceKey: string) => {
   return Math.min(24 * 60, Math.max(1, Math.round(base * (0.9 + (Math.abs(hash) % 21) / 100))));
 };
 
+type DetailSource = {
+  prefix: CultureSourceKeyPrefix;
+  limit?: number;
+  fetchDetails: (sourceKey: string, options: TourApiRequestOptions) => Promise<TourApiFestivalDetails> | null;
+};
+
+// One small request per event, hourly: a first import of about a thousand
+// events is filled in within two days.
+const CULTURE_INFO_DETAIL_REFRESH_LIMIT = 30;
+
+const createTourApiDetailSource = (config: TourApiConfig): DetailSource => ({
+  prefix: TOUR_API_SOURCE_KEY_PREFIX,
+  fetchDetails: (sourceKey, options) => {
+    const contentId = getTourApiContentId(sourceKey);
+    return contentId ? fetchTourApiFestivalDetails(config, contentId, '15', options) : null;
+  },
+});
+
+const createCultureInfoDetailSource = (config: TourApiConfig): DetailSource => ({
+  prefix: CULTURE_INFO_SOURCE_KEY_PREFIX,
+  limit: CULTURE_INFO_DETAIL_REFRESH_LIMIT,
+  fetchDetails: (sourceKey, options) => {
+    const seq = getCultureInfoSeq(sourceKey);
+    return seq ? fetchCultureInfoDetails(config, seq, options) : null;
+  },
+});
+
 const refreshCachedDetail = async (
-  config: TourApiConfig,
+  source: DetailSource,
   d1: D1Binding,
   row: StaleDetailRow,
   beforeWrite?: () => Promise<boolean>,
@@ -54,16 +95,16 @@ const refreshCachedDetail = async (
 ) => {
   const cultureId = Number(row.id);
   const sourceKey = row.sourceKey;
-  const contentId = getTourApiContentId(sourceKey);
 
-  if (!Number.isInteger(cultureId) || !sourceKey || !contentId) return false;
+  if (!Number.isInteger(cultureId) || !sourceKey) return false;
 
-  const details = await fetchTourApiFestivalDetails(config, contentId, '15', requestOptions);
+  const details = await source.fetchDetails(sourceKey, requestOptions);
+  if (!details) return false;
   if (requestOptions.deadlineAt !== undefined && Date.now() >= requestOptions.deadlineAt) {
     throw new TourApiDeadlineExceededError('detail refresh');
   }
   if (!details.complete) {
-    throw new Error(`TourAPI 상세정보 일부 조회로 저장하지 않습니다. sourceKey=${sourceKey}`);
+    throw new Error(`행사 상세정보 일부 조회로 저장하지 않습니다. sourceKey=${sourceKey}`);
   }
 
   if (beforeWrite && !(await beforeWrite())) {
@@ -83,6 +124,7 @@ export const refreshStaleCachedTourApiDetails = async (
     beforeEach?: () => Promise<boolean>;
     deadlineAt?: number;
     requestTimeoutMs?: number;
+    cultureInfo?: TourApiConfig;
   } = {}
 ) => {
   const deadlineAt = Number.isFinite(options.deadlineAt)
@@ -93,11 +135,19 @@ export const refreshStaleCachedTourApiDetails = async (
     return { refreshed: 0, refreshedCultureIds: [] };
   }
 
-  const rows = await readStaleCultureDetailRows(d1);
+  const sources = [
+    createTourApiDetailSource(config),
+    ...(options.cultureInfo ? [createCultureInfoDetailSource(options.cultureInfo)] : []),
+  ];
+  const pending: Array<{ source: DetailSource; row: StaleDetailRow }> = [];
+  for (const source of sources) {
+    const rows = await readStaleCultureDetailRows(d1, source.prefix, source.limit);
+    pending.push(...rows.map(row => ({ source, row })));
+  }
   let refreshed = 0;
   const refreshedCultureIds: number[] = [];
 
-  for (const row of rows) {
+  for (const { source, row } of pending) {
     if (Date.now() >= deadlineAt) break;
     if (options.beforeEach && !(await options.beforeEach())) {
       throw new Error(INITIALIZE_LOCK_LEASE_LOST_MESSAGE);
@@ -105,7 +155,7 @@ export const refreshStaleCachedTourApiDetails = async (
     try {
       const cultureId = Number(row.id);
       const didRefresh = await refreshCachedDetail(
-        config,
+        source,
         d1,
         row,
         options.beforeEach,

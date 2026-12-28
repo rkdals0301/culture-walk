@@ -10,6 +10,7 @@ import {
   refreshCulturePublicReadModelsAfterDetailRefresh,
   refreshStaleCachedTourApiDetails,
 } from './cultureSyncDetails';
+import { type CultureInfoSyncStats, syncCultureInfoSource } from './cultureInfoSync';
 import { deduplicateCultureRows, normalizeAndValidateCultureRows } from './cultureSyncNormalize';
 import { reconcileCulturesViaStaging } from './cultureSyncRepository';
 import { completeCultureSyncRun, createCultureSyncRun, failCultureSyncRun } from './cultureSyncRunRepository';
@@ -20,6 +21,8 @@ type SyncCulturesOptions = Pick<RuntimeDeps, 'cache'> & {
   trigger?: string;
   beforeEach?: () => Promise<boolean>;
   beforeApply?: () => Promise<void>;
+  /** 문화포털 공연·전시·교육 정보. 생략하면 TourAPI만 동기화합니다. */
+  cultureInfo?: TourApiConfig;
 };
 
 export const syncCultures = async (
@@ -69,6 +72,10 @@ export const syncCultures = async (
       beforeApply: options.beforeApply,
     });
 
+    const cultureInfoStats = options.cultureInfo
+      ? await syncCultureInfoSource(options.cultureInfo, d1, deduplicatedRows, `${stagingRunKey}:cultureinfo`, options)
+      : null;
+
     let listReadModelPublished = false;
     let listReadModelRevisions: Record<string, string> = {};
     let detailReadModelsPublished = false;
@@ -84,10 +91,13 @@ export const syncCultures = async (
     }
 
     let refreshedDetailCount = 0;
+    let refreshedCultureIds: number[] = [];
     try {
       const detailRefresh = await refreshStaleCachedTourApiDetails(config, d1, {
         beforeEach: options.beforeEach,
+        cultureInfo: options.cultureInfo,
       });
+      refreshedCultureIds = detailRefresh.refreshedCultureIds;
       refreshedDetailCount = detailRefresh.refreshed;
     } catch (error) {
       if (error instanceof Error && error.message === INITIALIZE_LOCK_LEASE_LOST_MESSAGE) {
@@ -98,7 +108,11 @@ export const syncCultures = async (
 
     if (refreshedDetailCount > 0) {
       try {
-        const publication = await refreshCulturePublicReadModelsAfterDetailRefresh(d1, options.cache);
+        const publication = await refreshCulturePublicReadModelsAfterDetailRefresh(
+          d1,
+          options.cache,
+          refreshedCultureIds
+        );
         if (publication.published) {
           listReadModelPublished = true;
           listReadModelRevisions = publication.revisions;
@@ -137,6 +151,10 @@ export const syncCultures = async (
       invalidDates: normalization.invalidDateCount,
       missingRequiredFields: normalization.missingRequiredFieldCount,
     };
+
+    for (const [key, value] of Object.entries(cultureInfoStats ?? {})) {
+      result[key as keyof CultureInfoSyncStats] += value;
+    }
 
     if (runId !== null) {
       try {

@@ -14,6 +14,7 @@ import type { CultureCacheBinding } from '@/server/runtimeTypes';
 import { parseStoredTourApiDetails } from '@/services/tourApiDetails';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
+import { TOUR_API_SOURCE_KEY_PREFIX } from './cultureIdentity';
 import type { D1Binding } from './cultureSyncTypes';
 
 export const DETAIL_READ_MODEL_TTL_SECONDS = 60 * 60 * 24 * 7;
@@ -22,10 +23,14 @@ const DETAIL_READ_MODEL_WRITE_BATCH_SIZE = 25;
 export const publishCurrentCultureDetailReadModels = async (
   d1: D1Binding,
   cache?: CultureCacheBinding,
-  readModelRevisions?: Record<string, string>
+  readModelRevisions?: Record<string, string>,
+  refreshedCultureIds: readonly number[] = []
 ) => {
   if (!cache) return { attempted: 0, published: 0 };
 
+  // Every candidate costs a KV read. TourAPI rows are few enough to publish
+  // eagerly; the much larger 문화포털 set is published only when its detail
+  // changed and is otherwise served by the on-demand D1 read-through.
   const result = await d1
     .prepare(
       `SELECT ${CULTURE_CONTENT_SELECT}, ${CULTURE_DETAIL_SELECT}
@@ -33,11 +38,15 @@ export const publishCurrentCultureDetailReadModels = async (
        INNER JOIN culture_tour_api_details details ON details.source_key = cultures.source_key
        WHERE cultures.is_active = 1
          AND cultures.end_date >= ?
+         AND (
+           cultures.source_key LIKE '${TOUR_API_SOURCE_KEY_PREFIX}%'
+           OR cultures.id IN (SELECT value FROM json_each(?))
+         )
          AND details.is_complete = 1
          AND details.source_modified_at IS cultures.registration_date
        ORDER BY cultures.id`
     )
-    .bind(getKoreaDateStartIso())
+    .bind(getKoreaDateStartIso(), JSON.stringify(refreshedCultureIds))
     .all();
 
   const rows = result.results ?? [];
