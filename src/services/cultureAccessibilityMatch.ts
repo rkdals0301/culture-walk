@@ -36,7 +36,12 @@ const PARK_NAME = /공원$/;
 const CAMPUS_NAME = /대학교$/;
 const INDOOR_VENUE = /홀|센터|극장|경기장|체육관|미술관|박물관|아레나|돔|dome/i;
 // Separate buildings whose name starts with the whole name of another venue nearby.
-const SEPARATE_VENUES = ['국립정동극장세실'];
+const SEPARATE_VENUES = [
+  '국립정동극장세실',
+  '서울역사박물관딜쿠샤',
+  '서울역사박물관경교장',
+  '서울역사박물관백인제가옥',
+];
 
 const normalizeName = (value: string) => value.replace(/[^가-힣A-Za-z0-9]/g, '').toLowerCase();
 
