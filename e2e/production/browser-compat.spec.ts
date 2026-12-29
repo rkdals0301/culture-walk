@@ -22,4 +22,10 @@ test('운영 WebKit에서 피드와 상세 탐색이 동작한다', async ({ pag
 test('운영 WebKit에서 지도 핵심 화면이 동작한다', async ({ page }) => {
   await gotoHydrated(page, '/map');
   await expect(page.getByRole('region', { name: '전국 문화행사 지도' })).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => typeof (window as { kakao?: { maps?: { Map?: unknown } } }).kakao?.maps?.Map), {
+      timeout: 15_000,
+    })
+    .toBe('function');
+  await expect(page.getByText('지도를 불러오지 못했습니다.')).toHaveCount(0);
 });

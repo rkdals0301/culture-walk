@@ -15,6 +15,7 @@ test('CSP restricts default resources while allowing required Kakao integrations
   assert.match(nextConfig, /"'unsafe-inline'"/);
   assert.match(nextConfig, /https:\/\/dapi\.kakao\.com/);
   assert.match(nextConfig, /https:\/\/\*\.daumcdn\.net/);
+  assert.match(nextConfig, /https:\/\/\*\.kakaocdn\.net/);
   assert.match(nextConfig, /"script-src-attr 'none'"/);
   assert.match(nextConfig, /"style-src 'self' 'unsafe-inline'"/);
   assert.match(nextConfig, /"font-src 'self' data:"/);

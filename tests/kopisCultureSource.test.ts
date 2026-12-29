@@ -2,7 +2,7 @@ import { createAdditionalCultureSources } from '@/services/cultureAdditionalSour
 import { excludeDuplicateCultures } from '@/services/cultureDuplicates';
 import { queryCultureListFromD1 } from '@/services/cultureListRepository';
 import { syncCultures } from '@/services/cultureSyncService';
-import { fetchKopisPerformances, mapKopisDetail } from '@/services/kopisCultureSource';
+import { fetchKopisPerformances, mapKopisDetail, mapKopisPerformance } from '@/services/kopisCultureSource';
 import { createTourApiDetailSummary, normalizeTourApiDetails } from '@/services/tourApiDetails';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
@@ -36,6 +36,19 @@ test('KOPIS 상세를 기존 상세 구조와 공연장 위치로 바꾼다', ()
   assert.equal(normalized.additionalImages[0].url, 'https://kopis.or.kr/upload/pfmIntroImage/a.jpg');
   assert.equal(createTourApiDetailSummary(details).isFree, '유료');
   assert.equal(mapKopisDetail(detailEntry(1)).location, undefined);
+  assert.equal(
+    mapKopisPerformance({
+      mt20id: 'PF1',
+      prfnm: '연극',
+      prfpdfrom: '2026.12.01',
+      prfpdto: '2026.12.31',
+      fcltynm: '극장',
+      poster: 'https://kopis.or.kr/other/PF1.jpg',
+      area: '서울특별시',
+      genrenm: '연극',
+    }).mainImage,
+    null
+  );
 });
 
 test('31일씩 세 구간을 끝 페이지까지 모으고, 거부된 키는 재시도하지 않는다', async () => {

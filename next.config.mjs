@@ -13,6 +13,7 @@ const scriptSources = [
   "'unsafe-inline'",
   'https://dapi.kakao.com',
   'https://*.daumcdn.net',
+  'https://*.kakaocdn.net',
 ];
 const connectSources = [
   "'self'",
@@ -20,6 +21,7 @@ const connectSources = [
   'https://*.kakao.com',
   'https://*.daum.net',
   'https://*.daumcdn.net',
+  'https://*.kakaocdn.net',
 ];
 const frameSources = ["'self'"];
 

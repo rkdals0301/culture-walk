@@ -1,7 +1,7 @@
 import { createAdditionalCultureSources } from '@/services/cultureAdditionalSources';
 import { syncCultures } from '@/services/cultureSyncService';
 import { createVenueLocator } from '@/services/cultureVenueDirectory';
-import { type DaeguCultureItem, mapDaeguCultureDetail } from '@/services/daeguCultureSource';
+import { type DaeguCultureItem, mapDaeguCultureDetail, mapDaeguCultureItem } from '@/services/daeguCultureSource';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
 import assert from 'node:assert/strict';
@@ -58,6 +58,12 @@ test('대구 요금과 연락처를 정리하고 개인 휴대전화 번호는 �
   assert.equal(read({ contact: '010-0000-0000(053-430-5654)' }).sponsor1tel, '053-430-5654');
   assert.equal(read({ contact: '053-430-5654, 010-0000-0000' }).sponsor1tel, '053-430-5654');
   assert.equal(read({}).sponsor1tel, '053-430-5654');
+
+  const venue = { title: '대구미술관', guName: '대구 수성구', lat: 35.827, lng: 128.673 };
+  assert.equal(
+    mapDaeguCultureItem('1', createItem('1', { poster_url: 'https://dgfca.or.kr/images/a.jpg' }), venue, '2026-12-01T00:00:00.000Z').mainImage,
+    null
+  );
 });
 
 test('대구 행사는 위치를 찾은 것만 저장하고 내용이 바뀌면 상세를 갱신한다', sqliteTestOptions, async () => {

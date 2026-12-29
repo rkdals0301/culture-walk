@@ -63,8 +63,10 @@ const fetchDaeguCultureItems = async () => {
 };
 
 const toImageUrl = (value?: string) => {
-  const url = extractTourApiUrl(value);
-  return url && new URL(url).origin === `https://${IMAGE_HOST}` ? url : null;
+  const imageUrl = extractTourApiUrl(value);
+  if (!imageUrl) return null;
+  const url = new URL(imageUrl);
+  return url.origin === `https://${IMAGE_HOST}` && url.pathname.startsWith('/files/') ? imageUrl : null;
 };
 
 export const mapDaeguCultureDetail = (item: DaeguCultureItem): TourApiFestivalDetails => {
