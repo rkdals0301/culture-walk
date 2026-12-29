@@ -7,7 +7,7 @@ import { requestUntilCacheHit } from './smoke-cache-warmup.mjs';
 const DEFAULT_BASE_URL = 'https://culturewalk.gangmin.dev';
 const DEFAULT_OUTPUT_DIR = 'test-results/production-smoke';
 const REQUEST_TIMEOUT_MS = 15_000;
-const KNOWN_DATA_SOURCES = new Set(['kv-read-model', 'kv-detail-cache', 'd1-read-through']);
+const KNOWN_DATA_SOURCES = new Set(['kv-read-model', 'd1', 'd1-read-through']);
 
 const baseUrl = new URL(process.env.SMOKE_BASE_URL || DEFAULT_BASE_URL);
 const outputDir = process.env.SMOKE_OUTPUT_DIR || DEFAULT_OUTPUT_DIR;

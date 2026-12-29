@@ -6,7 +6,6 @@ import {
   normalizeAccessibilityFields,
   syncCultureAccessibility,
 } from '@/services/cultureAccessibilitySync';
-import { queryCultureListFromD1 } from '@/services/cultureListRepository';
 import { getCulturePublicRead } from '@/services/cultureReadModel';
 
 import assert from 'node:assert/strict';
@@ -145,7 +144,6 @@ test(
       },
       async requests => {
         assert.equal(await hasPendingAccessibilityWork(d1, now), true);
-        const before = (await queryCultureListFromD1(d1)).revisions;
         const { changedCultureIds } = await syncCultureAccessibility(d1, { source, now });
         assert.deepEqual(changedCultureIds.sort(), [1, 3]);
         // Two events at one venue need one request.
@@ -153,9 +151,6 @@ test(
         assert.equal(await hasPendingAccessibilityWork(d1, now), false);
         assert.equal(await hasPendingAccessibilityWork(d1, nextDay), true);
 
-        const after = (await queryCultureListFromD1(d1)).revisions;
-        assert.notEqual(after['1'], before['1']);
-        assert.equal(after['2'], before['2']);
         assert.deepEqual((await getCulturePublicRead(1, { d1 })).culture?.accessibility, {
           basis: 'venue',
           placeName: '동대문디자인플라자(DDP)',

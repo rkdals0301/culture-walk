@@ -2,7 +2,7 @@ import { NewCultureRow } from '@/db/schema';
 import { createTourApiSourceKey } from '@/services/cultureIdentity';
 import { mapTourApiFestivalToCulture } from '@/services/cultureService';
 import { deduplicateCultureRows, normalizeAndValidateCultureRows } from '@/services/cultureSyncNormalize';
-import { STAGING_COLUMNS, toStagingValues } from '@/services/cultureSyncTypes';
+import { CULTURE_CONTENT_COLUMNS, toCultureContentValues } from '@/services/cultureSyncTypes';
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -130,9 +130,9 @@ test('deduplication keeps the most recently registered event', () => {
 
 test('staging values stay aligned with staging columns', () => {
   const row = createRow({ sourceKey: 'tourapi:123', title: '컬럼 정렬 테스트' });
-  const values = toStagingValues(row);
+  const values = toCultureContentValues(row);
 
-  assert.equal(values.length, STAGING_COLUMNS.length);
-  assert.equal(values[STAGING_COLUMNS.indexOf('source_key')], 'tourapi:123');
-  assert.equal(values[STAGING_COLUMNS.indexOf('title')], '컬럼 정렬 테스트');
+  assert.equal(values.length, CULTURE_CONTENT_COLUMNS.length);
+  assert.equal(values[CULTURE_CONTENT_COLUMNS.indexOf('source_key')], 'tourapi:123');
+  assert.equal(values[CULTURE_CONTENT_COLUMNS.indexOf('title')], '컬럼 정렬 테스트');
 });

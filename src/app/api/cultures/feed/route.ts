@@ -142,14 +142,12 @@ export async function GET(request: Request) {
   }
 
   const readStartedAt = performance.now();
-  const readModel = await getCulturePublicListSnapshot(await getRuntimeDeps());
+  const readModel = await getCulturePublicListSnapshot(await getRuntimeDeps(), {
+    withSearchText: Boolean(filters.searchQuery),
+  });
   const readDurationMs = performance.now() - readStartedAt;
   if (readModel) {
-    const snapshotRevision = createCultureFeedSnapshotRevision(
-      readModel.cachedAt,
-      readModel.revisions,
-      readModel.items
-    );
+    const snapshotRevision = createCultureFeedSnapshotRevision(readModel.cachedAt, readModel.items);
     if (cursor && cursor.snapshot !== snapshotRevision) {
       return NextResponse.json(
         { error: '문화 목록이 업데이트되어 처음부터 다시 불러옵니다.' },

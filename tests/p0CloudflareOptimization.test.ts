@@ -8,7 +8,6 @@ const readProjectFile = (relativePath: string) =>
 
 test('public list routes use the KV-first D1 read-through service', async () => {
   const sources = await Promise.all([
-    readProjectFile('../src/app/api/cultures/route.ts'),
     readProjectFile('../src/app/api/cultures/feed/route.ts'),
     readProjectFile('../src/app/api/cultures/viewport/route.ts'),
   ]);

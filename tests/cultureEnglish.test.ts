@@ -161,12 +161,12 @@ test('official text is stored first and only the rest is machine translated', sq
     }
   );
 
-  const { items } = await queryCultureListFromD1(d1);
+  const { items, searchIndex } = await queryCultureListFromD1(d1);
   const byId = new Map(items.map(item => [item.id, item]));
   assert.deepEqual(byId.get(1)?.en, { source: 'official', title: 'Official Ice Festival', place: 'Hwacheon Stream' });
   assert.deepEqual(byId.get(2)?.en, { source: 'machine', title: 'Ice Fishing Festival', place: 'Seoul Plaza' });
-  assert.match(byId.get(2)?.searchText ?? '', /ice fishing/i);
-  assert.match(byId.get(2)?.searchText ?? '', new RegExp(formatRegionName('강원 화천군', 'en'), 'i'));
+  assert.match(searchIndex.get(2) ?? '', /ice fishing/i);
+  assert.match(searchIndex.get(2) ?? '', new RegExp(formatRegionName('강원 화천군', 'en'), 'i'));
 
   const [korean] = formatCultureData([byId.get(2)!], 'ko');
   const [english] = formatCultureData([byId.get(2)!], 'en');

@@ -121,7 +121,7 @@ const readFirstSeenDays = async (d1: D1Binding) => {
   const result = await d1
     .prepare(
       `SELECT source_key AS sourceKey, registration_date AS registrationDate FROM cultures
-       WHERE source_key LIKE '${DAEGU_CULTURE_SOURCE_KEY_PREFIX}%' AND registration_date IS NOT NULL`
+       WHERE source_key GLOB '${DAEGU_CULTURE_SOURCE_KEY_PREFIX}*' AND registration_date IS NOT NULL`
     )
     .all();
   return new Map(

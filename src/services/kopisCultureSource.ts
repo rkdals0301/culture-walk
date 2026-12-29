@@ -136,7 +136,7 @@ const readKnownPerformances = async (d1: D1Binding) => {
   const result = await d1
     .prepare(
       `SELECT source_key AS sourceKey, place, lat, lng, gu_name AS guName, registration_date AS registrationDate
-       FROM cultures WHERE source_key LIKE '${KOPIS_SOURCE_KEY_PREFIX}%'`
+       FROM cultures WHERE source_key GLOB '${KOPIS_SOURCE_KEY_PREFIX}*'`
     )
     .all();
   const byKey = new Map<string, KnownPerformance & { place: string }>();
@@ -227,7 +227,8 @@ export const createKopisCultureSource = (apiKey: string): AdditionalCultureSourc
     name: 'kopis',
     prefix: KOPIS_SOURCE_KEY_PREFIX,
     keepsUnlocatedRows: true,
-    detailLimit: 60,
+    detailLimit: 200,
+    detailConcurrency: 4,
     fetchRows: d1 => fetchKopisRows(apiKey, d1),
     fetchDetails: async (sourceKey, options: TourApiRequestOptions) => {
       const id = getKopisPerformanceId(sourceKey);

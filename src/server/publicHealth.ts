@@ -1,8 +1,9 @@
 import {
   readCultureAccessibilitySyncStatusCache,
-  getSerializedUtf8ByteLength,
   readCultureReadModelMetadataCache,
   readCultureSyncHealthMetadataCache,
+  getUtf8ByteLength,
+  serializeCultureReadModel,
   writeCultureReadModelMetadataCache,
 } from '@/cache/kv';
 import { assessCultureReadModelBudget } from '@/server/readModelBudget';
@@ -40,7 +41,7 @@ export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new D
   const serializedBytes = metadataMatchesSnapshot
     ? metadata?.serializedBytes ?? null
     : snapshot
-      ? getSerializedUtf8ByteLength(snapshot)
+      ? getUtf8ByteLength(serializeCultureReadModel(snapshot.cachedAt ?? '', snapshot.items))
       : null;
   const dataSource = !snapshot
     ? 'kv-read-model-missing'

@@ -62,8 +62,14 @@ test('서울 문화행사가 TourAPI와 함께 공개되고 중복·좌표 없�
   assert.equal(items.length, 11);
   assert.equal(published.length, 6);
   assert.ok(published.every(item => item.isFree === '무료'));
-  // The refreshed details of both sources reach the public detail cache.
-  assert.equal(Array.from(values.keys()).filter(key => key.startsWith('cultures:detail:')).length, 11);
+  // Details stay in D1. KV holds one list and one search index however many events there are.
+  assert.ok(published.every(item => item.useFee && item.useFee !== '요금 정보 확인 필요'));
+  assert.deepEqual(Array.from(values.keys()).sort(), [
+    'cultures:list:v2',
+    'cultures:read-model-meta:v1',
+    'cultures:search:v2',
+    'cultures:sync-health:v1',
+  ]);
   database.close();
 });
 

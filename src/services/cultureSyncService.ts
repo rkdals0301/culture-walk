@@ -5,18 +5,14 @@ import type { RuntimeDeps } from '@/server/runtimeTypes';
 import { logEvent } from '@/server/structuredLog';
 
 import { buildCultureSnapshotQualityReport } from './cultureDataQuality';
-import {
-  publishCurrentCultureDetailReadModels,
-  refreshCulturePublicReadModelsAfterDetailRefresh,
-  refreshStaleCachedTourApiDetails,
-} from './cultureSyncDetails';
+import { refreshStaleCachedTourApiDetails } from './cultureSyncDetails';
 import {
   type AdditionalCultureSource,
   type AdditionalSourceSyncStats,
   syncAdditionalCultureSource,
 } from './cultureAdditionalSourceSync';
 import { deduplicateCultureRows, normalizeAndValidateCultureRows } from './cultureSyncNormalize';
-import { reconcileCulturesViaStaging } from './cultureSyncRepository';
+import { reconcileCultureSnapshot } from './cultureSyncRepository';
 import { completeCultureSyncRun, createCultureSyncRun, failCultureSyncRun } from './cultureSyncRunRepository';
 import { fetchCulturesFromTourApi } from './cultureSyncSource';
 import { D1Binding, INITIALIZE_LOCK_LEASE_LOST_MESSAGE, SyncResult, TourApiConfig } from './cultureSyncTypes';
@@ -70,9 +66,7 @@ export const syncCultures = async (
       throw new Error('검증과 중복 제거 이후 남은 문화 데이터가 없습니다.');
     }
 
-    const stagingRunKey = `sync:${runId ?? 'untracked'}:${crypto.randomUUID()}`;
-    const snapshotStats = await reconcileCulturesViaStaging(d1, deduplicatedRows, stagingRunKey, {
-      beforeEach: options.beforeEach,
+    const snapshotStats = await reconcileCultureSnapshot(d1, deduplicatedRows, {
       beforeApply: options.beforeApply,
     });
 
@@ -83,7 +77,6 @@ export const syncCultures = async (
         source,
         d1,
         preferredRows,
-        `${stagingRunKey}:${source.name}`,
         options
       );
       if (!synced) continue;
@@ -91,28 +84,24 @@ export const syncCultures = async (
       additionalStats.push(synced.stats);
     }
 
-    let listReadModelPublished = false;
-    let listReadModelRevisions: Record<string, string> = {};
-    let detailReadModelsPublished = false;
-    try {
-      const publication = await refreshCultureListSnapshotCache({ d1, cache: options.cache });
-      listReadModelPublished = publication.published;
-      listReadModelRevisions = publication.revisions;
-    } catch (error) {
-      // The D1 snapshot is already authoritative at this point. Cache warming is
-      // best-effort so a temporary quota/network problem must not roll back a
-      // successful synchronization.
-      console.warn('문화 목록 KV snapshot 보강을 건너뜁니다.', error);
-    }
+    // The D1 snapshot is already authoritative at this point. Cache warming is
+    // best-effort so a temporary quota/network problem must not roll back a
+    // successful synchronization.
+    const publishList = async () => {
+      try {
+        await refreshCultureListSnapshotCache({ d1, cache: options.cache });
+      } catch (error) {
+        console.warn('문화 목록 KV snapshot 게시를 건너뜁니다.', error);
+      }
+    };
+    await publishList();
 
     let refreshedDetailCount = 0;
-    let refreshedCultureIds: number[] = [];
     try {
       const detailRefresh = await refreshStaleCachedTourApiDetails(config, d1, {
         beforeEach: options.beforeEach,
         additionalSources: options.additionalSources,
       });
-      refreshedCultureIds = detailRefresh.refreshedCultureIds;
       refreshedDetailCount = detailRefresh.refreshed;
     } catch (error) {
       if (error instanceof Error && error.message === INITIALIZE_LOCK_LEASE_LOST_MESSAGE) {
@@ -121,32 +110,7 @@ export const syncCultures = async (
       console.warn('TourAPI 상세 캐시 보강을 건너뜁니다.', error);
     }
 
-    if (refreshedDetailCount > 0) {
-      try {
-        const publication = await refreshCulturePublicReadModelsAfterDetailRefresh(
-          d1,
-          options.cache,
-          refreshedCultureIds
-        );
-        if (publication.published) {
-          listReadModelPublished = true;
-          listReadModelRevisions = publication.revisions;
-          detailReadModelsPublished = true;
-        }
-      } catch (error) {
-        console.warn('상세 갱신 후 문화 목록 read model 재게시를 건너뜁니다.', error);
-      }
-    }
-
-    try {
-      if (listReadModelPublished && !detailReadModelsPublished) {
-        await publishCurrentCultureDetailReadModels(d1, options.cache, listReadModelRevisions);
-      }
-    } catch (error) {
-      // The list read model remains sufficient to serve the app. Rich detail
-      // publication is best-effort and can recover on the next daily sync.
-      console.warn('문화 상세 KV read model 게시를 건너뜁니다.', error);
-    }
+    if (refreshedDetailCount > 0) await publishList();
 
     if (options.beforeEach && !(await options.beforeEach())) {
       throw new Error(INITIALIZE_LOCK_LEASE_LOST_MESSAGE);
@@ -159,7 +123,7 @@ export const syncCultures = async (
       updated: snapshotStats.updated,
       reactivated: snapshotStats.reactivated,
       deactivated: snapshotStats.deactivated,
-      skipped: snapshotStats.skipped + normalization.invalidDateCount + normalization.missingRequiredFieldCount,
+      skipped: normalization.invalidDateCount + normalization.missingRequiredFieldCount,
       normalized: normalization.rows.length,
       deduplicated: deduplicatedRows.length,
       invalidCoordinates: normalization.invalidCoordinateCount,

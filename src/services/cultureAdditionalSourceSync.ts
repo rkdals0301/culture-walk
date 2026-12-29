@@ -5,7 +5,7 @@ import type { TourApiFestivalDetails } from '@/types/culture';
 import { excludeDuplicateCultures } from './cultureDuplicates';
 import type { CultureSourceKeyPrefix } from './cultureIdentity';
 import { normalizeAndValidateCultureRows } from './cultureSyncNormalize';
-import { reconcileCulturesViaStaging } from './cultureSyncRepository';
+import { reconcileCultureSnapshot } from './cultureSyncRepository';
 import {
   type D1Binding,
   INITIALIZE_LOCK_LEASE_LOST_MESSAGE,
@@ -29,6 +29,8 @@ export type AdditionalCultureSource = {
   minRows?: number;
   /** Details stored per run. */
   detailLimit?: number;
+  /** Details requested at the same time. */
+  detailConcurrency?: number;
   fetchRows: (d1: D1Binding) => Promise<NewCultureRow[]>;
   /** Null when the source no longer lists the event. */
   fetchDetails: (sourceKey: string, options: TourApiRequestOptions) => Promise<AdditionalCultureDetails | null>;
@@ -45,8 +47,7 @@ export const syncAdditionalCultureSource = async (
   source: AdditionalCultureSource,
   d1: D1Binding,
   preferredRows: readonly NewCultureRow[],
-  stagingRunKey: string,
-  options: { beforeEach?: () => Promise<boolean>; beforeApply?: () => Promise<void> } = {}
+  options: { beforeApply?: () => Promise<void> } = {}
 ): Promise<{ stats: AdditionalSourceSyncStats; rows: NewCultureRow[] } | null> => {
   try {
     const fetchedRows = await source.fetchRows(d1);
@@ -60,8 +61,7 @@ export const syncAdditionalCultureSource = async (
       ? normalization.rows
       : normalization.rows.filter(row => row.lat !== null && row.lng !== null);
     const rows = excludeDuplicateCultures(candidateRows, preferredRows);
-    const snapshot = await reconcileCulturesViaStaging(d1, rows, stagingRunKey, {
-      beforeEach: options.beforeEach,
+    const snapshot = await reconcileCultureSnapshot(d1, rows, {
       beforeApply: options.beforeApply,
       sourceKeyPrefix: source.prefix,
       minRows: source.minRows,
@@ -74,7 +74,6 @@ export const syncAdditionalCultureSource = async (
       reactivated: snapshot.reactivated,
       deactivated: snapshot.deactivated,
       skipped:
-        snapshot.skipped +
         normalization.invalidDateCount +
         normalization.missingRequiredFieldCount +
         (source.keepsUnlocatedRows ? 0 : normalization.invalidCoordinateCount),

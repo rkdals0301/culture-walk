@@ -62,7 +62,7 @@ export const fetchVenues = async (config: TourApiConfig, d1: D1Binding): Promise
   const known = await d1
     .prepare(
       `SELECT DISTINCT place AS title, gu_name AS guName, lat, lng FROM cultures
-       WHERE source_key LIKE '${KOPIS_SOURCE_KEY_PREFIX}%'
+       WHERE source_key GLOB '${KOPIS_SOURCE_KEY_PREFIX}*'
          AND place IS NOT NULL AND gu_name IS NOT NULL AND lat IS NOT NULL AND lng IS NOT NULL`
     )
     .all();

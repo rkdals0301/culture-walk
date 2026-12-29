@@ -35,11 +35,50 @@ const datesOverlap = (a: NewCultureRow, b: NewCultureRow) =>
 
 const isSamePlaceAndTime = (a: NewCultureRow, b: NewCultureRow) => datesOverlap(a, b) && isSameVenue(a, b);
 
-const titlesMatch = (a: string, b: string) => {
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-  return short.length >= MIN_PARTIAL_TITLE_LENGTH && long.includes(short);
+type TitledRow = { row: NewCultureRow; title: string };
+
+/**
+ * Finds rows whose title equals the given one, or contains it, or is contained in
+ * it. Comparing thousands of titles with each other takes seconds, so titles are
+ * looked up by their six-character pieces first: a title can only contain another
+ * one when it has that title's first piece.
+ */
+export const createTitleLookup = (rows: readonly NewCultureRow[]) => {
+  const byTitle = new Map<string, TitledRow[]>();
+  const byFirstPiece = new Map<string, TitledRow[]>();
+  const byAnyPiece = new Map<string, TitledRow[]>();
+  const add = (map: Map<string, TitledRow[]>, key: string, entry: TitledRow) => {
+    const entries = map.get(key);
+    if (entries) entries.push(entry);
+    else map.set(key, [entry]);
+  };
+  const getPieces = (title: string) =>
+    new Set(
+      Array.from({ length: Math.max(0, title.length - MIN_PARTIAL_TITLE_LENGTH + 1) }, (_, index) =>
+        title.slice(index, index + MIN_PARTIAL_TITLE_LENGTH)
+      )
+    );
+
+  for (const row of rows) {
+    const title = normalizeCultureTitle(row.title);
+    if (!title) continue;
+    const entry = { row, title };
+    add(byTitle, title, entry);
+    const pieces = getPieces(title);
+    if (pieces.size > 0) add(byFirstPiece, title.slice(0, MIN_PARTIAL_TITLE_LENGTH), entry);
+    pieces.forEach(piece => add(byAnyPiece, piece, entry));
+  }
+
+  return (title: string, matches: (row: NewCultureRow) => boolean) => {
+    if (!title) return false;
+    if (byTitle.get(title)?.some(({ row }) => matches(row))) return true;
+    if (title.length < MIN_PARTIAL_TITLE_LENGTH) return false;
+    const containing = byAnyPiece.get(title.slice(0, MIN_PARTIAL_TITLE_LENGTH));
+    if (containing?.some(other => other.title.includes(title) && matches(other.row))) return true;
+    return Array.from(getPieces(title)).some(piece =>
+      byFirstPiece.get(piece)?.some(other => title.includes(other.title) && matches(other.row))
+    );
+  };
 };
 
 /**
@@ -48,16 +87,17 @@ const titlesMatch = (a: string, b: string) => {
  * (a touring show) or in a separate period stays a separate event.
  */
 export const excludeDuplicateCultures = (rows: readonly NewCultureRow[], preferredRows: readonly NewCultureRow[]) => {
-  const preferred = preferredRows.map(row => ({ row, title: normalizeCultureTitle(row.title) }));
+  const hasPreferred = createTitleLookup(preferredRows);
   const keptByTitle = new Map<string, NewCultureRow[]>();
 
   return rows.filter(row => {
     const title = normalizeCultureTitle(row.title);
-    if (preferred.some(other => titlesMatch(title, other.title) && isSamePlaceAndTime(row, other.row))) return false;
+    if (hasPreferred(title, other => isSamePlaceAndTime(row, other))) return false;
 
-    const sameTitle = keptByTitle.get(title) ?? [];
-    if (title && sameTitle.some(other => isSamePlaceAndTime(row, other))) return false;
-    keptByTitle.set(title, [...sameTitle, row]);
+    const sameTitle = keptByTitle.get(title);
+    if (title && sameTitle?.some(other => isSamePlaceAndTime(row, other))) return false;
+    if (sameTitle) sameTitle.push(row);
+    else keptByTitle.set(title, [row]);
     return true;
   });
 };

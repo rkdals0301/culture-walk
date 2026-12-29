@@ -41,5 +41,5 @@ test('a repeated culture lookup for the same ID loads runtime dependencies once 
 
   assert.equal(first, second);
   assert.equal(dependencyLoads, 1);
-  assert.equal(cacheReads, 4);
+  assert.equal(cacheReads, 1);
 });

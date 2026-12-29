@@ -2,6 +2,7 @@ import { CultureCategoryKey, matchesCultureCategory } from '@/utils/cultureCateg
 import type { MapSortMode } from '@/utils/exploreState';
 import { getCulturePriceTone } from '@/utils/cultureDisplayUtils';
 import { normalizeDateKey } from '@/utils/culturePeriod';
+import { normalizeSearchText } from '@/utils/searchText';
 import { sortCulturesByDistance } from '@/utils/cultureSort';
 import { CultureListItem, CultureSearchableListItem } from '@/types/culture';
 
@@ -27,18 +28,15 @@ export interface CultureFeedResult {
 const MAX_SEARCH_LENGTH = 100;
 const MAX_REGION_LENGTH = 40;
 
-const normalizeText = (value: string | null | undefined) =>
-  value?.normalize('NFKC').trim().toLocaleLowerCase('ko-KR') ?? '';
-
 const getCultureSearchText = (culture: CultureSearchableListItem) =>
-  normalizeText(culture.searchText || [culture.title, culture.guName, culture.place].join(' '));
+  culture.searchText || normalizeSearchText([culture.title, culture.guName, culture.place].join(' '));
 
 const getCultureSearchScore = (culture: CultureSearchableListItem, query: string, tokens: readonly string[]) => {
   if (!query) return 0;
 
-  const title = normalizeText([culture.title, culture.en?.title].filter(Boolean).join('\n'));
-  const place = normalizeText(culture.place);
-  const region = normalizeText(culture.guName);
+  const title = normalizeSearchText([culture.title, culture.en?.title].filter(Boolean).join('\n'));
+  const place = normalizeSearchText(culture.place);
+  const region = normalizeSearchText(culture.guName);
   const searchText = getCultureSearchText(culture);
   let score = 0;
 
@@ -83,39 +81,10 @@ export const normalizeCultureFeedFilters = (filters: CultureFeedFilters): Cultur
 export const createCultureFeedFilterKey = (filters: CultureFeedFilters) =>
   JSON.stringify(normalizeCultureFeedFilters(filters));
 
-export const createCultureFeedSnapshotRevision = (
-  cachedAt: string | null,
-  revisions: Readonly<Record<string, string>>,
-  items: readonly CultureSearchableListItem[]
-) => {
+export const createCultureFeedSnapshotRevision = (cachedAt: string | null, items: readonly CultureListItem[]) => {
   if (cachedAt) return `published:${cachedAt}`;
 
-  const revisionEntries = Object.keys(revisions)
-    .sort()
-    .map(id => `${id}:${revisions[id]}`);
-  const fallbackContent =
-    revisionEntries.length > 0
-      ? revisionEntries.join('\n')
-      : items
-          .map(item =>
-            JSON.stringify([
-              item.id,
-              item.classification,
-              item.endDate,
-              item.guName,
-              item.isFree,
-              item.lat,
-              item.lng,
-              item.mainImage,
-              item.place,
-              item.searchText,
-              item.startDate,
-              item.title,
-              item.useFee,
-            ])
-          )
-          .join('\n');
-
+  const fallbackContent = JSON.stringify(items);
   let hash = 2166136261;
   for (let index = 0; index < fallbackContent.length; index += 1) {
     hash ^= fallbackContent.charCodeAt(index);
@@ -168,7 +137,7 @@ export const buildCultureFeedResult = (
   filters: CultureFeedFilters
 ): CultureFeedResult => {
   const normalized = normalizeCultureFeedFilters(filters);
-  const query = normalizeText(normalized.searchQuery);
+  const query = normalizeSearchText(normalized.searchQuery);
   const queryTokens = query.split(/\s+/).filter(Boolean);
   const regionSet = new Set<string>();
   const filteredItems: CultureListItem[] = [];

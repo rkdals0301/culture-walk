@@ -79,10 +79,11 @@ const nextConfig = {
     // variants reusable for a day without making stale images permanent.
     minimumCacheTTL: 60 * 60 * 24,
     qualities: [65, 75],
-    // Cloudflare resizes 5,000 image and width pairs a month for free. Next's default
-    // 16 widths use that up, so keep only what the layouts need.
-    imageSizes: [96, 384],
-    deviceSizes: [640, 1080, 1920],
+    // Cloudflare resizes 5,000 image and width pairs a month for free. With thousands of
+    // events each poster gets one width for every list and thumbnail, and one for its own
+    // page. The full screen viewer shows the original.
+    imageSizes: [],
+    deviceSizes: [640, 1080],
     remotePatterns: [
       {
         protocol: 'https',

@@ -235,7 +235,7 @@ test('HTML cache wrapper leaves RSC, prefetch, API, error, and personalized resp
 });
 
 test('Workers Cache is version isolated and culture routes opt into edge-only cache directives', async () => {
-  const [wrangler, worker, edgeCache, scheduledJobs, feed, viewport, detail, list] = await Promise.all([
+  const [wrangler, worker, edgeCache, scheduledJobs, feed, viewport, detail] = await Promise.all([
     readProjectFile('../wrangler.jsonc'),
     readProjectFile('../worker.js'),
     readProjectFile('../src/server/cultureEdgeCache.ts'),
@@ -243,13 +243,12 @@ test('Workers Cache is version isolated and culture routes opt into edge-only ca
     readProjectFile('../src/app/api/cultures/feed/route.ts'),
     readProjectFile('../src/app/api/cultures/viewport/route.ts'),
     readProjectFile('../src/app/api/cultures/[id]/route.ts'),
-    readProjectFile('../src/app/api/cultures/route.ts'),
   ]);
 
   assert.match(wrangler, /"cache"\s*:\s*\{[\s\S]*?"enabled"\s*:\s*true/);
   assert.match(wrangler, /"cross_version_cache"\s*:\s*false/);
 
-  for (const route of [feed, viewport, detail, list]) {
+  for (const route of [feed, viewport, detail]) {
     assert.match(route, /createPublicEdgeCacheHeaders/);
     assert.match(route, /NO_STORE_CACHE_HEADERS/);
     assert.doesNotMatch(route, /s-maxage=/);
@@ -260,5 +259,5 @@ test('Workers Cache is version isolated and culture routes opt into edge-only ca
   assert.match(edgeCache, /ctx\.cache\.purge/);
   assert.match(edgeCache, /Cloudflare-CDN-Cache-Control/);
   assert.match(scheduledJobs, /snapshot-\$\{trigger\}/);
-  assert.match(scheduledJobs, /detail-refresh/);
+  assert.match(scheduledJobs, /scheduled-changes/);
 });
