@@ -60,8 +60,8 @@ const AboutPage = ({ locale }: { locale: Locale }) => {
       icon: RefreshCw,
       title: t('공개 정보로 갱신하기', 'Updated from public data'),
       detail: t(
-        '한국관광공사 TourAPI와 서울특별시 열린데이터광장 데이터를 바탕으로 행사 정보를 동기화하고, 종료된 행사는 제외해 탐색 시점에 유효한 정보를 우선 보여드립니다.',
-        'Events come from the Korea Tourism Organization (TourAPI) and the Seoul Open Data Plaza. Past events are removed. English text is the official version where there is one; otherwise it is translated automatically and marked as such.'
+        '한국관광공사 TourAPI, 서울특별시 열린데이터광장, (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr) 데이터를 바탕으로 행사 정보를 동기화하고, 종료된 행사는 제외해 탐색 시점에 유효한 정보를 우선 보여드립니다.',
+        'Events come from the Korea Tourism Organization (TourAPI), the Seoul Open Data Plaza and KOPIS (Korea Arts Management Service, www.kopis.or.kr). Past events are removed. English text is the official version where there is one; otherwise it is translated automatically and marked as such.'
       ),
     },
     {
@@ -95,8 +95,8 @@ const AboutPage = ({ locale }: { locale: Locale }) => {
     <InfoPageShell
       title={t('전국 문화행사를 지도 위에서 더 쉽게 찾습니다.', 'Find what is on in Korea, on a map.')}
       description={t(
-        '문화산책은 한국관광공사 TourAPI와 서울특별시 열린데이터광장 공개 정보를 바탕으로 전국의 축제, 공연, 전시, 체험 행사를 위치 중심으로 탐색할 수 있게 만든 서비스입니다.',
-        'CultureWalk uses public data from the Korea Tourism Organization and the Seoul Open Data Plaza to show festivals, performances, exhibitions and classes by location.'
+        '문화산책은 한국관광공사 TourAPI, 서울특별시 열린데이터광장, (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr) 공개 정보를 바탕으로 전국의 축제, 공연, 전시, 체험 행사를 위치 중심으로 탐색할 수 있게 만든 서비스입니다.',
+        'CultureWalk uses public data from the Korea Tourism Organization, the Seoul Open Data Plaza and KOPIS (Korea Arts Management Service, www.kopis.or.kr) to show festivals, performances, exhibitions and classes by location.'
       )}
       action={
         <Link href={localizePath('/map', locale)} className='info-map-action group'>

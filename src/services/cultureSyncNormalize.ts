@@ -1,7 +1,6 @@
 import { NewCultureRow } from '@/db/schema';
 
 import { isCultureSourceKey } from './cultureIdentity';
-
 import {
   KOREA_LAT_MAX,
   KOREA_LAT_MIN,
@@ -96,7 +95,10 @@ const hasPlausibleDates = (row: NewCultureRow, currentYear: number) => {
 export const normalizeAndValidateCultureRows = (
   rows: NewCultureRow[],
   now = new Date(),
-  { minValidCoordinateRatio = MIN_VALID_COORDINATE_RATIO }: { minValidCoordinateRatio?: number } = {}
+  {
+    minValidCoordinateRatio = MIN_VALID_COORDINATE_RATIO,
+    minValidCoordinateCount = MIN_VALID_COORDINATE_COUNT,
+  }: { minValidCoordinateRatio?: number; minValidCoordinateCount?: number } = {}
 ) => {
   let swappedCount = 0;
   let validCoordinateCount = 0;
@@ -136,7 +138,7 @@ export const normalizeAndValidateCultureRows = (
 
   const validRatio = normalizedRows.length > 0 ? validCoordinateCount / normalizedRows.length : 0;
 
-  if (validCoordinateCount < MIN_VALID_COORDINATE_COUNT || validRatio < minValidCoordinateRatio) {
+  if (validCoordinateCount < minValidCoordinateCount || validRatio < minValidCoordinateRatio) {
     throw new Error(
       `좌표 데이터 품질이 기준 미달입니다. valid=${validCoordinateCount}, invalid=${invalidCoordinateCount}, swapped=${swappedCount}, total=${normalizedRows.length}`
     );

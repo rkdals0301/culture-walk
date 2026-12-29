@@ -1,27 +1,22 @@
-import { logEvent } from '@/server/structuredLog';
 import type { CultureCacheBinding } from '@/server/runtimeTypes';
-import type { TourApiFestivalDetails } from '@/types/culture';
+import { logEvent } from '@/server/structuredLog';
 import { refreshCultureListSnapshotCache } from '@/services/cultureList';
 
+import type { AdditionalCultureDetails, AdditionalCultureSource } from './cultureAdditionalSourceSync';
 import { publishCurrentCultureDetailReadModels } from './cultureDetailReadModelPublisher';
-import type { AdditionalCultureSource } from './cultureAdditionalSourceSync';
+import { type CultureSourceKeyPrefix, TOUR_API_SOURCE_KEY_PREFIX, getTourApiContentId } from './cultureIdentity';
 import {
-  type CultureSourceKeyPrefix,
-  getTourApiContentId,
-  TOUR_API_SOURCE_KEY_PREFIX,
-} from './cultureIdentity';
-import {
+  type StaleDetailRow,
   hasStaleCachedTourApiDetails,
   persistCultureDetailRefreshFailure,
   persistCultureDetailRefreshSuccess,
   readStaleCultureDetailRows,
   requestCultureDetailRefresh,
-  type StaleDetailRow,
 } from './cultureSyncDetailRepository';
 import {
+  TourApiDeadlineExceededError,
   fetchTourApiFestivalDetails,
   isTourApiDeadlineExceededError,
-  TourApiDeadlineExceededError,
 } from './cultureSyncSource';
 import {
   type D1Binding,
@@ -60,7 +55,7 @@ const retryDelayMinutes = (failCount: number, sourceKey: string) => {
 type DetailSource = {
   prefix: CultureSourceKeyPrefix;
   limit?: number;
-  fetchDetails: (sourceKey: string, options: TourApiRequestOptions) => Promise<TourApiFestivalDetails | null>;
+  fetchDetails: (sourceKey: string, options: TourApiRequestOptions) => Promise<AdditionalCultureDetails | null>;
 };
 
 // Hourly, to spread out D1 and KV writes: a first import of several hundred
@@ -71,7 +66,7 @@ const createTourApiDetailSource = (config: TourApiConfig): DetailSource => ({
   prefix: TOUR_API_SOURCE_KEY_PREFIX,
   fetchDetails: async (sourceKey, options) => {
     const contentId = getTourApiContentId(sourceKey);
-    return contentId ? fetchTourApiFestivalDetails(config, contentId, '15', options) : null;
+    return contentId ? { details: await fetchTourApiFestivalDetails(config, contentId, '15', options) } : null;
   },
 });
 
@@ -80,15 +75,16 @@ const refreshCachedDetail = async (
   d1: D1Binding,
   row: StaleDetailRow,
   beforeWrite?: () => Promise<boolean>,
-  requestOptions: TourApiRequestOptions = {},
+  requestOptions: TourApiRequestOptions = {}
 ) => {
   const cultureId = Number(row.id);
   const sourceKey = row.sourceKey;
 
   if (!Number.isInteger(cultureId) || !sourceKey) return false;
 
-  const details = await source.fetchDetails(sourceKey, requestOptions);
-  if (!details) return false;
+  const result = await source.fetchDetails(sourceKey, requestOptions);
+  if (!result) return false;
+  const { details, location } = result;
   if (requestOptions.deadlineAt !== undefined && Date.now() >= requestOptions.deadlineAt) {
     throw new TourApiDeadlineExceededError('detail refresh');
   }
@@ -101,7 +97,7 @@ const refreshCachedDetail = async (
   }
 
   const syncedAt = new Date().toISOString();
-  await persistCultureDetailRefreshSuccess(d1, row, details, syncedAt);
+  await persistCultureDetailRefreshSuccess(d1, row, details, syncedAt, location);
 
   return true;
 };
@@ -126,10 +122,10 @@ export const refreshStaleCachedTourApiDetails = async (
 
   const sources: DetailSource[] = [
     createTourApiDetailSource(config),
-    ...(options.additionalSources ?? []).map(({ prefix, fetchDetails }) => ({
+    ...(options.additionalSources ?? []).map(({ prefix, fetchDetails, detailLimit }) => ({
       prefix,
       fetchDetails,
-      limit: ADDITIONAL_DETAIL_REFRESH_LIMIT,
+      limit: detailLimit ?? ADDITIONAL_DETAIL_REFRESH_LIMIT,
     })),
   ];
   const pending: Array<{ source: DetailSource; row: StaleDetailRow }> = [];
@@ -147,13 +143,7 @@ export const refreshStaleCachedTourApiDetails = async (
     }
     try {
       const cultureId = Number(row.id);
-      const didRefresh = await refreshCachedDetail(
-        source,
-        d1,
-        row,
-        options.beforeEach,
-        requestOptions
-      );
+      const didRefresh = await refreshCachedDetail(source, d1, row, options.beforeEach, requestOptions);
       if (didRefresh) {
         refreshed += 1;
         if (Number.isInteger(cultureId) && cultureId > 0) refreshedCultureIds.push(cultureId);

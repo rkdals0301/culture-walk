@@ -38,6 +38,7 @@ export interface RuntimeEnv {
   TOUR_API_BASE_URL?: string;
   TOUR_API_KEY?: string;
   SEOUL_OPEN_API_KEY?: string;
+  KOPIS_API_KEY?: string;
   KAKAO_MAP_APP_KEY?: string;
   SYNC_TOKEN?: string;
   DB?: D1Binding;

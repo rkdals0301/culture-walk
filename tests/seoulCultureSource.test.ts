@@ -8,10 +8,11 @@ import {
 } from '@/services/seoulCultureSource';
 import { normalizeTourApiDetails } from '@/services/tourApiDetails';
 
-import { createSeoulItem, seoulErrorResponse, seoulResponse, withFetch } from './helpers/seoulCulture';
-
 import assert from 'node:assert/strict';
 import test from 'node:test';
+
+import { createSeoulItem, seoulErrorResponse, seoulResponse, withFetch } from './helpers/seoulCulture';
+import { createSqliteD1 } from './helpers/sqliteD1';
 
 const now = new Date('2026-12-28T16:00:00.000Z');
 
@@ -99,7 +100,10 @@ test('끝 페이지까지 모으고 끝난 행사와 겹친 행사를 뺀다', a
 });
 
 test('일부만 받았거나 한도를 넘는 목록은 반영하지 않는다', async () => {
-  for (const [total, message] of [[100, /수집 건수가 다릅니다/], [10_001, /수집 한도/]] as const) {
+  for (const [total, message] of [
+    [100, /수집 건수가 다릅니다/],
+    [10_001, /수집 한도/],
+  ] as const) {
     await withFetch(
       () => seoulResponse([createSeoulItem('1')], total),
       async () => assert.rejects(fetchSeoulCultureItems('secret', now), message)
@@ -132,12 +136,14 @@ test('목록을 한 번만 받아 상세에도 쓰고, 목록에 없는 행사�
       return seoulResponse(url.pathname.includes('/20/') || calls > 1 ? [] : [createSeoulItem('7')]);
     },
     async () => {
+      const { d1, database } = await createSqliteD1();
       const source = createSeoulCultureSource('secret');
-      assert.equal((await source.fetchRows()).length, 1);
+      assert.equal((await source.fetchRows(d1)).length, 1);
       const callsForList = calls;
-      assert.equal((await source.fetchDetails('seoul:7', {}))?.complete, true);
+      assert.equal((await source.fetchDetails('seoul:7', {}))?.details.complete, true);
       assert.equal(await source.fetchDetails('seoul:8', {}), null);
       assert.equal(calls, callsForList);
+      database.close();
     }
   );
 });

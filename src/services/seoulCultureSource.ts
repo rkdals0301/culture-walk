@@ -4,16 +4,10 @@ import { getCulturePriceTone } from '@/utils/cultureDisplayUtils';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
 import type { AdditionalCultureSource } from './cultureAdditionalSourceSync';
-import { createSeoulCultureSourceKey, getSeoulCultureCode, SEOUL_CULTURE_SOURCE_KEY_PREFIX } from './cultureIdentity';
-import { TourApiDeadlineExceededError } from './cultureSyncSource';
-import {
-  SOURCE_REQUEST_RETRY_LIMIT,
-  SOURCE_REQUEST_TIMEOUT_MS,
-  SOURCE_RETRY_BACKOFF_BASE_MS,
-  SOURCE_SNAPSHOT_DEADLINE_MS,
-  type TourApiRequestOptions,
-} from './cultureSyncTypes';
+import { SEOUL_CULTURE_SOURCE_KEY_PREFIX, createSeoulCultureSourceKey, getSeoulCultureCode } from './cultureIdentity';
+import { SOURCE_SNAPSHOT_DEADLINE_MS, type TourApiRequestOptions } from './cultureSyncTypes';
 import { formatTourApiDate, parseTourApiDateToIso, resolveRegionName } from './cultureTourApiMapper';
+import { PublicApiRejectedError, requestPublicApi } from './publicApiRequest';
 import {
   createTourApiDetailSummary,
   decodeHtmlEntities,
@@ -38,14 +32,6 @@ const LOOKAHEAD_YEARS = 5;
 const IMAGE_HOST = 'culture.seoul.go.kr';
 
 export type SeoulCultureItem = Record<string, string | null | undefined>;
-
-/** Rejections that another attempt cannot fix, such as an invalid key. */
-class SeoulApiRejectedError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'SeoulApiRejectedError';
-  }
-}
 
 type SeoulApiResult = { CODE?: string; MESSAGE?: string };
 
@@ -73,39 +59,20 @@ const parseResponse = (body: string): { items: SeoulCultureItem[]; totalCount: n
   if (code === 'INFO-200') return { items: [], totalCount: 0 };
   const message = `서울 문화행사 API 응답 오류 ${code}: ${result?.MESSAGE ?? '응답 형식 오류'}`;
   // INFO-100 유효하지 않은 키, ERROR-3xx 잘못된 요청. ERROR-5xx/6xx는 서버 오류.
-  throw /^(INFO-100|ERROR-3)/.test(code) ? new SeoulApiRejectedError(message) : new Error(message);
+  throw /^(INFO-100|ERROR-3)/.test(code) ? new PublicApiRejectedError(message) : new Error(message);
 };
 
-const requestPage = async (
+const requestPage = (
   apiKey: string,
   dateTerm: string,
   pageIndex: number,
   deadlineAt: number,
-  requestTimeoutMs = SOURCE_REQUEST_TIMEOUT_MS
+  requestTimeoutMs?: number
 ) => {
   const start = pageIndex * PAGE_SIZE + 1;
   // Optional filters are positional: 분류, 제목, 날짜. A space skips one.
   const url = `${SEOUL_API_BASE_URL}/${encodeURIComponent(apiKey)}/json/${SERVICE_NAME}/${start}/${start + PAGE_SIZE - 1}/%20/%20/${dateTerm}`;
-
-  for (let attempt = 0; ; attempt += 1) {
-    const remainingMs = deadlineAt - Date.now();
-    if (remainingMs <= 0) throw new TourApiDeadlineExceededError('서울 문화행사');
-
-    try {
-      const response = await fetch(url, {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(Math.min(requestTimeoutMs, remainingMs)),
-      });
-      // The key is part of the path, so the URL must never reach an error message.
-      if (!response.ok) throw new Error(`서울 문화행사 API 요청 실패: HTTP ${response.status}`);
-      return parseResponse(await response.text());
-    } catch (error) {
-      if (error instanceof SeoulApiRejectedError || attempt >= SOURCE_REQUEST_RETRY_LIMIT) throw error;
-      const backoffMs = SOURCE_RETRY_BACKOFF_BASE_MS * 2 ** attempt;
-      if (Date.now() + backoffMs >= deadlineAt) throw new TourApiDeadlineExceededError('서울 문화행사');
-      await new Promise(resolve => setTimeout(resolve, backoffMs));
-    }
-  }
+  return requestPublicApi('서울 문화행사', url, parseResponse, deadlineAt, requestTimeoutMs);
 };
 
 /**
@@ -126,11 +93,7 @@ const readCultureCode = (item: SeoulCultureItem) => item.HMPG_ADDR?.match(/[?&]c
 
 const toApiDate = (value?: string | null) => value?.slice(0, 10).replaceAll('-', '');
 
-export const fetchSeoulCultureItems = async (
-  apiKey: string,
-  now = new Date(),
-  options: TourApiRequestOptions = {}
-) => {
+export const fetchSeoulCultureItems = async (apiKey: string, now = new Date(), options: TourApiRequestOptions = {}) => {
   const deadlineAt = options.deadlineAt ?? Date.now() + SOURCE_SNAPSHOT_DEADLINE_MS;
   const koreaToday = getKoreaDateStartIso(now).slice(0, 10);
   const items = new Map<string, SeoulCultureItem>();
@@ -148,7 +111,8 @@ export const fetchSeoulCultureItems = async (
         totalCount = page.totalCount;
         totalPages = Math.ceil(totalCount / PAGE_SIZE);
         // A truncated list would retire the events that were left out.
-        if (totalPages > MAX_PAGES) throw new Error(`서울 문화행사 전체 건수가 수집 한도를 넘었습니다. total=${totalCount}`);
+        if (totalPages > MAX_PAGES)
+          throw new Error(`서울 문화행사 전체 건수가 수집 한도를 넘었습니다. total=${totalCount}`);
       }
       received += page.items.length;
       for (const item of page.items) {
@@ -174,7 +138,10 @@ export const resolveSeoulClassification = (codeName: string) => {
 };
 
 /** Angle brackets in titles are quotation marks (<봄날>), not markup. */
-const toPlainText = (value?: string | null) => decodeHtmlEntities(value ?? '').replace(/\s+/g, ' ').trim();
+const toPlainText = (value?: string | null) =>
+  decodeHtmlEntities(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const toDescription = (value?: string | null) =>
   normalizeTourApiText(decodeHtmlEntities(value ?? '').replace(/<([^<>a-zA-Z/!][^<>]*)>/g, '〈$1〉'));
@@ -278,7 +245,7 @@ export const createSeoulCultureSource = (apiKey: string): AdditionalCultureSourc
     fetchDetails: async (sourceKey, options) => {
       const code = getSeoulCultureCode(sourceKey);
       const item = code ? (await readItems(options)).get(code) : undefined;
-      return item ? mapSeoulCultureDetail(item) : null;
+      return item ? { details: mapSeoulCultureDetail(item) } : null;
     },
   };
 };

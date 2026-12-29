@@ -29,8 +29,23 @@ export const createSeoulCultureSourceKey = (code: string) => {
   return `${SEOUL_CULTURE_SOURCE_KEY_PREFIX}${normalizedCode}`;
 };
 
-export const CULTURE_SOURCE_KEY_PREFIXES = [TOUR_API_SOURCE_KEY_PREFIX, SEOUL_CULTURE_SOURCE_KEY_PREFIX] as const;
+export const KOPIS_SOURCE_KEY_PREFIX = 'kopis:';
+
+export const getKopisPerformanceId = (sourceKey: string | null | undefined) =>
+  sourceKey?.trim().match(/^kopis:(PF\d+)$/)?.[1] ?? null;
+
+export const createKopisSourceKey = (id: string) => {
+  const normalizedId = id.trim();
+  if (!/^PF\d+$/.test(normalizedId)) throw new Error(`KOPIS 공연 ID가 유효하지 않습니다: ${id}`);
+  return `${KOPIS_SOURCE_KEY_PREFIX}${normalizedId}`;
+};
+
+export const CULTURE_SOURCE_KEY_PREFIXES = [
+  TOUR_API_SOURCE_KEY_PREFIX,
+  SEOUL_CULTURE_SOURCE_KEY_PREFIX,
+  KOPIS_SOURCE_KEY_PREFIX,
+] as const;
 export type CultureSourceKeyPrefix = (typeof CULTURE_SOURCE_KEY_PREFIXES)[number];
 
 export const isCultureSourceKey = (sourceKey: string | null | undefined): sourceKey is string =>
-  isTourApiSourceKey(sourceKey) || getSeoulCultureCode(sourceKey) !== null;
+  isTourApiSourceKey(sourceKey) || getSeoulCultureCode(sourceKey) !== null || getKopisPerformanceId(sourceKey) !== null;

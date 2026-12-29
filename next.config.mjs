@@ -1,5 +1,6 @@
-import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js';
+
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
 
 const hasGoogleAnalytics = Boolean(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim());
 const hasGoogleAdsense = Boolean(process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID?.trim());
@@ -33,10 +34,7 @@ if (hasGoogleAdsense) {
     'https://googleads.g.doubleclick.net',
     'https://tpc.googlesyndication.com'
   );
-  connectSources.push(
-    'https://pagead2.googlesyndication.com',
-    'https://googleads.g.doubleclick.net'
-  );
+  connectSources.push('https://pagead2.googlesyndication.com', 'https://googleads.g.doubleclick.net');
   frameSources.push(
     'https://pagead2.googlesyndication.com',
     'https://googleads.g.doubleclick.net',
@@ -99,6 +97,13 @@ const nextConfig = {
         hostname: 'culture.seoul.go.kr',
         port: '',
         pathname: '/**',
+      },
+      // KOPIS 공연 포스터. src/services/kopisCultureSource.ts의 IMAGE_HOST와 같아야 합니다.
+      {
+        protocol: 'https',
+        hostname: 'kopis.or.kr',
+        port: '',
+        pathname: '/upload/**',
       },
     ],
   },
