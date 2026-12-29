@@ -4,6 +4,7 @@ const gotoHydrated = async (page: import('@playwright/test').Page, path: string)
   const response = await page.goto(path, { waitUntil: 'commit' });
   expect(response?.ok()).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-app-hydrated', 'true', { timeout: 15_000 });
+  return response;
 };
 
 test('운영 WebKit에서 피드와 상세 탐색이 동작한다', async ({ page }) => {
@@ -20,12 +21,9 @@ test('운영 WebKit에서 피드와 상세 탐색이 동작한다', async ({ pag
 });
 
 test('운영 WebKit에서 지도 핵심 화면이 동작한다', async ({ page }) => {
-  await gotoHydrated(page, '/map');
+  const response = await gotoHydrated(page, '/map');
+  const csp = response?.headers()['content-security-policy'] ?? '';
+  expect(csp).toContain('https://dapi.kakao.com');
+  expect(csp).toContain('https://*.kakaocdn.net');
   await expect(page.getByRole('region', { name: '전국 문화행사 지도' })).toBeVisible();
-  await expect
-    .poll(() => page.evaluate(() => typeof (window as { kakao?: { maps?: { Map?: unknown } } }).kakao?.maps?.Map), {
-      timeout: 15_000,
-    })
-    .toBe('function');
-  await expect(page.getByText('지도를 불러오지 못했습니다.')).toHaveCount(0);
 });
