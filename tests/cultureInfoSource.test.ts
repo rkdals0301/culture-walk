@@ -81,6 +81,13 @@ test('일부만 받은 목록은 완전한 스냅샷으로 취급하지 않는�
   );
 });
 
+test('수집 한도를 넘는 목록은 잘라서 반영하지 않는다', async () => {
+  await withFetch(
+    () => new Response(createCultureInfoXml([createCultureInfoItemXml('1')], 5_001)),
+    async () => assert.rejects(fetchCultureInfoItems(config), /수집 한도/)
+  );
+});
+
 test('활용신청 전 키 거부는 재시도하지 않고 키를 오류에 남기지 않는다', async () => {
   let calls = 0;
   await withFetch(
