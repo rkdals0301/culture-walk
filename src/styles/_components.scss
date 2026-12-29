@@ -188,7 +188,22 @@
   .feed-tools {
     gap: 0.25rem;
 
-    button { font-size: 0.8125rem; }
+    display: grid;
+    grid-template-columns: minmax(5.5rem, 2fr) minmax(2.75rem, 1fr) 2.75rem;
+    grid-auto-flow: column;
+    grid-auto-columns: 2.75rem;
+
+    button {
+      padding-inline: 0.125rem;
+      font-size: 0.8125rem;
+      white-space: normal;
+      line-height: 1.15;
+    }
+
+    [role='group'] button {
+      flex-shrink: 1;
+    }
+
     [role='group'] svg, [data-action='free'] svg { display: none; }
   }
 }
