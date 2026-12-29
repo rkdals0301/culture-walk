@@ -60,14 +60,14 @@ const SavedCulturesView = () => {
   return (
     <div className='flex h-full flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]'>
       <div className='min-h-0 flex-1 overflow-y-auto'>
-        <div className='mx-auto max-w-[90rem] px-4 pb-16 pt-[4.75rem] sm:px-6 sm:pt-24 lg:px-8 lg:pt-28'>
+        <div className='explore-frame explore-heading pb-16'>
           <h1 className='text-[clamp(2.1rem,9.4vw,2.75rem)] font-extrabold leading-[1.2] tracking-[-0.045em] sm:text-5xl lg:text-[3.75rem]'>
             {t('찜한 행사', 'Saved events')}
           </h1>
-          <p className='mt-3 max-w-[52ch] text-sm leading-relaxed text-[var(--color-text-secondary)] sm:text-base'>
+          <p className='mt-3 max-w-[52ch] text-[0.9375rem] leading-relaxed text-[var(--color-text-secondary)] sm:text-base'>
             {t(
-              '가까운 일정부터 보여드려요. 찜은 로그인 없이 이 브라우저에만 저장되며, 브라우저 데이터를 지우거나 오래 방문하지 않으면 사라질 수 있어요.',
-              'Soonest first. Saved events are kept in this browser only, with no sign-in, and can disappear if you clear browser data or stay away for long.'
+              '가까운 일정부터 보여드려요. 찜은 이 브라우저에만 저장돼요. 데이터를 지우거나 오래 방문하지 않으면 사라질 수 있어요.',
+              'Soonest first. Events are saved only in this browser. Clearing its data or a long absence can erase them.'
             )}
           </p>
 
@@ -76,7 +76,7 @@ const SavedCulturesView = () => {
               {t('찜한 행사를 불러오는 중입니다.', 'Loading your saved events.')}
             </p>
           ) : savedCultures.length === 0 ? (
-            <div className='mt-8'>
+            <div className='mt-6 sm:mt-8'>
               <PosterNotice
                 lettering={t('아직\n빈 벽', 'Blank\nwall')}
                 title={t('아직 찜한 행사가 없습니다', 'No saved events yet')}

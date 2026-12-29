@@ -67,7 +67,7 @@ const CultureItem = ({ culture, isSelected = false, currentLocation = null }: Cu
           )}
         </div>
         <p
-          className='text-[0.97rem] font-bold leading-snug tracking-tight text-[var(--color-text-primary)]'
+          className='text-[0.9375rem] font-bold leading-snug tracking-tight text-[var(--color-text-primary)]'
           style={{
             display: '-webkit-box',
             WebkitLineClamp: 2,
@@ -77,7 +77,7 @@ const CultureItem = ({ culture, isSelected = false, currentLocation = null }: Cu
         >
           {culture.title}
         </p>
-        <div className='mt-1.5 flex flex-col gap-0.5 text-xs text-[var(--color-text-tertiary)]'>
+        <div className='mt-1.5 flex flex-col gap-0.5 text-[0.8125rem] leading-4 text-[var(--color-text-secondary)]'>
           <span className='truncate'>{culture.displayDate}</span>
           <div className='flex items-center justify-between gap-1'>
             <span className='truncate text-[var(--color-text-secondary)]'>{culture.displayPlace}</span>

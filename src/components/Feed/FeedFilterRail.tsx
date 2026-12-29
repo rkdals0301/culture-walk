@@ -35,7 +35,7 @@ const FeedFilterRail = ({
   const { t } = useI18n();
   return (
     <div className='sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 bg-[var(--color-surface-primary)] sm:top-[calc(4rem+env(safe-area-inset-top,0px))]'>
-      <div className='scrollbar-none mx-auto flex max-w-[90rem] items-center gap-2 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8'>
+      <div className='explore-frame feed-tools flex flex-wrap items-center gap-2 py-2'>
         <SortControl
           mode={sortMode}
           hasLocation={Boolean(currentLocation)}

@@ -42,8 +42,8 @@ const Header = () => {
           {t('행사 목록으로 건너뛰기', 'Skip to the event list')}
         </a>
       ) : null}
-      <div className='mx-auto flex h-14 max-w-[90rem] items-center gap-8 px-4 text-[var(--color-text-primary)] sm:h-16 sm:px-6 lg:px-8'>
-        <Link href={href('/')} className='mr-auto text-lg font-extrabold tracking-[-0.03em] sm:text-xl'>
+      <div className='explore-frame flex h-14 items-center gap-3 text-[var(--color-text-primary)] sm:h-16 lg:gap-8'>
+        <Link href={href('/')} className='mr-auto inline-flex min-h-11 items-center text-lg font-extrabold tracking-[-0.03em] sm:text-xl'>
           {t('문화산책', 'CultureWalk')}
         </Link>
         <nav className='hidden items-center gap-6 lg:flex' aria-label={t('주요 메뉴', 'Main menu')}>

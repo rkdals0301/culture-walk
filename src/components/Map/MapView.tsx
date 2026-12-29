@@ -162,13 +162,13 @@ const MapView = ({
   );
 
   const handleServerClusterClick = useCallback(
-    (cluster: CultureMapCluster) => {
+    (cluster: CultureMapCluster, merged: boolean) => {
       if (!mapInstance || !window.kakao?.maps) {
         return;
       }
 
       const position = new window.kakao.maps.LatLng(cluster.lat, cluster.lng);
-      mapInstance.setLevel(Math.max(5, mapInstance.getLevel() - 4));
+      mapInstance.setLevel(Math.max(5, mapInstance.getLevel() - (merged ? 1 : 4)));
       mapInstance.panTo(position);
     },
     [mapInstance]
@@ -257,7 +257,7 @@ const MapView = ({
       )}
 
       {isMapReady && isLoading && (
-        <div className='pointer-events-none absolute left-3 right-3 top-20 z-20 md:left-auto md:right-6 md:max-w-xs'>
+        <div className='pointer-events-none map-inline-status absolute z-20 max-w-xs'>
           <div className='surface-panel px-3 py-2 text-xs font-medium text-[var(--color-text-secondary)]'>
             {t('행사 데이터를 불러오는 중입니다.', 'Loading events.')}
           </div>

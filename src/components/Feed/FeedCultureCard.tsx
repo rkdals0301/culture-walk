@@ -26,7 +26,7 @@ interface FeedCultureCardProps {
 }
 
 const FEED_IMAGE_SIZES =
-  '(min-width: 1280px) 300px, (min-width: 1024px) calc((100vw - 100px) / 4), (min-width: 768px) calc((100vw - 72px) / 3), calc((100vw - 42px) / 2)';
+  '(min-width: 1440px) 329px, (min-width: 1024px) calc((100vw - 124px) / 4), (min-width: 768px) calc((100vw - 80px) / 3), (min-width: 640px) calc((100vw - 58px) / 2), calc((100vw - 42px) / 2)';
 const FEED_IMAGE_QUALITY = 65;
 
 const FeedCultureCard = ({
@@ -98,7 +98,7 @@ const FeedCultureCard = ({
               loading={isAboveFold ? 'eager' : 'lazy'}
               fetchPriority={isLcpCandidate ? 'high' : 'auto'}
               onError={() => setImageFailed(true)}
-              className='object-cover'
+              className='object-contain'
             />
           ) : (
             <CultureImageFallback
@@ -114,15 +114,15 @@ const FeedCultureCard = ({
           <h3 className='line-clamp-2 text-[0.9375rem] font-bold leading-snug text-[var(--color-text-primary)] underline-offset-4 group-hover:underline sm:text-base'>
             {culture.title}
           </h3>
-          <p className='mt-1 text-[0.8125rem] leading-[1.5] text-[var(--color-text-secondary)]'>
+          <p className='mt-1 text-[0.8125rem] leading-[1.5] sm:text-sm text-[var(--color-text-secondary)]'>
             <span className='flex flex-wrap gap-x-2'>
               <span>{periodLabel}</span>
               {timing?.variant === 'urgent' && (
                 <span className='font-bold text-[var(--color-accent-text)]'>{timing.text}</span>
               )}
             </span>
-            <span className='flex gap-2'>
-              <span className='truncate'>{region}</span>
+            <span className='flex flex-wrap gap-x-2'>
+              <span className='max-w-full truncate'>{region}</span>
               {distance && <span className='shrink-0'>{distance}</span>}
               {priceLabel && <span className='shrink-0 font-bold text-[var(--color-text-primary)]'>{priceLabel}</span>}
             </span>

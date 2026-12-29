@@ -1,7 +1,7 @@
 import { useI18n } from '@/i18n/useI18n';
 import type { CultureMapCluster, FormattedCultureListItem } from '@/types/culture';
 import type { GeoPoint } from '@/utils/geo';
-import type { CoordinateGroup } from '@/utils/mapMarkers';
+import { groupClusterButtons, type CoordinateGroup } from '@/utils/mapMarkers';
 
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
@@ -18,7 +18,7 @@ interface UseKakaoMapMarkersOptions {
   selectedCultureId: number | null;
   focusedMarkerId: number | null;
   currentLocation: GeoPoint | null;
-  onClusterClick: (cluster: CultureMapCluster) => void;
+  onClusterClick: (cluster: CultureMapCluster, merged: boolean) => void;
   onMarkerGroupClick: (group: CoordinateGroup<FormattedCultureListItem>) => void;
 }
 
@@ -56,7 +56,16 @@ export const useKakaoMapMarkers = ({
     }> = [];
 
     if (isClustered) {
-      visibleClusters.forEach((cluster, index) => {
+      const projection = mapInstance.getProjection?.();
+      const groups = projection
+        ? groupClusterButtons(
+            visibleClusters,
+            cluster => projection.containerPointFromCoords(new kakaoMaps.LatLng(cluster.lat, cluster.lng)),
+            // 3.25rem button plus room for the focus ring.
+            3.75 * parseFloat(getComputedStyle(document.documentElement).fontSize)
+          )
+        : visibleClusters.map(cluster => ({ cluster, merged: false }));
+      groups.forEach(({ cluster, merged }, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'map-server-cluster';
@@ -70,7 +79,7 @@ export const useKakaoMapMarkers = ({
         );
         button.title = t('확대해서 행사 보기', 'Zoom in to see events');
 
-        const handleClick = () => onClusterClick(cluster);
+        const handleClick = () => onClusterClick(cluster, merged);
         button.addEventListener('click', handleClick);
 
         const overlay = new kakaoMaps.CustomOverlay({
