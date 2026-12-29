@@ -18,6 +18,7 @@ import {
   RECOVERY_SYNC_UTC_HOUR,
   shouldRunScheduledSync,
 } from '@/services/cultureSyncSchedule';
+import { hasPendingAccessibilityWork, syncCultureAccessibility } from '@/services/cultureAccessibilitySync';
 import { hasPendingEnglishWork, syncCultureEnglish } from '@/services/cultureEnglishSync';
 import { syncCultures } from '@/services/cultureSyncService';
 import { inspectCulturePublicReadModelRecovery, recoverCulturePublicReadModels } from '@/services/cultureSyncRecovery';
@@ -25,6 +26,7 @@ import { type CultureSyncRunState, readLatestCultureSyncRun } from '@/services/c
 import {
   CULTURE_INFO_API_BASE_URL,
   INITIALIZE_LOCK_LEASE_LOST_MESSAGE,
+  TOUR_API_ACCESSIBILITY_BASE_URL,
   TOUR_API_BASE_URL,
   TOUR_API_ENGLISH_BASE_URL,
 } from '@/services/cultureSyncTypes';
@@ -209,6 +211,36 @@ const runScheduledEnglishSync = async (env: RuntimeEnv, ctx: CultureEdgeCacheCon
   }
 };
 
+/** Also an extra. It fails quietly every hour until the key is approved for the barrier-free service. */
+const runScheduledAccessibilitySync = async (env: RuntimeEnv, ctx: CultureEdgeCacheContext) => {
+  const d1 = getD1Binding(env);
+  const serviceKey = env.TOUR_API_KEY;
+  if (!d1 || !serviceKey) return;
+
+  try {
+    if (!(await hasPendingAccessibilityWork(d1))) return;
+    const lockedRun = await runWithInitializeLock(env, async heartbeat => {
+      const { changedCultureIds } = await syncCultureAccessibility(d1, {
+        source: { baseUrl: TOUR_API_ACCESSIBILITY_BASE_URL, serviceKey },
+        beforeEach: async () => {
+          if (!(await heartbeat.renew())) throw new Error(INITIALIZE_LOCK_LEASE_LOST_MESSAGE);
+        },
+      });
+      if (changedCultureIds.length === 0) return;
+
+      await refreshCulturePublicReadModelsAfterDetailRefresh(d1, env.CULTURE_CACHE, changedCultureIds);
+      await purgeCultureEdgeCache(
+        ctx,
+        [CULTURE_EDGE_CACHE_TAGS.list, ...changedCultureIds.map(getCultureDetailEdgeCacheTag)],
+        'accessibility-sync'
+      );
+    });
+    if (!lockedRun.acquired) logEvent('info', 'culture.accessibility.skipped', { reason: 'lock-busy' });
+  } catch (error) {
+    logEvent('warn', 'culture.accessibility.failed', {}, error);
+  }
+};
+
 export const runCultureScheduledEvent = async (
   event: CultureScheduledEvent,
   env: RuntimeEnv,
@@ -227,6 +259,7 @@ export const runCultureScheduledEvent = async (
         await runScheduledSync(env, ctx, 'cron-maintenance', MAINTENANCE_SYNC_MAX_AGE_HOURS);
         await runScheduledDetailRefresh(env, ctx);
         await runScheduledEnglishSync(env, ctx);
+        await runScheduledAccessibilitySync(env, ctx);
       } catch (error) {
         if (hasD1DailyRowReadLimitError(error)) {
           logEvent('warn', 'culture.detail_refresh.skipped', { reason: 'd1-daily-row-read-limit' });

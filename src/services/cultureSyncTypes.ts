@@ -41,6 +41,8 @@ export const TOUR_API_BASE_URL = 'https://apis.data.go.kr/B551011/KorService2';
 export const TOUR_API_ENGLISH_BASE_URL = 'https://apis.data.go.kr/B551011/EngService2';
 export const TOUR_API_ENGLISH_FESTIVAL_TYPE_ID = '85';
 
+export const TOUR_API_ACCESSIBILITY_BASE_URL = 'https://apis.data.go.kr/B551011/KorWithService2';
+
 export const CULTURE_INFO_API_BASE_URL = 'https://apis.data.go.kr/B553457/cultureinfo';
 
 export const toCount = (value: unknown) => {

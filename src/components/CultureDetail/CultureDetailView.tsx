@@ -1,6 +1,7 @@
 'use client';
 
 import CultureCategoryBadge from '@/components/Common/CultureCategoryBadge';
+import AccessibilityInfo from '@/components/CultureDetail/AccessibilityInfo';
 import AddToCalendar from '@/components/CultureDetail/AddToCalendar';
 import {
   CultureDetailDesktopActions,
@@ -74,6 +75,8 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
             <CultureDetailFacts culture={culture} detail={detail} />
 
             <AddToCalendar culture={culture} />
+
+            <AccessibilityInfo culture={culture} />
 
             <CultureDetailSections culture={culture} detail={detail} />
           </div>

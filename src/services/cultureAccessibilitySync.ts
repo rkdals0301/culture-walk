@@ -1,0 +1,207 @@
+import { logEvent } from '@/server/structuredLog';
+import { CULTURE_ACCESSIBILITY_FIELDS, type CultureAccessibilityFields } from '@/types/culture';
+import { getKoreaDateStartIso } from '@/utils/dateUtils';
+
+import {
+  type AccessibilityCandidate,
+  type AccessibilityMatch,
+  type AccessiblePlace,
+  matchAccessiblePlaces,
+} from './cultureAccessibilityMatch';
+import { fetchTourApiPage } from './cultureSyncSource';
+import { type D1Binding, INITIALIZE_LOCK_LEASE_LOST_MESSAGE, type TourApiConfig } from './cultureSyncTypes';
+import { normalizeTourApiText } from './tourApiDetails';
+
+const RUN_DEADLINE_MS = 3 * 60_000;
+const LIST_PAGE_SIZE = 1_000;
+const LIST_PAGE_LIMIT = 30;
+const DETAIL_LIMIT = 60;
+/** Attractions, cultural facilities, events, sports and shopping. Lodging, restaurants and courses host no events. */
+const CONTENT_TYPE_IDS = ['12', '14', '15', '28', '38'];
+
+type AccessiblePlaceItem = {
+  contentid?: string;
+  contenttypeid?: string;
+  title?: string;
+  mapx?: string;
+  mapy?: string;
+  modifiedtime?: string;
+};
+
+interface AccessibilitySyncOptions {
+  source: TourApiConfig;
+  /** Renews the lease and throws when it was lost. */
+  beforeEach?: () => Promise<void>;
+  now?: Date;
+}
+
+const toUtcDay = (now = new Date()) => now.toISOString().slice(0, 10);
+
+const fetchAccessiblePlaces = async (
+  options: AccessibilitySyncOptions,
+  deadlineAt: number
+): Promise<AccessiblePlace[]> => {
+  const places: AccessiblePlace[] = [];
+  for (const contentTypeId of CONTENT_TYPE_IDS) {
+    const contentIds = new Set<string>();
+    let totalCount = 0;
+    let pageNo = 1;
+    do {
+      if (pageNo > LIST_PAGE_LIMIT) throw new Error(`Barrier-free list exceeds the page limit. type=${contentTypeId}`);
+      await options.beforeEach?.();
+      const page = await fetchTourApiPage<AccessiblePlaceItem>(
+        options.source,
+        'areaBasedList2',
+        { contentTypeId, arrange: 'A', numOfRows: LIST_PAGE_SIZE, pageNo },
+        1,
+        { deadlineAt }
+      );
+      totalCount = page.totalCount;
+      for (const item of page.items) {
+        const contentId = String(item.contentid ?? '');
+        if (!contentId || contentIds.has(contentId)) continue;
+        contentIds.add(contentId);
+        if (!/^\d+$/.test(contentId)) continue;
+        places.push({
+          contentId,
+          typeId: contentTypeId,
+          title: normalizeTourApiText(item.title),
+          lat: Number(item.mapy),
+          lng: Number(item.mapx),
+          modifiedTime: String(item.modifiedtime ?? ''),
+        });
+      }
+      pageNo += 1;
+    } while ((pageNo - 1) * LIST_PAGE_SIZE < totalCount);
+    // A partial list would make information disappear from events that still have it.
+    if (contentIds.size !== totalCount) {
+      throw new Error(
+        `Barrier-free list is incomplete. type=${contentTypeId}, expected=${totalCount}, received=${contentIds.size}`
+      );
+    }
+  }
+  if (places.length === 0) throw new Error('Barrier-free list is empty');
+  return places;
+};
+
+/** The source ends most values with a fixed "_무장애 편의시설" tag that says nothing to a reader. */
+export const normalizeAccessibilityFields = (item: Record<string, unknown> | undefined): CultureAccessibilityFields =>
+  Object.fromEntries(
+    CULTURE_ACCESSIBILITY_FIELDS.flatMap(field => {
+      const value = item?.[field];
+      const text = normalizeTourApiText(typeof value === 'string' ? value : '')
+        .replace(/[\s_]*무장애\s*편의시설\s*$/gm, '')
+        .trim();
+      return /[가-힣A-Za-z0-9]/.test(text) ? [[field, text]] : [];
+    })
+  );
+
+const getVersion = ({ basis, place }: AccessibilityMatch) => `${basis}:${place.contentId}:${place.modifiedTime}`;
+
+/** Read-only check, so an hourly run with nothing to do needs no lock and no writes. */
+export const hasPendingAccessibilityWork = async (d1: D1Binding, now?: Date) => {
+  const result = await d1
+    .prepare('SELECT 1 AS found FROM culture_accessibility_days WHERE day = ?')
+    .bind(toUtcDay(now))
+    .all();
+  return !result.results?.length;
+};
+
+/** Once a day, links events to the Korea Tourism Organization's barrier-free entries. */
+export const syncCultureAccessibility = async (d1: D1Binding, options: AccessibilitySyncOptions) => {
+  const deadlineAt = Date.now() + RUN_DEADLINE_MS;
+  const places = await fetchAccessiblePlaces(options, deadlineAt);
+
+  const active = await d1
+    .prepare(
+      `SELECT cultures.id AS id, cultures.source_key AS sourceKey, cultures.lat AS lat, cultures.lng AS lng,
+              COALESCE(json_extract(details.intro_json, '$.eventplace'), '') AS venue,
+              accessibility.source_version AS sourceVersion
+       FROM cultures
+       LEFT JOIN culture_tour_api_details details ON details.source_key = cultures.source_key
+       LEFT JOIN culture_accessibility accessibility ON accessibility.source_key = cultures.source_key
+       WHERE cultures.is_active = 1 AND cultures.end_date >= ?
+         AND cultures.lat IS NOT NULL AND cultures.lng IS NOT NULL`
+    )
+    .bind(getKoreaDateStartIso(options.now))
+    .all();
+  const rows = active.results ?? [];
+  const matches = matchAccessiblePlaces(places, rows as unknown as AccessibilityCandidate[]);
+
+  const changed: number[] = [];
+  const detailRequests = new Map<string, Promise<CultureAccessibilityFields>>();
+  const fetchFields = (contentId: string) => {
+    const request =
+      detailRequests.get(contentId) ??
+      fetchTourApiPage<Record<string, unknown>>(
+        options.source,
+        'detailWithTour2',
+        { contentId, pageNo: 1, numOfRows: 1 },
+        1,
+        { deadlineAt }
+      ).then(page => normalizeAccessibilityFields(page.items[0]));
+    detailRequests.set(contentId, request);
+    return request;
+  };
+
+  let pending = 0;
+  let failed = 0;
+  let removed = 0;
+  for (const row of rows) {
+    const sourceKey = String(row.sourceKey);
+    const match = matches.get(sourceKey);
+    if (!match) {
+      if (!row.sourceVersion) continue;
+      await options.beforeEach?.();
+      await d1.prepare('DELETE FROM culture_accessibility WHERE source_key = ?').bind(sourceKey).run();
+      changed.push(Number(row.id));
+      removed += 1;
+      continue;
+    }
+
+    const version = getVersion(match);
+    if (row.sourceVersion === version) continue;
+    if (Date.now() >= deadlineAt || detailRequests.size >= DETAIL_LIMIT) {
+      pending += 1;
+      continue;
+    }
+    await options.beforeEach?.();
+    try {
+      const fields = await fetchFields(match.place.contentId);
+      await d1
+        .prepare(
+          `INSERT INTO culture_accessibility (source_key, basis, place_name, source_version, fields_json, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)
+           ON CONFLICT(source_key) DO UPDATE SET
+             basis = excluded.basis, place_name = excluded.place_name, source_version = excluded.source_version,
+             fields_json = excluded.fields_json, updated_at = excluded.updated_at`
+        )
+        .bind(sourceKey, match.basis, match.place.title, version, JSON.stringify(fields), new Date().toISOString())
+        .run();
+      changed.push(Number(row.id));
+    } catch (error) {
+      if (error instanceof Error && error.message === INITIALIZE_LOCK_LEASE_LOST_MESSAGE) throw error;
+      failed += 1;
+      logEvent('warn', 'culture.accessibility.detail_failed', { sourceKey }, error);
+    }
+  }
+
+  logEvent('info', 'culture.accessibility.completed', {
+    places: places.length,
+    events: rows.length,
+    matchedEvents: Array.from(matches.values()).filter(match => match.basis === 'event').length,
+    matchedVenues: Array.from(matches.values()).filter(match => match.basis === 'venue').length,
+    changed: changed.length,
+    removed,
+    failed,
+    pending,
+  });
+  // Unfinished work is picked up by the next hourly run instead of the next day.
+  if (failed === 0 && pending === 0) {
+    await d1
+      .prepare('INSERT INTO culture_accessibility_days (day, synced_at) VALUES (?, ?) ON CONFLICT(day) DO NOTHING')
+      .bind(toUtcDay(options.now), new Date().toISOString())
+      .run();
+  }
+  return { changedCultureIds: changed };
+};

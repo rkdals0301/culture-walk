@@ -4,10 +4,13 @@ import {
   writeCultureDetailCache,
 } from '@/cache/kv';
 import {
+  CULTURE_ACCESSIBILITY_JOIN,
+  CULTURE_ACCESSIBILITY_SELECT,
   CULTURE_CONTENT_SELECT,
   CULTURE_DETAIL_SELECT,
   CULTURE_ENGLISH_JOIN,
   CULTURE_ENGLISH_SUMMARY_SELECT,
+  toCultureAccessibility,
   toCultureContentRow,
   toCultureEnglish,
   toCultureTourApiDetailsRow,
@@ -37,10 +40,11 @@ export const publishCurrentCultureDetailReadModels = async (
   const result = await d1
     .prepare(
       `SELECT ${CULTURE_CONTENT_SELECT}, ${CULTURE_DETAIL_SELECT}, ${CULTURE_ENGLISH_SUMMARY_SELECT},
-              english.texts_json AS "enTextsJson"
+              english.texts_json AS "enTextsJson", ${CULTURE_ACCESSIBILITY_SELECT}
        FROM cultures
        INNER JOIN culture_tour_api_details details ON details.source_key = cultures.source_key
        ${CULTURE_ENGLISH_JOIN}
+       ${CULTURE_ACCESSIBILITY_JOIN}
        WHERE cultures.is_active = 1
          AND cultures.end_date >= ?
          AND (
@@ -86,7 +90,12 @@ export const publishCurrentCultureDetailReadModels = async (
 
         const detailRow = toCultureTourApiDetailsRow(rawRow);
         if (!detailRow) return 'skipped' as const;
-        const culture = mapCultureRowToCulture(row, parseStoredTourApiDetails(detailRow), toCultureEnglish(rawRow));
+        const culture = mapCultureRowToCulture(
+          row,
+          parseStoredTourApiDetails(detailRow),
+          toCultureEnglish(rawRow),
+          toCultureAccessibility(rawRow)
+        );
         if (!culture) return 'skipped' as const;
         const written = await writeCultureDetailCache(
           culture.id,

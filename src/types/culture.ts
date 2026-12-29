@@ -124,6 +124,46 @@ export interface CultureEnglish extends CultureEnglishSummary {
   texts?: CultureEnglishTexts;
 }
 
+/** Field names of the barrier-free service. The two lodging-only fields are left out. */
+export const CULTURE_ACCESSIBILITY_FIELDS = [
+  'parking',
+  'publictransport',
+  'route',
+  'exit',
+  'ticketoffice',
+  'elevator',
+  'restroom',
+  'wheelchair',
+  'auditorium',
+  'promotion',
+  'handicapetc',
+  'braileblock',
+  'guidesystem',
+  'helpdog',
+  'guidehuman',
+  'audioguide',
+  'bigprint',
+  'brailepromotion',
+  'blindhandicapetc',
+  'signguide',
+  'videoguide',
+  'hearinghandicapetc',
+  'stroller',
+  'lactationroom',
+  'babysparechair',
+  'infantsfamilyetc',
+] as const;
+
+export type CultureAccessibilityField = (typeof CULTURE_ACCESSIBILITY_FIELDS)[number];
+export type CultureAccessibilityFields = Partial<Record<CultureAccessibilityField, string>>;
+
+/** Korean source text. A missing field means "not stated", never "not available". */
+export interface CultureAccessibility {
+  basis: 'event' | 'venue';
+  placeName: string;
+  fields: CultureAccessibilityFields;
+}
+
 export interface Culture {
   id: number; // 고유 ID
   classification: string; // 분류
@@ -162,6 +202,7 @@ export interface Culture {
   createdAt?: Date; // 생성일
   updatedAt?: Date; // 수정일
   en?: CultureEnglish; // 영문 정보
+  accessibility?: CultureAccessibility; // 무장애 정보
 }
 
 export type CultureListItem = Pick<

@@ -24,6 +24,7 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 - **모바일/데스크톱 대응**: 모바일에서는 스와이프 가능한 Bottom Sheet, 데스크톱에서는 쾌적한 사이드 패널 제공
 - **가상화 리스트(`@tanstack/react-virtual`)**: 긴 행사 목록에서도 렌더링 대상을 제한해 스크롤 부하를 줄이는 무한 스크롤 구성
 - **상세 정보 시트 (`/map/[id]`)**: 행사 개요, 기간, 장소, 요금, 주최/주관, 이용 대상, 이미지 갤러리, 공식 홈페이지 및 예매 링크 제공
+- **무장애 정보**: 한국관광공사 무장애 여행정보에서 행사 또는 행사장(이름이 같고 1km 이내)의 휠체어, 시각·청각 장애, 영유아 동반 편의 정보를 찾아 보여줍니다. 정보가 없는 행사는 "등록된 정보 없음"으로 표시하며 이용 가능 여부를 추측하지 않습니다.
 - **찜한 행사 (`/saved`)**: 로그인 없이 브라우저 `localStorage`에 저장하고, 화면을 열 때 최신 일정으로 갱신
 - **캘린더 추가**: 방문 날짜를 골라 iCalendar 파일(전날 오전 9시 알림 포함) 또는 구글 캘린더로 추가
 - **탐색 상태 보존 (`exploreState`)**: 행사 상세 페이지 진입 후 목록으로 복귀해도 검색어, 카테고리, 지역 필터, 정렬 모드, 스크롤 위치 완벽 복원
@@ -137,7 +138,7 @@ cp .env.example .env.local
 | `KAKAO_MAP_APP_KEY` | 카카오 개발자 콘솔의 **JavaScript 키** | `YOUR_KAKAO_JAVASCRIPT_KEY` |
 | `SYNC_TOKEN` | 동기화 API(`/api/initialize`) 보호용 비밀 토큰 | `임의의_보안_토큰` |
 
-> `TOUR_API_KEY`는 문화포털 수집에도 쓰입니다. 같은 공공데이터포털 계정에서 [한눈에보는문화정보조회서비스](https://www.data.go.kr/data/15138937/openapi.do) 활용신청이 필요하며, 신청 전에는 TourAPI 행사만 수집됩니다.
+> `TOUR_API_KEY`는 문화포털 수집에도 쓰입니다. 같은 공공데이터포털 계정에서 [한눈에보는문화정보조회서비스](https://www.data.go.kr/data/15138937/openapi.do) 활용신청이 필요하며, 신청 전에는 TourAPI 행사만 수집됩니다. 무장애 정보도 같은 키로 하루 한 번 수집하며 [무장애 여행 정보](https://www.data.go.kr/data/15101897/openapi.do) 활용신청이 필요합니다.
 
 #### 선택 환경 변수 (SEO 및 부가 기능)
 | 변수명 | 설명 | 예시 |
