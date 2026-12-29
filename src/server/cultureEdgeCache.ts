@@ -1,9 +1,6 @@
-import {
-  CULTURE_EDGE_CACHE_TAGS,
-  createPublicEdgeCacheHeaders,
-  getCultureDetailEdgeCacheTag,
-} from './httpCache';
 import { CULTURE_CACHE_POLICY } from './cultureCachePolicy';
+import { CULTURE_EDGE_CACHE_TAGS, createPublicEdgeCacheHeaders, getCultureDetailEdgeCacheTag } from './httpCache';
+import { logEvent } from './structuredLog';
 
 export const CULTURE_PUBLIC_CACHE_TAGS = [
   CULTURE_EDGE_CACHE_TAGS.all,
@@ -35,11 +32,7 @@ const getCultureDocumentCacheHeaders = (pathname: string) => {
   if (detailMatch) {
     return createPublicEdgeCacheHeaders({
       ...CULTURE_CACHE_POLICY.document,
-      tags: [
-        CULTURE_EDGE_CACHE_TAGS.all,
-        CULTURE_EDGE_CACHE_TAGS.detail,
-        getCultureDetailEdgeCacheTag(detailMatch[1]),
-      ],
+      tags: [CULTURE_EDGE_CACHE_TAGS.all, CULTURE_EDGE_CACHE_TAGS.detail, getCultureDetailEdgeCacheTag(detailMatch[1])],
     });
   }
 
@@ -58,8 +51,7 @@ const HASHED_STATIC_ASSET_CACHE_HEADERS = {
 
 const OPTIMIZED_IMAGE_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=86400',
-  'Cloudflare-CDN-Cache-Control':
-    'public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000',
+  'Cloudflare-CDN-Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000',
 } as const;
 
 const isNextFlightRequest = (request: Request, url: URL) =>
@@ -149,16 +141,35 @@ const parseUrl = (value: string | null) => {
 };
 
 /**
- * New sizes fail once the free monthly allowance for resizing is used up.
- * Send the browser to the original poster then, instead of showing none.
+ * New sizes fail once the free monthly allowance for resizing is used up. The Images binding
+ * reports that by throwing, so catch it as well as error responses, and send the browser to
+ * the original poster instead of showing none.
  */
-export const withOriginalImageFallback = (request: Request, response: Response) => {
+export const withOriginalImageFallback = async (request: Request, getResponse: () => Promise<Response>) => {
   const url = new URL(request.url);
-  if (request.method !== 'GET' || url.pathname !== '/_next/image' || response.status < 500) return response;
-
   const source = parseUrl(url.searchParams.get('url'));
-  if (source?.protocol !== 'https:' || !IMAGE_SOURCE_HOSTS.has(source.host)) return response;
-  return new Response(null, { status: 302, headers: { Location: source.href, 'Cache-Control': 'no-store' } });
+  if (
+    request.method !== 'GET' ||
+    url.pathname !== '/_next/image' ||
+    source?.protocol !== 'https:' ||
+    !IMAGE_SOURCE_HOSTS.has(source.host)
+  ) {
+    return getResponse();
+  }
+
+  try {
+    const response = await getResponse();
+    if (response.status < 500) return response;
+    logEvent('warn', 'image.resize.fallback', { status: response.status });
+  } catch (error) {
+    logEvent('warn', 'image.resize.fallback', {}, error);
+  }
+  return new Response(null, {
+    status: 302,
+    // Workers Assets answers 403 on this path without an image or plain text type
+    // when the browser does not send Sec-Fetch-Dest.
+    headers: { Location: source.href, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain' },
+  });
 };
 
 /**

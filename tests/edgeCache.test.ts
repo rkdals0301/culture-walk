@@ -146,22 +146,28 @@ test('optimized image cache bypasses non-image and error responses', () => {
   );
 });
 
-test('a failed image resize falls back to the original poster on known hosts only', () => {
-  const failed = new Response(null, { status: 500 });
+test('a failed image resize falls back to the original poster on known hosts only', async () => {
+  const failed = async () => new Response(null, { status: 500 });
+  const throwing = async () => {
+    throw new Error('IMAGES_TRANSFORM_ERROR 9422');
+  };
   const request = (source: string) =>
     new Request(`https://culturewalk.gangmin.dev/_next/image?url=${encodeURIComponent(source)}&w=640&q=65`);
   const poster = 'https://tong.visitkorea.or.kr/cms/resource/46/1.jpg';
 
-  const fallback = withOriginalImageFallback(request(poster), failed);
-  assert.equal(fallback.status, 302);
-  assert.equal(fallback.headers.get('Location'), poster);
-  assert.equal(fallback.headers.get('Cache-Control'), 'no-store');
-
-  for (const source of ['https://example.com/a.jpg', 'http://tong.visitkorea.or.kr/a.jpg', '/a.jpg', '']) {
-    assert.strictEqual(withOriginalImageFallback(request(source), failed), failed);
+  for (const run of [failed, throwing]) {
+    const fallback = await withOriginalImageFallback(request(poster), run);
+    assert.equal(fallback.status, 302);
+    assert.equal(fallback.headers.get('Location'), poster);
+    assert.equal(fallback.headers.get('Cache-Control'), 'no-store');
+    assert.equal(fallback.headers.get('Content-Type'), 'text/plain');
   }
+  for (const source of ['https://example.com/a.jpg', 'http://tong.visitkorea.or.kr/a.jpg', '/a.jpg', '']) {
+    assert.equal((await withOriginalImageFallback(request(source), failed)).status, 500);
+  }
+  await assert.rejects(withOriginalImageFallback(new Request('https://culturewalk.gangmin.dev/'), throwing));
   const ok = new Response('image', { status: 200 });
-  assert.strictEqual(withOriginalImageFallback(request(poster), ok), ok);
+  assert.strictEqual(await withOriginalImageFallback(request(poster), async () => ok), ok);
 });
 
 test('static asset cache bypasses routes that are not hashed build assets', () => {
