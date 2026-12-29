@@ -4,14 +4,12 @@ import type { TourApiFestivalDetails } from '@/types/culture';
 import { refreshCultureListSnapshotCache } from '@/services/cultureList';
 
 import { publishCurrentCultureDetailReadModels } from './cultureDetailReadModelPublisher';
+import type { AdditionalCultureSource } from './cultureAdditionalSourceSync';
 import {
-  CULTURE_INFO_SOURCE_KEY_PREFIX,
   type CultureSourceKeyPrefix,
-  getCultureInfoSeq,
   getTourApiContentId,
   TOUR_API_SOURCE_KEY_PREFIX,
 } from './cultureIdentity';
-import { fetchCultureInfoDetails } from './cultureInfoSource';
 import {
   hasStaleCachedTourApiDetails,
   persistCultureDetailRefreshFailure,
@@ -62,27 +60,18 @@ const retryDelayMinutes = (failCount: number, sourceKey: string) => {
 type DetailSource = {
   prefix: CultureSourceKeyPrefix;
   limit?: number;
-  fetchDetails: (sourceKey: string, options: TourApiRequestOptions) => Promise<TourApiFestivalDetails> | null;
+  fetchDetails: (sourceKey: string, options: TourApiRequestOptions) => Promise<TourApiFestivalDetails | null>;
 };
 
-// One small request per event, hourly: a first import of about a thousand
-// events is filled in within two days.
-const CULTURE_INFO_DETAIL_REFRESH_LIMIT = 30;
+// Hourly, to spread out D1 and KV writes: a first import of several hundred
+// events is filled in within a day.
+const ADDITIONAL_DETAIL_REFRESH_LIMIT = 30;
 
 const createTourApiDetailSource = (config: TourApiConfig): DetailSource => ({
   prefix: TOUR_API_SOURCE_KEY_PREFIX,
-  fetchDetails: (sourceKey, options) => {
+  fetchDetails: async (sourceKey, options) => {
     const contentId = getTourApiContentId(sourceKey);
     return contentId ? fetchTourApiFestivalDetails(config, contentId, '15', options) : null;
-  },
-});
-
-const createCultureInfoDetailSource = (config: TourApiConfig): DetailSource => ({
-  prefix: CULTURE_INFO_SOURCE_KEY_PREFIX,
-  limit: CULTURE_INFO_DETAIL_REFRESH_LIMIT,
-  fetchDetails: (sourceKey, options) => {
-    const seq = getCultureInfoSeq(sourceKey);
-    return seq ? fetchCultureInfoDetails(config, seq, options) : null;
   },
 });
 
@@ -124,7 +113,7 @@ export const refreshStaleCachedTourApiDetails = async (
     beforeEach?: () => Promise<boolean>;
     deadlineAt?: number;
     requestTimeoutMs?: number;
-    cultureInfo?: TourApiConfig;
+    additionalSources?: readonly AdditionalCultureSource[];
   } = {}
 ) => {
   const deadlineAt = Number.isFinite(options.deadlineAt)
@@ -135,9 +124,13 @@ export const refreshStaleCachedTourApiDetails = async (
     return { refreshed: 0, refreshedCultureIds: [] };
   }
 
-  const sources = [
+  const sources: DetailSource[] = [
     createTourApiDetailSource(config),
-    ...(options.cultureInfo ? [createCultureInfoDetailSource(options.cultureInfo)] : []),
+    ...(options.additionalSources ?? []).map(({ prefix, fetchDetails }) => ({
+      prefix,
+      fetchDetails,
+      limit: ADDITIONAL_DETAIL_REFRESH_LIMIT,
+    })),
   ];
   const pending: Array<{ source: DetailSource; row: StaleDetailRow }> = [];
   for (const source of sources) {

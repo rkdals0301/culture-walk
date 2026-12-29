@@ -150,8 +150,8 @@ const ContactPage = ({ locale }: { locale: Locale }) => {
           <h2 id='contact-source-title'>{t('데이터 출처 안내', 'Where the data comes from')}</h2>
           <p>
             {t(
-              '문화산책의 행사 정보는 한국관광공사 TourAPI와 문화포털(한국문화정보원) 공개 데이터를 기반으로 구성됩니다. 행사 취소, 시간 변경, 예약 마감은 원천 기관에서 먼저 반영될 수 있으므로 실제 방문 전 공식 상세 페이지를 확인해 주세요.',
-              'Event information is based on public data from the Korea Tourism Organization and the Korea Culture Information Service. Cancellations and changes may appear on the official page first, so please check it before you go.'
+              '문화산책의 행사 정보는 한국관광공사 TourAPI와 서울특별시 열린데이터광장 공개 데이터를 기반으로 구성됩니다. 행사 취소, 시간 변경, 예약 마감은 원천 기관에서 먼저 반영될 수 있으므로 실제 방문 전 공식 상세 페이지를 확인해 주세요.',
+              'Event information is based on public data from the Korea Tourism Organization and the Seoul Open Data Plaza. Cancellations and changes may appear on the official page first, so please check it before you go.'
             )}
           </p>
         </div>

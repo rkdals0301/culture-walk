@@ -130,7 +130,7 @@ export const withStaticAssetEdgeCache = (request: Request, response: Response) =
   return addCacheHeaders(response, HASHED_STATIC_ASSET_CACHE_HEADERS);
 };
 
-const IMAGE_SOURCE_HOSTS = new Set(['tong.visitkorea.or.kr', 'www.culture.go.kr', 'culture.go.kr']);
+const IMAGE_SOURCE_HOSTS = new Set(['tong.visitkorea.or.kr', 'culture.seoul.go.kr']);
 
 const parseUrl = (value: string | null) => {
   try {
