@@ -1,3 +1,4 @@
+import { writeCultureAccessibilitySyncStatusCache } from '@/cache/kv';
 import { CULTURE_EDGE_CACHE_TAGS, getCultureDetailEdgeCacheTag } from '@/server/httpCache';
 import { hasD1DailyRowReadLimitError, hasD1DailyRowWriteLimitError } from '@/server/sqliteError';
 import { logEvent } from '@/server/structuredLog';
@@ -19,7 +20,11 @@ import {
   shouldRunScheduledSync,
 } from '@/services/cultureSyncSchedule';
 import { createAdditionalCultureSources } from '@/services/cultureAdditionalSources';
-import { hasPendingAccessibilityWork, syncCultureAccessibility } from '@/services/cultureAccessibilitySync';
+import {
+  describeAccessibilitySyncError,
+  hasPendingAccessibilityWork,
+  syncCultureAccessibility,
+} from '@/services/cultureAccessibilitySync';
 import { hasPendingEnglishWork, syncCultureEnglish } from '@/services/cultureEnglishSync';
 import { syncCultures } from '@/services/cultureSyncService';
 import { inspectCulturePublicReadModelRecovery, recoverCulturePublicReadModels } from '@/services/cultureSyncRecovery';
@@ -220,12 +225,21 @@ const runScheduledAccessibilitySync = async (env: RuntimeEnv, ctx: CultureEdgeCa
   try {
     if (!(await hasPendingAccessibilityWork(d1))) return;
     const lockedRun = await runWithInitializeLock(env, async heartbeat => {
-      const { changedCultureIds } = await syncCultureAccessibility(d1, {
+      const { changedCultureIds, complete, ...summary } = await syncCultureAccessibility(d1, {
         source: { baseUrl: TOUR_API_ACCESSIBILITY_BASE_URL, serviceKey },
         beforeEach: async () => {
           if (!(await heartbeat.renew())) throw new Error(INITIALIZE_LOCK_LEASE_LOST_MESSAGE);
         },
       });
+      await writeCultureAccessibilitySyncStatusCache(
+        {
+          checkedAt: new Date().toISOString(),
+          outcome: complete ? 'completed' : 'incomplete',
+          reason: null,
+          ...summary,
+        },
+        env.CULTURE_CACHE
+      );
       if (changedCultureIds.length === 0) return;
 
       await refreshCulturePublicReadModelsAfterDetailRefresh(d1, env.CULTURE_CACHE, changedCultureIds);
@@ -238,6 +252,17 @@ const runScheduledAccessibilitySync = async (env: RuntimeEnv, ctx: CultureEdgeCa
     if (!lockedRun.acquired) logEvent('info', 'culture.accessibility.skipped', { reason: 'lock-busy' });
   } catch (error) {
     logEvent('warn', 'culture.accessibility.failed', {}, error);
+    await writeCultureAccessibilitySyncStatusCache(
+      {
+        checkedAt: new Date().toISOString(),
+        outcome: 'failed',
+        reason: describeAccessibilitySyncError(error),
+        places: 0,
+        matchedEvents: 0,
+        matchedVenues: 0,
+      },
+      env.CULTURE_CACHE
+    );
   }
 };
 

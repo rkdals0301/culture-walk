@@ -1,4 +1,5 @@
 import {
+  readCultureAccessibilitySyncStatusCache,
   getSerializedUtf8ByteLength,
   readCultureReadModelMetadataCache,
   readCultureSyncHealthMetadataCache,
@@ -22,9 +23,14 @@ export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new D
   const metadataPromise = readCultureReadModelMetadataCache(deps.cache);
   const snapshotPromise = readCultureReadModelSnapshot(deps.cache);
   const syncHealthPromise = readCultureSyncHealthMetadataCache(deps.cache);
+  const accessibilitySyncPromise = readCultureAccessibilitySyncStatusCache(deps.cache);
   const metadata = await metadataPromise;
   const metadataReadDurationMs = performance.now() - metadataReadStartedAt;
-  const [snapshot, syncHealth] = await Promise.all([snapshotPromise, syncHealthPromise]);
+  const [snapshot, syncHealth, accessibilitySync] = await Promise.all([
+    snapshotPromise,
+    syncHealthPromise,
+    accessibilitySyncPromise,
+  ]);
 
   const itemCount = snapshot?.items.length ?? 0;
   const cachedAt = snapshot?.cachedAt ?? null;
@@ -88,6 +94,7 @@ export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new D
           budget,
         },
         latestSync,
+        accessibilitySync,
       },
     };
   }
@@ -133,6 +140,7 @@ export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new D
         budget,
       },
       latestSync,
+      accessibilitySync,
     },
   };
 };

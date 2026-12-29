@@ -42,6 +42,13 @@ const OpsPage = async () => {
   const statusLabel =
     health.status === 'healthy' ? '정상' : health.status === 'degraded' ? '주의' : '사용 불가';
 
+  const accessibility = health.accessibilitySync;
+  const accessibilityLabel = !accessibility
+    ? '기록 없음'
+    : accessibility.outcome === 'failed'
+      ? `실패 · ${accessibility.reason ?? '원인 미상'} · ${formatDateTime(accessibility.checkedAt)}`
+      : `${accessibility.outcome === 'completed' ? '완료' : '일부 완료'} · 행사 ${accessibility.matchedEvents}개, 행사장 ${accessibility.matchedVenues}개 연결 (시설 ${accessibility.places.toLocaleString('ko-KR')}곳 중) · ${formatDateTime(accessibility.checkedAt)}`;
+
   const facts = [
     { label: '서비스 상태', value: statusLabel },
     { label: '공개 행사 수', value: `${health.readModel.itemCount.toLocaleString('ko-KR')}개` },
@@ -52,6 +59,7 @@ const OpsPage = async () => {
       value:
         health.readModel.ageHours === null ? '확인 불가' : `${health.readModel.ageHours.toFixed(1)}시간`,
     },
+    { label: '무장애 정보 수집', value: accessibilityLabel },
     { label: 'read model 크기', value: formatBytes(health.readModel.serializedBytes) },
     {
       label: '용량 budget',
