@@ -81,6 +81,10 @@ const nextConfig = {
     // variants reusable for a day without making stale images permanent.
     minimumCacheTTL: 60 * 60 * 24,
     qualities: [65, 75],
+    // Cloudflare resizes 5,000 image and width pairs a month for free. Next's default
+    // 16 widths use that up, so keep only what the layouts need.
+    imageSizes: [96, 384],
+    deviceSizes: [640, 1080, 1920],
     remotePatterns: [
       {
         protocol: 'https',
@@ -88,7 +92,8 @@ const nextConfig = {
         port: '',
         pathname: '/**',
       },
-      // 문화포털 포스터. src/services/cultureInfoSource.ts의 허용 호스트와 같아야 합니다.
+      // 문화포털 포스터. src/services/cultureInfoSource.ts의 허용 호스트,
+      // src/server/cultureEdgeCache.ts의 IMAGE_SOURCE_HOSTS와 같아야 합니다.
       ...['www.culture.go.kr', 'culture.go.kr'].map(hostname => ({
         protocol: 'https',
         hostname,

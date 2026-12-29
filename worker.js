@@ -3,6 +3,7 @@ import {
   CULTURE_PUBLIC_CACHE_TAGS,
   purgeCultureEdgeCache,
   withOptimizedImageEdgeCache,
+  withOriginalImageFallback,
   withStaticAssetEdgeCache,
   withCulturePageEdgeCache,
   withSitemapEdgeCache,
@@ -24,7 +25,7 @@ const worker = {
       return withSitemapEdgeCache(response);
     }
 
-    const cacheableResponse = withOptimizedImageEdgeCache(request, response);
+    const cacheableResponse = withOriginalImageFallback(request, withOptimizedImageEdgeCache(request, response));
     return withCulturePageEdgeCache(request, withStaticAssetEdgeCache(request, cacheableResponse));
   },
   async scheduled(event, env, ctx) {
