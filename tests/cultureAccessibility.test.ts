@@ -63,6 +63,8 @@ test('a hall does not take over the description of the park around it or of its 
   assert.equal(matchVenue('국립정동극장 세실 (구.세실극장)', { title: '국립정동극장' }), undefined);
   assert.ok(matchVenue('국립정동극장 세실 (구.세실극장)', { title: '국립정동극장 세실' }));
   assert.ok(matchVenue('국립정동극장 (국립정동극장)', { title: '국립정동극장' }));
+  assert.equal(matchVenue('서울역사박물관 딜쿠샤', { title: '서울역사박물관' }), undefined);
+  assert.ok(matchVenue('서울역사박물관 1층 기획전시실', { title: '서울역사박물관' }));
 });
 
 test('information registered for the event itself wins over the venue', () => {
