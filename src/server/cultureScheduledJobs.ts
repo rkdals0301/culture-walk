@@ -1,4 +1,4 @@
-import { writeCultureAccessibilitySyncStatusCache } from '@/cache/kv';
+import { readCultureSourceSyncStatusCache, writeCultureAccessibilitySyncStatusCache } from '@/cache/kv';
 import { CULTURE_EDGE_CACHE_TAGS, getCultureDetailEdgeCacheTag } from '@/server/httpCache';
 import { hasD1DailyRowReadLimitError, hasD1DailyRowWriteLimitError } from '@/server/sqliteError';
 import { logEvent } from '@/server/structuredLog';
@@ -55,6 +55,12 @@ const needsSourceSync = (run: CultureSyncRunState | null, maxAgeHours: number) =
     } : null,
   }, maxAgeHours);
 
+/** A source whose key was just added has no record yet. It should not wait for the next daily run. */
+const hasUncollectedSource = async (env: RuntimeEnv) => {
+  const collected = new Set((await readCultureSourceSyncStatusCache(env.CULTURE_CACHE))?.map(({ source }) => source));
+  return createAdditionalCultureSources(env).some(({ name }) => !collected.has(name));
+};
+
 const runScheduledSync = async (
   env: RuntimeEnv,
   ctx: CultureEdgeCacheContext,
@@ -69,7 +75,8 @@ const runScheduledSync = async (
   // Healthy hourly maintenance is read-only. Recheck after taking the lease
   // whenever collection or publication is actually needed.
   const candidate = await readLatestCultureSyncRun(d1);
-  if (candidate && !needsSourceSync(candidate, maxAgeHours)) {
+  const hasNewSource = await hasUncollectedSource(env);
+  if (candidate && !hasNewSource && !needsSourceSync(candidate, maxAgeHours)) {
     const status = await inspectCulturePublicReadModelRecovery(d1, env.CULTURE_CACHE, candidate);
     if (!status.needsReadModelRepair && !status.needsSyncHealthRepair) {
       logEvent('info', 'culture.snapshot.skipped', { trigger, reason: 'fresh-sync', runId: candidate.id });
@@ -81,7 +88,7 @@ const runScheduledSync = async (
     // Public health is an eventually consistent serving signal. Source-sync
     // decisions must use D1 history, checked after acquiring the lease.
     const latest = await readLatestCultureSyncRun(d1);
-    if (latest && !needsSourceSync(latest, maxAgeHours)) {
+    if (latest && !hasNewSource && !needsSourceSync(latest, maxAgeHours)) {
       const recovery = await recoverCulturePublicReadModels(d1, env.CULTURE_CACHE, latest, heartbeat.ensureHeld);
       if (recovery.readModelRepaired) {
         await purgeCultureEdgeCache(ctx, CULTURE_PUBLIC_CACHE_TAGS, 'snapshot-read-model-recovery');

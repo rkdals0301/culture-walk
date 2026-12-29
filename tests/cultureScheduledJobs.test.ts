@@ -38,6 +38,10 @@ const createFixture = async (options: {
     [LIST_KEY, createStoredList(items, new Date(now).toISOString())],
     [SEARCH_KEY, { cachedAt: new Date(now).toISOString(), texts: Array.from(expected.searchIndex) }],
     ['cultures:sync-health:v1', { completedAt }],
+    [
+      'cultures:source-sync:v1',
+      [{ source: 'daegu', checkedAt: completedAt, outcome: 'completed', reason: null, fetched: 1, stored: 1, located: 1 }],
+    ],
   ]);
   const writes: string[] = [];
   const cache: CultureCacheBinding = {
@@ -168,6 +172,39 @@ test('healthy hourly maintenance keeps daily collection and avoids lock writes',
       { DB: fixture.d1, CULTURE_CACHE: fixture.cache, TOUR_API_KEY: 'test' }, {});
     assert.equal(fixture.database.prepare('SELECT total_changes() AS count').get()?.count, changesBefore);
     assert.deepEqual(fixture.writes, []);
+  } finally {
+    globalThis.fetch = originalFetch;
+    fixture.database.close();
+  }
+});
+
+test('hourly maintenance collects a source at once when its key was just added, but only once', sqliteTestOptions, async () => {
+  const fixture = await createFixture({ sourceAgeHours: 6, completeDetails: true });
+  fixture.database.exec("INSERT INTO culture_translation_days (day, official_synced_at) VALUES (date('now'), CURRENT_TIMESTAMP)");
+  fixture.database.exec("INSERT INTO culture_accessibility_days (day, synced_at) VALUES (date('now'), CURRENT_TIMESTAMP)");
+  const date = getKoreaDateStartIso().slice(0, 10).replaceAll('-', '');
+  const festivals = Array.from({ length: 5 }, (_, index) => ({
+    contentid: String(42 + index), title: `행사 ${index}`, addr1: '서울특별시 중구', mapx: '126.98', mapy: '37.56',
+    eventstartdate: date, eventenddate: date,
+  }));
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    if (url.hostname === 'openapi.seoul.go.kr') return new Response('<RESULT><CODE>INFO-100</CODE></RESULT>');
+    if (url.hostname === 'dgfca.or.kr') return Response.json([]);
+    const items = url.pathname.endsWith('/searchFestival2') ? festivals : [];
+    return Response.json({
+      response: { header: { resultCode: '0000' }, body: { items: { item: items }, totalCount: items.length } },
+    });
+  }) as typeof fetch;
+  const runCount = () => fixture.database.prepare('SELECT COUNT(*) AS count FROM culture_sync_runs').get()?.count;
+  const env = { DB: fixture.d1, CULTURE_CACHE: fixture.cache, TOUR_API_KEY: 'test', SEOUL_OPEN_API_KEY: 'test' };
+  try {
+    await runCultureScheduledEvent({ ...event, cron: DETAIL_REFRESH_CRON }, env, {});
+    assert.equal(runCount(), 2);
+    // The rejected key is on record, so the next attempt is the daily run.
+    await runCultureScheduledEvent({ ...event, cron: DETAIL_REFRESH_CRON }, env, {});
+    assert.equal(runCount(), 2);
   } finally {
     globalThis.fetch = originalFetch;
     fixture.database.close();
