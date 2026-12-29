@@ -12,9 +12,11 @@ import { fetchTourApiPage } from './cultureSyncSource';
 import { type D1Binding, INITIALIZE_LOCK_LEASE_LOST_MESSAGE, type TourApiConfig } from './cultureSyncTypes';
 import { normalizeTourApiText } from './tourApiDetails';
 
-const RUN_DEADLINE_MS = 3 * 60_000;
-const LIST_PAGE_SIZE = 1_000;
-const LIST_PAGE_LIMIT = 30;
+const RUN_DEADLINE_MS = 6 * 60_000;
+// The list service answers slowly: 1,000 rows did not arrive within the usual 8 seconds.
+const REQUEST_TIMEOUT_MS = 30_000;
+const LIST_PAGE_SIZE = 500;
+const LIST_PAGE_LIMIT = 60;
 const DETAIL_LIMIT = 60;
 /** Attractions, cultural facilities, events, sports and shopping. Lodging, restaurants and courses host no events. */
 const CONTENT_TYPE_IDS = ['12', '14', '15', '28', '38'];
@@ -37,6 +39,12 @@ interface AccessibilitySyncOptions {
 
 const toUtcDay = (now = new Date()) => now.toISOString().slice(0, 10);
 
+/** Only messages written for the source itself are safe to publish. */
+export const describeAccessibilitySyncError = (error: unknown) => {
+  if (!(error instanceof Error)) return 'unknown';
+  return /^(?:TourAPI|Barrier-free) /.test(error.message) ? error.message.slice(0, 200) : error.name;
+};
+
 const fetchAccessiblePlaces = async (
   options: AccessibilitySyncOptions,
   deadlineAt: number
@@ -54,8 +62,13 @@ const fetchAccessiblePlaces = async (
         'areaBasedList2',
         { contentTypeId, arrange: 'A', numOfRows: LIST_PAGE_SIZE, pageNo },
         1,
-        { deadlineAt }
-      );
+        { deadlineAt, requestTimeoutMs: REQUEST_TIMEOUT_MS }
+      ).catch((error: unknown) => {
+        throw new Error(
+          `Barrier-free list failed at type=${contentTypeId}, page=${pageNo}: ${describeAccessibilitySyncError(error)}`,
+          { cause: error }
+        );
+      });
       totalCount = page.totalCount;
       for (const item of page.items) {
         const contentId = String(item.contentid ?? '');
@@ -107,12 +120,6 @@ export const hasPendingAccessibilityWork = async (d1: D1Binding, now?: Date) => 
   return !result.results?.length;
 };
 
-/** Only messages written for the source itself are safe to publish. */
-export const describeAccessibilitySyncError = (error: unknown) => {
-  if (!(error instanceof Error)) return 'unknown';
-  return /^(?:TourAPI|Barrier-free) /.test(error.message) ? error.message.slice(0, 200) : error.name;
-};
-
 /** Once a day, links events to the Korea Tourism Organization's barrier-free entries. */
 export const syncCultureAccessibility = async (d1: D1Binding, options: AccessibilitySyncOptions) => {
   const deadlineAt = Date.now() + RUN_DEADLINE_MS;
@@ -144,7 +151,7 @@ export const syncCultureAccessibility = async (d1: D1Binding, options: Accessibi
         'detailWithTour2',
         { contentId, pageNo: 1, numOfRows: 1 },
         1,
-        { deadlineAt }
+        { deadlineAt, requestTimeoutMs: REQUEST_TIMEOUT_MS }
       ).then(page => normalizeAccessibilityFields(page.items[0]));
     detailRequests.set(contentId, request);
     return request;

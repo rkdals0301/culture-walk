@@ -183,7 +183,10 @@ test('an unapproved key or a partial list keeps what is already published', sqli
   await withSource(
     () => new Response('Forbidden', { status: 403 }),
     async () => {
-      await assert.rejects(syncCultureAccessibility(d1, { source, now }));
+      await assert.rejects(
+        syncCultureAccessibility(d1, { source, now }),
+        /Barrier-free list failed at type=12, page=1: TourAPI 요청 실패: HTTP 403/
+      );
     }
   );
   await withSource(
