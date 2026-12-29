@@ -17,7 +17,7 @@ interface MapMobileDashboardProps {
   model: MapDashboardViewModel;
   setIsMobileFiltersOpen: (value: boolean | ((current: boolean) => boolean)) => void;
   setIsMobileSheetVisible: (visible: boolean) => void;
-  onOpenList?: () => void;
+  mapUnavailable: boolean;
 }
 
 const MapMobileDashboard = ({
@@ -26,7 +26,7 @@ const MapMobileDashboard = ({
   model,
   setIsMobileFiltersOpen,
   setIsMobileSheetVisible,
-  onOpenList,
+  mapUnavailable,
 }: MapMobileDashboardProps) => {
   const { t } = useI18n();
   const {
@@ -72,10 +72,6 @@ const MapMobileDashboard = ({
     },
   } = model;
 
-  const openList = () => {
-    onOpenList?.();
-    setIsMobileSheetVisible(true);
-  };
   const listLabel =
     isLoading || error
       ? t('행사 목록 보기', 'Show event list')
@@ -223,11 +219,11 @@ const MapMobileDashboard = ({
             </div>
           </div>
         </section>
-      ) : (
+      ) : !mapUnavailable && (
         <div className='pointer-events-auto mt-auto flex justify-center px-4 pb-4'>
           <button
             type='button'
-            onClick={openList}
+            onClick={() => setIsMobileSheetVisible(true)}
             className='inline-flex min-h-12 max-w-full items-center gap-2.5 bg-[var(--color-brand-primary)] px-5 py-2 text-left text-base font-bold text-[var(--color-brand-on-primary)] hover:bg-[var(--color-brand-hover)]'
           >
             <List aria-hidden='true' className='size-5 shrink-0' strokeWidth={2.2} />

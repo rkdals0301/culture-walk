@@ -105,7 +105,7 @@ const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
             isLoading={mapData.isLoading || (!mapViewport && !mapSdkFailed)}
             error={mapData.error}
             onRetry={mapData.retry}
-            onOpenList={mapSdkFailed ? handleContinueWithList : undefined}
+            mapUnavailable={mapSdkFailed}
           />
           {children}
         </div>

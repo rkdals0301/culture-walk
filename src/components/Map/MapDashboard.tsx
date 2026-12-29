@@ -30,7 +30,7 @@ interface MapDashboardProps {
   isLoading: boolean;
   error: Error | null;
   onRetry: () => void;
-  onOpenList?: () => void;
+  mapUnavailable: boolean;
 }
 
 const MapDashboard = ({
@@ -43,7 +43,7 @@ const MapDashboard = ({
   isLoading,
   error,
   onRetry,
-  onOpenList,
+  mapUnavailable,
 }: MapDashboardProps) => {
   const { t } = useI18n();
   const isDesktopMap = useSyncExternalStore(subscribeToDesktopMap, getIsDesktopMap, getServerIsDesktopMap);
@@ -151,7 +151,7 @@ const MapDashboard = ({
           isMobileSheetVisible={isMobileSheetVisible}
           setIsMobileFiltersOpen={setIsMobileFiltersOpen}
           setIsMobileSheetVisible={setIsMobileSheetVisible}
-          onOpenList={onOpenList}
+          mapUnavailable={mapUnavailable}
         />
       )}
     </div>

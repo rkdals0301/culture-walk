@@ -11,8 +11,9 @@ test('Kakao Maps SDK 네트워크 실패 시 오류 안내와 목록 복귀 경�
   await expect(mapError).toContainText('Kakao Maps SDK 네트워크 요청에 실패했습니다.');
   await expect(page.getByRole('button', { name: '다시 시도' })).toBeVisible();
 
-  const listButtonName = testInfo.project.use.isMobile ? '행사 목록 보기' : '목록으로 계속 보기';
-  await page.getByRole('button', { name: listButtonName, exact: true }).click();
+  const shortcut = page.locator('#culture-list').getByRole('button', { name: /행사 목록 보기|현재 영역 .* 보기/ });
+  if (testInfo.project.use.isMobile) await expect(shortcut).toHaveCount(0);
+  await mapError.getByRole('button', { name: '목록으로 계속 보기', exact: true }).click();
   await expect(page).toHaveURL(/\/map\?list=open$/);
   await expect(page.getByRole('heading', { name: '행사 목록' })).toBeVisible();
   await expect(page.locator('input[aria-label="문화행사 검색"]:visible').first()).toBeVisible();
