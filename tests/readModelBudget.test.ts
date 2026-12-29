@@ -7,13 +7,13 @@ import {
 } from '../src/server/readModelBudget';
 
 test('read-model budget reports healthy usage and projects item capacity', () => {
-  const budget = assessCultureReadModelBudget(1_000_000, 250);
+  const budget = assessCultureReadModelBudget(CULTURE_READ_MODEL_MAX_BYTES / 2, 5_000);
 
   assert.equal(budget.status, 'healthy');
   assert.equal(budget.utilizationPercent, 50);
-  assert.equal(budget.bytesRemaining, 1_000_000);
-  assert.equal(budget.bytesPerItem, 4_000);
-  assert.equal(budget.estimatedItemsAtBudget, 500);
+  assert.equal(budget.bytesRemaining, CULTURE_READ_MODEL_MAX_BYTES / 2);
+  assert.equal(budget.bytesPerItem, 400);
+  assert.equal(budget.estimatedItemsAtBudget, 10_000);
 });
 
 test('read-model budget enters watch state at 75 percent', () => {

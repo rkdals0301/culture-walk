@@ -227,7 +227,7 @@ test('문화 피드 캐시 키는 입력 공백과 과도한 검색어를 정규
 
 test('문화 피드 cursor는 게시 snapshot과 필터를 함께 보존한다', () => {
   const filters = { searchQuery: '전시', category: 'all' as const, region: 'all', freeOnly: false };
-  const snapshot = createCultureFeedSnapshotRevision('2026-09-30T10:00:00.000Z', {}, items);
+  const snapshot = createCultureFeedSnapshotRevision('2026-09-30T10:00:00.000Z', items);
   const cursor = JSON.parse(decodeURIComponent(createCultureFeedCursor(20, filters, snapshot))) as {
     offset: number;
     filters: string;
@@ -240,16 +240,12 @@ test('문화 피드 cursor는 게시 snapshot과 필터를 함께 보존한다',
 });
 
 test('문화 피드 snapshot은 게시 시각과 read-model 내용 변경을 구분한다', () => {
-  const published = createCultureFeedSnapshotRevision('2026-09-30T10:00:00.000Z', {}, items);
-  const republished = createCultureFeedSnapshotRevision('2026-09-30T10:01:00.000Z', {}, items);
+  const published = createCultureFeedSnapshotRevision('2026-09-30T10:00:00.000Z', items);
+  const republished = createCultureFeedSnapshotRevision('2026-09-30T10:01:00.000Z', items);
   assert.notEqual(published, republished);
 
-  const revisionBased = createCultureFeedSnapshotRevision(null, { '1': 'revision-a' }, items);
-  const revisionChanged = createCultureFeedSnapshotRevision(null, { '1': 'revision-b' }, items);
-  assert.notEqual(revisionBased, revisionChanged);
-
-  const contentBased = createCultureFeedSnapshotRevision(null, {}, [items[0]]);
-  const contentChanged = createCultureFeedSnapshotRevision(null, {}, [
+  const contentBased = createCultureFeedSnapshotRevision(null, [items[0]]);
+  const contentChanged = createCultureFeedSnapshotRevision(null, [
     createCulture({ ...items[0], title: '변경된 행사 제목' }),
   ]);
   assert.notEqual(contentBased, contentChanged);

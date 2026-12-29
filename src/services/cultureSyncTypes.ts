@@ -12,9 +12,6 @@ export type {
 
 export const INITIAL_PAGE_NUMBER = 1;
 export const PAGE_SIZE = 500;
-export const BATCH_SIZE = 100;
-export const STAGING_STATEMENTS_PER_BATCH = 10;
-export const RETRY_LIMIT = 3;
 export const SOURCE_REQUEST_RETRY_LIMIT = 2;
 export const SOURCE_PAGE_CONCURRENCY = 3;
 export const SOURCE_REQUEST_TIMEOUT_MS = 8_000;
@@ -26,10 +23,8 @@ export const INITIALIZE_LOCK_TABLE = 'initialize_sync_locks';
 export const INITIALIZE_LOCK_NAME = 'initialize-sync-lock';
 export const INITIALIZE_LOCK_TTL_MINUTES = 30;
 export const INITIALIZE_LOCK_LEASE_LOST_MESSAGE = 'Culture snapshot lock lease was lost';
-export const STAGING_TABLE = 'culture_sync_staging';
 export const MIN_VALID_COORDINATE_COUNT = 5;
 export const MIN_VALID_COORDINATE_RATIO = 0.8;
-export const MAX_SKIPPED_ROW_RATIO = 0.01;
 export const MIN_SNAPSHOT_EXISTING_RATIO = 0.7;
 export const INACTIVE_RETENTION_DAYS = 90;
 export const KOREA_LAT_MIN = 33;
@@ -57,14 +52,11 @@ export type TourApiRequestOptions = {
   requestTimeoutMs?: number;
 };
 export type WorkerEnv = RuntimeEnv;
-export type InsertStats = { inserted: number; skipped: number };
 export type SnapshotStats = {
   inserted: number;
   updated: number;
   reactivated: number;
   deactivated: number;
-  staged: number;
-  skipped: number;
 };
 export type SyncResult = {
   runId: number | null;
@@ -81,7 +73,7 @@ export type SyncResult = {
   missingRequiredFields: number;
 };
 
-export const STAGING_COLUMNS = [
+export const CULTURE_CONTENT_COLUMNS = [
   'source_key',
   'classification',
   'date',
@@ -107,7 +99,7 @@ export const STAGING_COLUMNS = [
   'use_target',
 ] as const;
 
-export const toStagingValues = (row: NewCultureRow) => [
+export const toCultureContentValues = (row: NewCultureRow) => [
   row.sourceKey ?? null,
   row.classification ?? null,
   row.date ?? null,

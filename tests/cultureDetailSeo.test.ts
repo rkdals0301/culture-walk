@@ -1,3 +1,5 @@
+import { createListItem, createStoredList, LIST_KEY } from './helpers/readModel';
+
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -142,28 +144,7 @@ test('read model에서 빠진 ID는 unavailable이 아닌 실제 not found로 �
   const lookup = await resolveFormattedCultureDetailLookupById(101, {
     cache: {
       get: async key =>
-        key === 'cultures:read-model:v1'
-          ? {
-              cachedAt: '2099-09-10T00:10:00.000Z',
-              items: [
-                {
-                  id: 202,
-                  classification: '축제',
-                  endDate: '2099-09-12T00:00:00.000Z',
-                  guName: '서울 중구',
-                  isFree: '무료',
-                  lat: 37.56,
-                  lng: 126.98,
-                  mainImage: '/event.jpg',
-                  place: '서울광장',
-                  startDate: '2099-09-10T00:00:00.000Z',
-                  title: '공개 행사',
-                  useFee: '무료',
-                },
-              ],
-              revisions: { '202': 'revision-202' },
-            }
-          : null,
+        key === LIST_KEY ? createStoredList([createListItem({ id: 202 })]) : null,
       put: async () => undefined,
     },
   });

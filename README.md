@@ -38,15 +38,15 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 - **접근성(A11y)**: 다이얼로그 포커스 트랩(`useDialogFocusTrap`), WAI-ARIA 속성 준수 및 키보드 네비게이션 대응
 
 ### 4. 고신뢰성 데이터 동기화 엔진
-- **스냅샷 기반 격리 동기화**: TourAPI의 `searchFestival2` API로 현재·예정 행사를 수집하여 스테이징(Staging) 테이블에서 검증 후 무중단 반영
-- **공연·전시·교육 보강**: 서울시 문화행사 정보(`culturalEventInfo`)와 KOPIS 전국 공연(`pblprfr`)을 각각 별도 스냅샷으로 반영합니다. KOPIS 목록에는 좌표가 없어, 시간별 상세 갱신이 공연시설 좌표를 채운 뒤 공개됩니다. 대구 공연·전시(`cultural-events`)는 인증키 없이 수집하며, 좌표가 없어 TourAPI 문화시설·관광지와 KOPIS 공연장에서 같은 이름을 찾은 행사만 공개합니다. 출처마다 급감 보호와 종료 처리가 독립적이라 한 출처가 실패해도 TourAPI 동기화는 계속되고, 여러 출처에 있는 행사는 TourAPI, 서울, KOPIS, 대구 순으로 하나만 남깁니다.
+- **스냅샷 기반 격리 동기화**: TourAPI의 `searchFestival2` API로 현재·예정 행사를 수집하여 저장된 행사와 비교한 뒤 바뀐 행사만 한 트랜잭션으로 반영. 바뀐 것이 없으면 쓰기도 없습니다
+- **공연·전시·교육 보강**: 서울시 문화행사 정보(`culturalEventInfo`)와 KOPIS 전국 공연(`pblprfr`)을 각각 별도 스냅샷으로 반영합니다. KOPIS 목록에는 좌표가 없어, 시간별 상세 갱신이 위치를 모르는 공연장부터 한 번씩 조회하고 찾은 위치를 같은 공연장의 모든 공연에 적용한 뒤 공개합니다. 대구 공연·전시(`cultural-events`)는 인증키 없이 수집하며, 좌표가 없어 TourAPI 문화시설·관광지와 KOPIS 공연장에서 같은 이름을 찾은 행사만 공개합니다. 출처마다 급감 보호와 종료 처리가 독립적이라 한 출처가 실패해도 TourAPI 동기화는 계속되고, 여러 출처에 있는 행사는 TourAPI, 서울, KOPIS, 대구 순으로 하나만 남깁니다.
 - **급감 방지 안전장치**: 수집된 데이터가 기존 활성 행사의 70% 미만으로 급감할 경우 운영 DB 반영을 중단하여 데이터 유실 원천 차단
 - **좌표 및 날짜 보정**:
   - 한국 경위도 범위(위도 33~39.8, 경도 124~132) 밖이거나 위경도가 역전(Swapped)된 데이터 자동 감지 및 보정
   - KST(한국 표준시, UTC+9) 15:00 UTC 날짜 경계선 기준의 정확한 당일 행사 판별
 - **분산 락 & 하트비트**: D1 데이터베이스 기반 소유권 락(`acquireInitializeLock`)과 하트비트 갱신을 통해 동시 동기화 충돌 방지
-- **KV 우선 read model + D1 read-through 복구**: 평상시 공개 조회는 KV read model에서 처리하고 D1은 TourAPI 동기화와 영구 저장소 역할에 집중합니다. 다만 KV read model이 비어 있거나 상세 캐시가 누락·구버전이면 Paid D1을 안전한 read-through 소스로 사용하고 성공 결과를 KV에 다시 게시하여 사용자 503과 정보 누락을 줄입니다.
-- **2단계 상세 수집**: 목록 수집 시에는 기본 정보만 빠르게 적재하고, 1시간 단위 백그라운드 크론에서 `detailCommon2`, `detailIntro2`, `detailInfo2`, `detailImage2`를 점진적으로 동기화합니다. 상세 KV cache miss 시에는 해당 행사 1건만 D1에서 읽어 풍부한 상세를 즉시 제공하고 KV에 write-through합니다.
+- **KV 우선 read model + D1 read-through 복구**: 평상시 공개 조회는 KV read model에서 처리하고 D1은 TourAPI 동기화와 영구 저장소 역할에 집중합니다. KV에는 목록(`cultures:list:v2`)과 검색용 본문(`cultures:search:v2`) 두 개만 두며, 본문은 검색할 때만 읽습니다. 목록이 비어 있으면 D1에서 다시 만들어 게시합니다. 상세는 D1에서 한 건을 바로 읽고 Edge cache가 반복 조회를 처리합니다.
+- **2단계 상세 수집**: 목록 수집 시에는 기본 정보만 빠르게 적재하고, 1시간 단위 백그라운드 크론에서 `detailCommon2`, `detailIntro2`, `detailInfo2`, `detailImage2`를 점진적으로 동기화합니다. 출처에서 상세가 사라진 행사는 재시도 간격을 늘려 다른 행사의 갱신을 막지 않습니다.
 - **원본 수집과 캐시 복구 분리**: 스케줄러는 D1 실행 이력으로 원본의 최신성을 판단합니다. DB 반영 후 KV 게시만 실패하면 D1과 공개 캐시를 비교하여 캐시만 복구하고, 누락 행사 횟수를 다시 증가시키지 않습니다. 필수 상세가 비거나 페이지 ID가 중복된 외부 응답은 정상 스냅샷으로 반영하지 않습니다.
 
 ---
@@ -75,7 +75,7 @@ culture-walk/
 │   │   ├── about/              # 서비스 소개 페이지
 │   │   ├── api/
 │   │   │   ├── cultures/       # 행사 목록/상세 조회 API (KV 우선 + D1 read-through 복구)
-│   │   │   │   └── [id]/       # 행사 상세 조회 API (KV 상세 캐시 + D1 read-through + 목록 요약 fallback)
+│   │   │   │   └── [id]/       # 행사 상세 조회 API (D1 + 목록 요약 fallback)
 │   │   │   ├── health/         # KV read model freshness 기반 경량 헬스체크 API
 │   │   │   └── initialize/     # TourAPI 데이터 수동 동기화 엔드포인트
 │   │   ├── contact/            # 문의 페이지
@@ -268,16 +268,13 @@ CI는 테스트에 통과한 Worker 빌드를 커밋 SHA와 함께 저장하고,
 
 ### 4. 문화행사 상세 조회 (`GET /api/cultures/[id]`)
 - 특정 행사의 상세 정보(프로그램 소개, 추가 이미지, 예매처, 주최측 정보 등)를 반환합니다.
-- 풍부한 상세 KV cache가 있고 행사 revision이 일치하면 이를 사용합니다. 캐시가 없거나 오래됐으면 D1에서 해당 행사 1건과 유효한 상세 레코드를 읽고 즉시 응답한 뒤 KV에 write-through합니다.
-- 목록 read model이 사용 가능한 경우 목록에 없는 ID는 D1 상세 read-through 없이 즉시 404로 종료하여 잘못된 ID 요청의 유료 row read를 막습니다.
-- D1 read-through까지 실패한 경우에도 목록 read model의 제목·일정·장소·이미지·요금 정보로 안전하게 fallback합니다. 공개 요청은 D1 원본 데이터를 수정하지 않습니다.
+- D1에서 해당 행사 1건과 유효한 상세, 영어, 무장애 레코드를 기본 키로 읽습니다. KV에 사본을 두지 않아 행사 수가 늘어도 KV 쓰기가 늘지 않습니다.
+- 목록 read model이 사용 가능한 경우 목록에 없는 ID는 D1 조회 없이 즉시 404로 종료하여 잘못된 ID 요청의 유료 row read를 막습니다.
+- D1이 실패하면 목록 read model의 제목·일정·장소·이미지·요금 정보로 응답하고, 이 응답은 캐시하지 않습니다. 공개 요청은 D1 원본 데이터를 수정하지 않습니다.
 - 상세 Edge cache는 상세 동기화가 실제 데이터를 갱신했을 때 cache tag purge로 무효화합니다. 평상시 재요청은 가까운 Cloudflare Edge에서 바로 반환할 수 있습니다.
-- 상세 API도 `Server-Timing`에 KV/D1 상세 읽기 시간을 노출하고, D1 read-through가 발생하면 구조화 로그에 query/cache-write 시간을 기록합니다.
+- 상세 API도 `Server-Timing`에 상세 읽기 시간과 출처를 노출합니다.
 
-### 5. 호환용 전체 목록 스냅샷 (`GET /api/cultures`)
-- 기존 연동 호환성을 위해 유지하는 KV read model 전체 목록 엔드포인트입니다. 앱 UI는 피드/뷰포트 API를 사용합니다.
-
-### 6. 수동 데이터 동기화 (`POST /api/initialize`)
+### 5. 수동 데이터 동기화 (`POST /api/initialize`)
 - 헤더에 `x-sync-token: <SYNC_TOKEN>`을 포함하여 호출하면 TourAPI로부터 최신 행사를 즉시 동기화합니다.
 - 프로덕션과 외부 호스트에서는 `SYNC_TOKEN`이 없으면 fail-closed로 `503`을 반환합니다. 토큰 없는 호출은 로컬 개발의 loopback 주소(`localhost`, `127.0.0.1`, `::1`)에서만 허용됩니다.
 - 분산 락에 의해 이미 동기화가 진행 중인 경우 `409 Conflict`를 반환합니다.
@@ -340,8 +337,7 @@ Cloudflare Worker 진입점(`worker.js`)에 의해 다음 스케줄 작업이 �
 - **시간당 복구 점검 및 상세 갱신 (`17 * * * *`)**:
   - D1 동기화 이력이 실패했거나 성공한 원본 수집이 26시간을 넘겼으면 원본 수집을 재시도합니다. 정상 운영에서는 기존 하루 한 번 수집을 유지합니다.
   - 원본이 최신이면 D1과 실제 공개 read model을 비교합니다. 캐시 누락·내용 불일치·동기화 시각 누락만 복구하고, 정상인 경우에는 락 쓰기와 KV 재게시를 하지 않습니다.
-  - 1시간 주기 Cron으로 캐시되지 않았거나 원본 수정일이 변경된 행사의 상세 데이터(`detailCommon2` 등)를 최대 12건씩 갱신합니다. 성공한 항목은 KV 상세 read model에도 즉시 게시합니다.
-  - 전체 snapshot 성공 시 현재 유효한 상세 레코드도 KV와 비교하여 누락되었거나 변경된 항목만 다시 게시하므로, 평상시 KV write 수를 낮게 유지합니다.
+  - 1시간 주기 Cron으로 캐시되지 않았거나 원본 수정일이 변경된 행사의 상세 데이터(`detailCommon2` 등)를 TourAPI는 최대 12건, 다른 출처는 최대 200건씩 갱신합니다. 상세·영어·무장애 작업이 모두 끝난 뒤 바뀐 것이 있으면 목록을 한 번만 다시 게시합니다.
 
 ---
 
@@ -355,7 +351,7 @@ npm test
 
 ### 주요 테스트 범위
 - **좌표 및 정규화 (`geo.test.ts`, `cultureSyncNormalize.test.ts`)**: 위경도 역전 좌표 보정, 대한민국 영역 검증, 이상 날짜 제외
-- **동기화 파이프라인 (`cultureSyncRepository.test.ts`, `cultureSyncLock.test.ts`)**: 스테이징 삽입, 변경분만 갱신, 소프트 삭제, 분산 락 획득/반환/하트비트
+- **동기화 파이프라인 (`cultureSyncRepository.test.ts`, `cultureSyncLock.test.ts`)**: 변경분만 갱신, 소프트 삭제, 분산 락 획득/반환/하트비트
 - **스케줄 및 복구 (`cultureSyncSchedule.test.ts`, `cultureScheduledJobs.test.ts`)**: 정기 복구 2시간 기준, 시간당 복구 26시간 기준, D1 이력 기반 판단, 캐시만 복구할 때 누락 횟수 보존, 정상 점검의 쓰기·외부 호출 생략
 - **외부 응답 정합성 (`cultureSyncSource.test.ts`, `cultureSyncDetailRepository.test.ts`)**: 중복 페이지·잘린 목록·페이지별 전체 건수 변경 차단, 필수 상세 누락 시 기존 설명·요금 보존, ISO/SQLite 형식 재시도 시각의 실제 SQL 비교
 - **Kakao Maps SDK 라이프사이클 (`kakaoMapsSdk.test.ts`)**: 단일 프로미스 공유, 타임아웃, 네트워크 실패 시 리셋

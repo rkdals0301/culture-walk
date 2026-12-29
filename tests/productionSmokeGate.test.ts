@@ -22,7 +22,7 @@ test('production smoke enforces conservative request and edge-hit latency gates'
   for (const workflow of [cdWorkflow, scheduledWorkflow]) {
     assert.match(workflow, /SMOKE_MAX_REQUEST_TTFB_MS:\s*'3000'/);
     assert.match(workflow, /SMOKE_MAX_EDGE_HIT_TTFB_MS:\s*'500'/);
-    assert.match(workflow, /SMOKE_MAX_READ_MODEL_BYTES:\s*'2000000'/);
+    assert.match(workflow, /SMOKE_MAX_READ_MODEL_BYTES:\s*'4000000'/);
   }
   assert.match(scheduledWorkflow, /cron:\s*'37 \* \* \* \*'/);
   assert.match(scheduledWorkflow, /cancel-in-progress:\s*false/);

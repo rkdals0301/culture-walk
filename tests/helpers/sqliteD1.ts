@@ -28,19 +28,26 @@ export const createSqliteD1 = async () => {
       all: async () => ({ results: execute('all') as Array<Record<string, unknown>> }),
     };
   };
+  const runBatch = async (statements: D1Statement[]) => {
+    database.exec('BEGIN');
+    try {
+      const results = [];
+      for (const query of statements) results.push(await query.run());
+      database.exec('COMMIT');
+      return results;
+    } catch (error) {
+      database.exec('ROLLBACK');
+      throw error;
+    }
+  };
+  // D1 runs one batch at a time, also when several are sent together.
+  let lastBatch: Promise<unknown> = Promise.resolve();
   const d1: D1Binding = {
     prepare: query => statement(query),
-    batch: async statements => {
-      database.exec('BEGIN');
-      try {
-        const results = [];
-        for (const query of statements) results.push(await query.run());
-        database.exec('COMMIT');
-        return results;
-      } catch (error) {
-        database.exec('ROLLBACK');
-        throw error;
-      }
+    batch: statements => {
+      const batch = lastBatch.then(() => runBatch(statements));
+      lastBatch = batch.catch(() => undefined);
+      return batch;
     },
   };
 

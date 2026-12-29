@@ -5,7 +5,6 @@ import { logEvent } from '@/server/structuredLog';
 import type { RuntimeEnv } from '@/server/runtimeTypes';
 import {
   hasStaleCachedTourApiDetails,
-  refreshCulturePublicReadModelsAfterDetailRefresh,
   refreshStaleCachedTourApiDetails,
 } from '@/services/cultureSyncDetails';
 import {
@@ -26,6 +25,7 @@ import {
   syncCultureAccessibility,
 } from '@/services/cultureAccessibilitySync';
 import { hasPendingEnglishWork, syncCultureEnglish } from '@/services/cultureEnglishSync';
+import { refreshCultureListSnapshotCache } from '@/services/cultureList';
 import { syncCultures } from '@/services/cultureSyncService';
 import { inspectCulturePublicReadModelRecovery, recoverCulturePublicReadModels } from '@/services/cultureSyncRecovery';
 import { type CultureSyncRunState, readLatestCultureSyncRun } from '@/services/cultureSyncRunRepository';
@@ -123,15 +123,49 @@ const runScheduledSync = async (
   }
 };
 
-const runScheduledDetailRefresh = async (env: RuntimeEnv, ctx: CultureEdgeCacheContext) => {
-  const serviceKey = env.TOUR_API_KEY;
-  if (!serviceKey) return;
+// Purging by event stays useful for small changes. Beyond this, all details are purged with one tag.
+const MAX_PURGED_DETAIL_TAGS = 25;
+
+/** Every hourly step only stores its changes; the public list is rebuilt once for all of them. */
+const publishScheduledChanges = async (
+  env: RuntimeEnv,
+  ctx: CultureEdgeCacheContext,
+  changedCultureIds: ReadonlySet<number>
+) => {
   const d1 = getD1Binding(env);
-  if (!d1) return;
+  if (!d1 || changedCultureIds.size === 0) return;
+
+  try {
+    const publication = await refreshCultureListSnapshotCache({ d1, cache: env.CULTURE_CACHE });
+    if (!publication.published) {
+      logEvent('warn', 'culture.scheduled_changes.publish_failed', { changed: changedCultureIds.size });
+    }
+  } catch (error) {
+    // The next hourly run compares the list with D1 and repairs it.
+    logEvent('warn', 'culture.scheduled_changes.publish_failed', { changed: changedCultureIds.size }, error);
+  }
+  await purgeCultureEdgeCache(
+    ctx,
+    [
+      CULTURE_EDGE_CACHE_TAGS.list,
+      CULTURE_EDGE_CACHE_TAGS.sitemap,
+      ...(changedCultureIds.size > MAX_PURGED_DETAIL_TAGS
+        ? [CULTURE_EDGE_CACHE_TAGS.detail]
+        : Array.from(changedCultureIds, getCultureDetailEdgeCacheTag)),
+    ],
+    'scheduled-changes'
+  );
+};
+
+const runScheduledDetailRefresh = async (env: RuntimeEnv): Promise<number[]> => {
+  const serviceKey = env.TOUR_API_KEY;
+  if (!serviceKey) return [];
+  const d1 = getD1Binding(env);
+  if (!d1) return [];
 
   if (!(await hasStaleCachedTourApiDetails(d1))) {
     logEvent('info', 'culture.detail_refresh.skipped', { reason: 'no-pending-details' });
-    return;
+    return [];
   }
 
   const startedAt = Date.now();
@@ -145,50 +179,24 @@ const runScheduledDetailRefresh = async (env: RuntimeEnv, ctx: CultureEdgeCacheC
       refreshed: result.refreshed,
       durationMs: Date.now() - startedAt,
     });
-    if (result.refreshedCultureIds.length > 0) {
-      try {
-        const publication = await refreshCulturePublicReadModelsAfterDetailRefresh(
-          d1,
-          env.CULTURE_CACHE,
-          result.refreshedCultureIds
-        );
-        if (!publication.published) {
-          logEvent('warn', 'culture.detail_refresh.read_model_publish_failed', {
-            refreshed: result.refreshed,
-          });
-        }
-      } catch (error) {
-        logEvent('warn', 'culture.detail_refresh.read_model_publish_failed', {
-          refreshed: result.refreshed,
-        }, error);
-      }
-
-      await purgeCultureEdgeCache(
-        ctx,
-        [
-          CULTURE_EDGE_CACHE_TAGS.list,
-          ...Array.from(new Set(result.refreshedCultureIds)).map(getCultureDetailEdgeCacheTag),
-        ],
-        'detail-refresh'
-      );
-    }
     return result;
   });
 
   if (!lockedRun.acquired) {
     logEvent('info', 'culture.detail_refresh.skipped', { reason: 'lock-busy' });
-    return;
+    return [];
   }
+  return lockedRun.value.refreshedCultureIds;
 };
 
 /** English text is an extra: whatever goes wrong here must not fail the Korean collection. */
-const runScheduledEnglishSync = async (env: RuntimeEnv, ctx: CultureEdgeCacheContext) => {
+const runScheduledEnglishSync = async (env: RuntimeEnv): Promise<number[]> => {
   const d1 = getD1Binding(env);
   const serviceKey = env.TOUR_API_KEY;
-  if (!d1 || !serviceKey) return;
+  if (!d1 || !serviceKey) return [];
 
   try {
-    if (!(await hasPendingEnglishWork(d1, { canTranslate: Boolean(env.AI) }))) return;
+    if (!(await hasPendingEnglishWork(d1, { canTranslate: Boolean(env.AI) }))) return [];
     const lockedRun = await runWithInitializeLock(env, async heartbeat => {
       const result = await syncCultureEnglish(d1, {
         official: { baseUrl: TOUR_API_ENGLISH_BASE_URL, serviceKey },
@@ -197,33 +205,24 @@ const runScheduledEnglishSync = async (env: RuntimeEnv, ctx: CultureEdgeCacheCon
           if (!(await heartbeat.renew())) throw new Error(INITIALIZE_LOCK_LEASE_LOST_MESSAGE);
         },
       });
-      if (result.changedCultureIds.length === 0) return;
-
-      await refreshCulturePublicReadModelsAfterDetailRefresh(d1, env.CULTURE_CACHE, result.changedCultureIds);
-      await purgeCultureEdgeCache(
-        ctx,
-        [
-          CULTURE_EDGE_CACHE_TAGS.list,
-          CULTURE_EDGE_CACHE_TAGS.sitemap,
-          ...result.changedCultureIds.map(getCultureDetailEdgeCacheTag),
-        ],
-        'english-sync'
-      );
+      return result.changedCultureIds;
     });
     if (!lockedRun.acquired) logEvent('info', 'culture.english.skipped', { reason: 'lock-busy' });
+    return lockedRun.value ?? [];
   } catch (error) {
     logEvent('warn', 'culture.english.failed', {}, error);
+    return [];
   }
 };
 
 /** Also an extra. It fails quietly every hour until the key is approved for the barrier-free service. */
-const runScheduledAccessibilitySync = async (env: RuntimeEnv, ctx: CultureEdgeCacheContext) => {
+const runScheduledAccessibilitySync = async (env: RuntimeEnv): Promise<number[]> => {
   const d1 = getD1Binding(env);
   const serviceKey = env.TOUR_API_KEY;
-  if (!d1 || !serviceKey) return;
+  if (!d1 || !serviceKey) return [];
 
   try {
-    if (!(await hasPendingAccessibilityWork(d1))) return;
+    if (!(await hasPendingAccessibilityWork(d1))) return [];
     const lockedRun = await runWithInitializeLock(env, async heartbeat => {
       const { changedCultureIds, complete, ...summary } = await syncCultureAccessibility(d1, {
         source: { baseUrl: TOUR_API_ACCESSIBILITY_BASE_URL, serviceKey },
@@ -239,16 +238,10 @@ const runScheduledAccessibilitySync = async (env: RuntimeEnv, ctx: CultureEdgeCa
         },
         env.CULTURE_CACHE
       );
-      if (changedCultureIds.length === 0) return;
-
-      await refreshCulturePublicReadModelsAfterDetailRefresh(d1, env.CULTURE_CACHE, changedCultureIds);
-      await purgeCultureEdgeCache(
-        ctx,
-        [CULTURE_EDGE_CACHE_TAGS.list, ...changedCultureIds.map(getCultureDetailEdgeCacheTag)],
-        'accessibility-sync'
-      );
+      return changedCultureIds;
     });
     if (!lockedRun.acquired) logEvent('info', 'culture.accessibility.skipped', { reason: 'lock-busy' });
+    return lockedRun.value ?? [];
   } catch (error) {
     logEvent('warn', 'culture.accessibility.failed', {}, error);
     await writeCultureAccessibilitySyncStatusCache(
@@ -262,6 +255,7 @@ const runScheduledAccessibilitySync = async (env: RuntimeEnv, ctx: CultureEdgeCa
       },
       env.CULTURE_CACHE
     );
+    return [];
   }
 };
 
@@ -281,9 +275,12 @@ export const runCultureScheduledEvent = async (
     if (job === 'detail-refresh') {
       try {
         await runScheduledSync(env, ctx, 'cron-maintenance', MAINTENANCE_SYNC_MAX_AGE_HOURS);
-        await runScheduledDetailRefresh(env, ctx);
-        await runScheduledEnglishSync(env, ctx);
-        await runScheduledAccessibilitySync(env, ctx);
+        const changedCultureIds = new Set([
+          ...(await runScheduledDetailRefresh(env)),
+          ...(await runScheduledEnglishSync(env)),
+          ...(await runScheduledAccessibilitySync(env)),
+        ]);
+        await publishScheduledChanges(env, ctx, changedCultureIds);
       } catch (error) {
         if (hasD1DailyRowReadLimitError(error)) {
           logEvent('warn', 'culture.detail_refresh.skipped', { reason: 'd1-daily-row-read-limit' });

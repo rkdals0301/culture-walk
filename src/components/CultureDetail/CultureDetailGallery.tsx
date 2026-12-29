@@ -250,7 +250,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
               src={currentImageUrl}
               alt={culture.title}
               fill
-              sizes='100vw'
+              unoptimized
               className='select-none object-contain'
               priority
             />

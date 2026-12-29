@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS initialize_sync_locks (
   expires_at TEXT NOT NULL
 );
 
+-- No longer used: snapshots are compared in the Worker. Production still has the empty table.
 CREATE TABLE IF NOT EXISTS culture_sync_staging (
   id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   sync_run_key TEXT NOT NULL,

@@ -62,8 +62,7 @@ export const CULTURE_ENGLISH_JOIN = `
 export const CULTURE_ENGLISH_SUMMARY_SELECT = `
   english.origin AS "enOrigin",
   english.title AS "enTitle",
-  english.place AS "enPlace",
-  english.updated_at AS "enUpdatedAt"
+  english.place AS "enPlace"
 `;
 
 export const CULTURE_ACCESSIBILITY_JOIN = `
@@ -75,8 +74,7 @@ export const CULTURE_ACCESSIBILITY_JOIN = `
 export const CULTURE_ACCESSIBILITY_SELECT = `
   accessibility.basis AS "accessibilityBasis",
   accessibility.place_name AS "accessibilityPlaceName",
-  accessibility.fields_json AS "accessibilityFieldsJson",
-  accessibility.updated_at AS "accessibilityUpdatedAt"
+  accessibility.fields_json AS "accessibilityFieldsJson"
 `;
 
 const parseTextFields = <Field extends string>(
@@ -113,12 +111,6 @@ export const toCultureAccessibility = (row: CultureD1Row): CultureAccessibility 
   if (Object.keys(fields).length === 0) return undefined;
   return { basis: row.accessibilityBasis, placeName: String(row.accessibilityPlaceName ?? ''), fields };
 };
-
-/** Published detail caches are keyed by this, so new translations and accessibility information replace them. */
-export const getCultureSourceRevision = (row: CultureD1Row, sourceModifiedAt: unknown) =>
-  `${sourceModifiedAt ?? ''}${row.enUpdatedAt ? `:en:${String(row.enUpdatedAt)}` : ''}${
-    row.accessibilityUpdatedAt ? `:access:${String(row.accessibilityUpdatedAt)}` : ''
-  }`;
 
 const toNullableString = (value: unknown) => {
   if (typeof value === 'string') return value;

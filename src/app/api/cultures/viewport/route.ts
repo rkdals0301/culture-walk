@@ -84,7 +84,9 @@ export async function GET(request: Request) {
   const level = parseMapLevel(url.searchParams.get('level'));
 
   const readStartedAt = performance.now();
-  const readModel = await getCulturePublicListSnapshot(await getRuntimeDeps());
+  const readModel = await getCulturePublicListSnapshot(await getRuntimeDeps(), {
+    withSearchText: Boolean(filters.searchQuery),
+  });
   const readDurationMs = performance.now() - readStartedAt;
   if (readModel) {
     const computeStartedAt = performance.now();

@@ -225,11 +225,10 @@ test('culture list and detail presentation use distinct formatted types', async 
 });
 
 test('D1 culture projections and row mapping live in repository modules', async () => {
-  const [repository, readModel, syncDetailRepository, detailPublisher, cultureList, cultureListRepository] = await Promise.all([
+  const [repository, readModel, syncDetailRepository, cultureList, cultureListRepository] = await Promise.all([
     readProjectFile('../src/services/cultureD1Repository.ts'),
     readProjectFile('../src/services/cultureReadModel.ts'),
     readProjectFile('../src/services/cultureSyncDetailRepository.ts'),
-    readProjectFile('../src/services/cultureDetailReadModelPublisher.ts'),
     readProjectFile('../src/services/cultureList.ts'),
     readProjectFile('../src/services/cultureListRepository.ts'),
   ]);
@@ -241,12 +240,10 @@ test('D1 culture projections and row mapping live in repository modules', async 
   assert.doesNotMatch(repository, /as unknown as/);
   assert.match(readModel, /cultureD1Repository/);
   assert.match(syncDetailRepository, /cultureD1Repository/);
-  assert.match(detailPublisher, /cultureD1Repository/);
   assert.match(cultureList, /queryCultureListFromD1/);
   assert.match(cultureListRepository, /toCultureListItem/);
   assert.doesNotMatch(readModel, /cultures\.homepage_detail_address AS/);
   assert.doesNotMatch(syncDetailRepository, /cultures\.homepage_detail_address AS/);
-  assert.doesNotMatch(detailPublisher, /details\.common_json AS/);
 });
 
 test('culture service keeps TourAPI normalization separate from domain row mapping', async () => {
@@ -267,7 +264,7 @@ test('culture service keeps TourAPI normalization separate from domain row mappi
   assert.doesNotMatch(domainMapper, /createTourApiSourceKey/);
 });
 
-test('culture list service delegates D1 querying and revision hashing to a repository', async () => {
+test('culture list service delegates D1 querying to a repository', async () => {
   const [service, repository] = await Promise.all([
     readProjectFile('../src/services/cultureList.ts'),
     readProjectFile('../src/services/cultureListRepository.ts'),
@@ -277,8 +274,6 @@ test('culture list service delegates D1 querying and revision hashing to a repos
   assert.match(service, /cultureListRepository/);
   assert.doesNotMatch(service, /SELECT id, classification|Math\.imul/);
   assert.match(repository, /SELECT cultures\.id AS id, cultures\.classification AS classification/);
-  assert.match(repository, /Math\.imul/);
-  assert.match(repository, /createCultureListItemRevision/);
 });
 
 test('local culture reads never fall through to the production public API', async () => {
@@ -289,22 +284,6 @@ test('local culture reads never fall through to the production public API', asyn
   assert.doesNotMatch(service, /fetch\(`\$\{prodUrl\}\/api\/cultures`\)/);
 });
 
-test('culture sync repository delegates staging IO and snapshot mutation to dedicated modules', async () => {
-  const [repository, staging, snapshot] = await Promise.all([
-    readProjectFile('../src/services/cultureSyncRepository.ts'),
-    readProjectFile('../src/services/cultureSyncStaging.ts'),
-    readProjectFile('../src/services/cultureSyncSnapshot.ts'),
-  ]);
-
-  assert.match(repository, /stageCultureRows/);
-  assert.match(repository, /readCultureSnapshotStats/);
-  assert.match(repository, /applyCultureSnapshot/);
-  assert.doesNotMatch(repository, /INSERT INTO culture_sync_staging|UPDATE cultures AS live|DELETE FROM cultures/);
-  assert.match(staging, /retryInsertStagingStatementGroup/);
-  assert.match(snapshot, /UPDATE cultures AS live/);
-  assert.match(snapshot, /DELETE FROM cultures/);
-});
-
 test('detail refresh returns touched ids instead of mutating an array owned by its caller', async () => {
   const [details, scheduledJobs] = await Promise.all([
     readProjectFile('../src/services/cultureSyncDetails.ts'),
@@ -312,9 +291,9 @@ test('detail refresh returns touched ids instead of mutating an array owned by i
   ]);
 
   assert.doesNotMatch(details, /refreshedCultureIds\?:\s*number\[\]/);
-  assert.match(details, /return \{ refreshed, refreshedCultureIds \};/);
-  assert.match(scheduledJobs, /const result = await refreshStaleCachedTourApiDetails/);
-  assert.match(scheduledJobs, /result\.refreshedCultureIds/);
+  assert.match(details, /return \{ refreshed: refreshedCultureIds\.length, refreshedCultureIds \};/);
+  assert.match(scheduledJobs, /await refreshStaleCachedTourApiDetails/);
+  assert.match(scheduledJobs, /lockedRun\.value\.refreshedCultureIds/);
 });
 
 test('manual and scheduled sync paths share one initialize-lock lifecycle helper', async () => {
@@ -331,22 +310,18 @@ test('manual and scheduled sync paths share one initialize-lock lifecycle helper
   assert.doesNotMatch(scheduledJobs, /acquireInitializeLock|startInitializeLockHeartbeat|releaseInitializeLock/);
 });
 
-test('culture detail sync delegates D1 persistence and read-model publishing to dedicated modules', async () => {
-  const [syncDetails, repository, publisher] = await Promise.all([
+test('culture detail sync delegates D1 persistence to a dedicated module', async () => {
+  const [syncDetails, repository] = await Promise.all([
     readProjectFile('../src/services/cultureSyncDetails.ts'),
     readProjectFile('../src/services/cultureSyncDetailRepository.ts'),
-    readProjectFile('../src/services/cultureDetailReadModelPublisher.ts'),
   ]);
 
   assert.match(syncDetails, /readStaleCultureDetailRows/);
   assert.match(syncDetails, /persistCultureDetailRefreshSuccess/);
   assert.match(syncDetails, /persistCultureDetailRefreshFailure/);
-  assert.match(syncDetails, /publishCurrentCultureDetailReadModels/);
   assert.doesNotMatch(syncDetails, /INSERT INTO culture_tour_api_details|UPDATE cultures SET\s*homepage_detail_address|SELECT .*CULTURE_DETAIL_SELECT/);
   assert.match(repository, /INSERT INTO culture_tour_api_details/);
   assert.match(repository, /detail_sync_fail_count = \?/);
-  assert.match(publisher, /CULTURE_DETAIL_SELECT/);
-  assert.match(publisher, /writeCultureDetailCache/);
 });
 
 test('worker entrypoint delegates scheduled and edge-cache behavior to typed server modules', async () => {

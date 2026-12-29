@@ -1,4 +1,5 @@
-export const CULTURE_READ_MODEL_MAX_BYTES = 2_000_000;
+// About 10,000 events. Every Worker instance parses the list, which takes some 10 ms at this size.
+export const CULTURE_READ_MODEL_MAX_BYTES = 4_000_000;
 export const CULTURE_READ_MODEL_WATCH_RATIO = 0.75;
 
 export type CultureReadModelBudgetStatus = 'unknown' | 'healthy' | 'watch' | 'exceeded';

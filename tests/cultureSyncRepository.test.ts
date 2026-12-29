@@ -1,187 +1,146 @@
-import { NewCultureRow } from '@/db/schema';
-import { createCultureContentDifferenceSql, reconcileCulturesViaStaging } from '@/services/cultureSyncRepository';
-import { D1Binding, D1Statement } from '@/services/cultureSyncTypes';
+import type { NewCultureRow } from '@/db/schema';
+import { queryCultureListFromD1 } from '@/services/cultureListRepository';
+import { reconcileCultureSnapshot, toJsonPayloads } from '@/services/cultureSyncRepository';
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-const createRows = (count = 5): NewCultureRow[] =>
+import { createSqliteD1, sqliteTestOptions } from './helpers/sqliteD1';
+
+const createRows = (count: number, prefix = 'tourapi:'): NewCultureRow[] =>
   Array.from({ length: count }, (_, index) => ({
-    sourceKey: `tourapi:${index}`,
+    sourceKey: `${prefix}${index}`,
     title: `문화 행사 ${index}`,
-    startDate: '2026-07-13T00:00:00.000Z',
-    endDate: '2026-07-14T00:00:00.000Z',
+    startDate: '2099-07-13T00:00:00.000Z',
+    endDate: '2099-07-14T00:00:00.000Z',
     place: '서울광장',
     guName: '중구',
-    organizationName: '서울시청',
+    useFee: '요금 정보 확인 필요',
     lat: 37.5665,
     lng: 126.978,
   }));
 
-test('content comparison is null-safe and excludes the source key', () => {
-  const sql = createCultureContentDifferenceSql('existing', 'incoming');
-
-  assert.match(sql, /existing\.title IS NOT incoming\.title/);
-  assert.match(sql, /existing\.lat IS NOT incoming\.lat/);
-  assert.doesNotMatch(sql, /source_key/);
-  assert.doesNotMatch(sql, /is_free|use_fee|homepage_address|program_introduction/);
-  assert.doesNotMatch(sql, /!=|<>/);
-});
-
-test('snapshot updates only changed or inactive rows and reports actual changes', async () => {
-  const preparedQueries: string[] = [];
-  let appliedQueries: string[] = [];
-  const batchSizes: number[] = [];
-  const lifecycleEvents: string[] = [];
-
-  const createStatement = (query: string): D1Statement => ({
-    bind: () => createStatement(query),
-    run: async () => ({}),
-    all: async () => ({
-      results: query.includes('AS staged')
-        ? [
-            {
-              staged: 5,
-              current_source_active: 5,
-              matched: 4,
-              updated: 1,
-              reactivated: 1,
-              deactivated: 1,
-            },
-          ]
-        : [],
-    }),
-  });
-
-  const d1: D1Binding = {
-    prepare: query => {
-      preparedQueries.push(query);
-      return createStatement(query);
-    },
-    batch: async statements => {
-      lifecycleEvents.push('batch');
-      batchSizes.push(statements.length);
-      appliedQueries = preparedQueries.slice(-statements.length);
-      return statements.map(() => ({}));
-    },
+const createFixture = async () => {
+  const { database, d1 } = await createSqliteD1();
+  const read = (sourceKey: string) => database.prepare('SELECT * FROM cultures WHERE source_key = ?').get(sourceKey);
+  const countChanges = async (task: () => Promise<unknown>) => {
+    const total = () => Number(database.prepare('SELECT total_changes() AS count').get()?.count);
+    const before = total();
+    await task();
+    return total() - before;
   };
+  return { database, d1, read, countChanges };
+};
 
-  const stats = await reconcileCulturesViaStaging(d1, createRows(), 'test-run', {
-    beforeEach: async () => {
-      lifecycleEvents.push('beforeEach');
-      return true;
-    },
-    beforeApply: async () => {
-      lifecycleEvents.push('beforeApply');
-    },
-  });
-  const updateQuery = appliedQueries.find(query => query.includes('UPDATE cultures AS live')) ?? '';
-  const deactivateQuery = appliedQueries.find(query => query.includes('SET missing_snapshot_count = missing_snapshot_count + 1,')) ?? '';
-  const legacyDeactivateQuery = appliedQueries.find(
-    query => query.includes('UPDATE cultures') && query.includes('SET is_active = 0,')
-  ) ?? '';
-  const legacyRemoveQuery = appliedQueries.find(
-    query => query.includes('DELETE FROM cultures') && query.includes('source_key NOT LIKE')
-  ) ?? '';
-  const insertQuery = appliedQueries.find(query => query.includes('INSERT INTO cultures')) ?? '';
+test('바뀐 행사만 쓰고 주소로 쓰이는 id와 상세에서 채운 값은 유지한다', sqliteTestOptions, async () => {
+  const { database, d1, read, countChanges } = await createFixture();
+  const rows = createRows(10);
+  assert.equal((await reconcileCultureSnapshot(d1, rows)).inserted, 10);
+  const id = read('tourapi:3')?.id;
+  database.exec("UPDATE cultures SET use_fee = '전석 5,000원' WHERE source_key = 'tourapi:3'");
 
-  assert.deepEqual(stats, {
-    inserted: 1,
-    updated: 1,
-    reactivated: 1,
-    deactivated: 1,
-    staged: 5,
-    skipped: 0,
-  });
-  assert.match(updateQuery, /live\.is_active = 0/);
-  assert.match(updateQuery, /live\.title IS NOT staging\.title/);
-  assert.match(updateQuery, /AND \(\s*live\.is_active = 0\s*OR live\.missing_snapshot_count <> 0\s*OR EXISTS/);
-  assert.match(updateQuery, /staging\.sync_run_key = \?1/);
-  assert.match(insertQuery, /staging\.sync_run_key = \?1/);
-  assert.match(deactivateQuery, /is_active = CASE WHEN missing_snapshot_count \+ 1 >= 2 THEN 0 ELSE 1 END/);
-  assert.match(deactivateQuery, /deactivated_at = CASE WHEN missing_snapshot_count \+ 1 >= 2 THEN CURRENT_TIMESTAMP/);
-  assert.match(deactivateQuery, /staging\.sync_run_key = \?1/);
-  assert.doesNotMatch(deactivateQuery, /COALESCE/);
-  assert.match(legacyDeactivateQuery, /deactivated_at = CURRENT_TIMESTAMP/);
-  assert.match(legacyDeactivateQuery, /source_key IS NULL OR source_key NOT LIKE 'tourapi:%'/);
-  assert.match(legacyRemoveQuery, /WHERE is_active = 0/);
-  assert.match(legacyRemoveQuery, /source_key IS NULL OR source_key NOT LIKE 'tourapi:%'/);
-  assert.ok(appliedQueries.indexOf(legacyDeactivateQuery) < appliedQueries.indexOf(legacyRemoveQuery));
-  assert.deepEqual(batchSizes, [1, 6]);
-  assert.deepEqual(lifecycleEvents, ['beforeEach', 'batch', 'beforeApply', 'batch']);
-  assert.ok(appliedQueries.some(query => query.includes("source_key NOT LIKE 'tourapi:%'")));
-});
+  assert.equal(await countChanges(() => reconcileCultureSnapshot(d1, rows)), 0);
 
-test('already-ended active events do not block a smaller valid seasonal snapshot', async () => {
-  const preparedQueries: string[] = [];
-  let applied = false;
-  let currentActiveDateBound: unknown;
-
-  const createStatement = (query: string, values: unknown[] = []): D1Statement => ({
-    bind: (...nextValues) => createStatement(query, [...values, ...nextValues]),
-    run: async () => ({}),
-    all: async () => {
-      if (query.includes('AS current_source_active')) {
-        currentActiveDateBound = values[1];
-        return {
-          results: [
-            {
-              staged: 8,
-              current_source_active: 10,
-              matched: 0,
-              updated: 0,
-              reactivated: 0,
-              deactivated: 0,
-            },
-          ],
-        };
-      }
-      return { results: [] };
-    },
-  });
-  const d1: D1Binding = {
-    prepare: query => {
-      preparedQueries.push(query);
-      return createStatement(query);
-    },
-    batch: async statements => {
-      if (statements.length === 6) applied = true;
-      return statements.map(() => ({}));
-    },
-  };
-
-  const result = await reconcileCulturesViaStaging(d1, createRows(8), 'seasonal-run');
-  const statsQuery = preparedQueries.find(query => query.includes('AS current_source_active')) ?? '';
-  const baselineQuery = statsQuery.split('AS current_source_active')[0] ?? '';
-
-  assert.match(baselineQuery, /end_date\s*>=\s*\?/);
-  assert.equal(typeof currentActiveDateBound, 'string');
-  assert.equal(result.staged, 8);
-  assert.equal(applied, true);
-});
-
-test('snapshot 보호는 현재 유효 행사의 실제 급감을 계속 차단한다', async () => {
-  let applyReached = false;
-  const createStatement = (query: string): D1Statement => ({
-    bind: () => createStatement(query),
-    run: async () => ({}),
-    all: async () => ({
-      results: query.includes('AS current_source_active')
-        ? [{ staged: 6, current_source_active: 10, matched: 0, updated: 0, reactivated: 0, deactivated: 0 }]
-        : [],
-    }),
-  });
-  const d1: D1Binding = {
-    prepare: query => createStatement(query),
-    batch: async statements => {
-      if (statements.length === 6) applyReached = true;
-      return statements.map(() => ({}));
-    },
-  };
-
-  await assert.rejects(
-    reconcileCulturesViaStaging(d1, createRows(6), 'truncated-run'),
-    /스냅샷 건수가 기존 활성 데이터 대비 급감했습니다/
+  const changed = rows.map(row => (row.sourceKey === 'tourapi:3' ? { ...row, title: '바뀐 "제목"', lat: null } : row));
+  assert.equal(
+    await countChanges(async () =>
+      assert.deepEqual(await reconcileCultureSnapshot(d1, changed), {
+        inserted: 0,
+        updated: 1,
+        reactivated: 0,
+        deactivated: 0,
+      })
+    ),
+    1
   );
-  assert.equal(applyReached, false);
+  assert.equal(read('tourapi:3')?.title, '바뀐 "제목"');
+  assert.equal(read('tourapi:3')?.lat, null);
+  assert.equal(read('tourapi:3')?.id, id);
+  assert.equal(read('tourapi:3')?.use_fee, '전석 5,000원');
+  database.close();
+});
+
+test('두 번 연속 빠진 행사만 숨기고 다시 나타나면 같은 id로 되살린다', sqliteTestOptions, async () => {
+  const { database, d1, read } = await createFixture();
+  const rows = createRows(10);
+  await reconcileCultureSnapshot(d1, rows);
+  const id = read('tourapi:9')?.id;
+
+  assert.equal((await reconcileCultureSnapshot(d1, rows.slice(0, 9))).deactivated, 0);
+  assert.equal(read('tourapi:9')?.is_active, 1);
+  await reconcileCultureSnapshot(d1, rows);
+  assert.equal(read('tourapi:9')?.missing_snapshot_count, 0);
+
+  await reconcileCultureSnapshot(d1, rows.slice(0, 9));
+  assert.equal((await reconcileCultureSnapshot(d1, rows.slice(0, 9))).deactivated, 1);
+  assert.equal(read('tourapi:9')?.is_active, 0);
+  assert.ok(read('tourapi:9')?.deactivated_at);
+
+  assert.equal((await reconcileCultureSnapshot(d1, rows)).reactivated, 1);
+  assert.equal(read('tourapi:9')?.is_active, 1);
+  assert.equal(read('tourapi:9')?.deactivated_at, null);
+  assert.equal(read('tourapi:9')?.id, id);
+  database.close();
+});
+
+test('한 출처의 반영은 다른 출처의 행사를 건드리지 않는다', sqliteTestOptions, async () => {
+  const { database, d1, countChanges } = await createFixture();
+  await reconcileCultureSnapshot(d1, createRows(5));
+  await reconcileCultureSnapshot(d1, createRows(8, 'seoul:'), { sourceKeyPrefix: 'seoul:' });
+  assert.equal(await countChanges(() => reconcileCultureSnapshot(d1, createRows(5))), 0);
+  await assert.rejects(reconcileCultureSnapshot(d1, createRows(8, 'seoul:')), /다른 출처/);
+  assert.equal(database.prepare('SELECT COUNT(*) AS count FROM cultures WHERE is_active = 1').get()?.count, 13);
+  database.close();
+});
+
+test('급감한 스냅샷은 아무것도 쓰지 않지만 이미 끝난 행사는 기준에서 뺀다', sqliteTestOptions, async () => {
+  const { database, d1, countChanges } = await createFixture();
+  await reconcileCultureSnapshot(d1, createRows(10));
+  let applied = false;
+  const beforeApply = async () => {
+    applied = true;
+  };
+  assert.equal(
+    await countChanges(() => assert.rejects(reconcileCultureSnapshot(d1, createRows(6), { beforeApply }), /급감/)),
+    0
+  );
+  assert.equal(applied, false);
+  await assert.rejects(reconcileCultureSnapshot(d1, createRows(4)), /너무 적습니다/);
+
+  database.exec(
+    "UPDATE cultures SET end_date = '2020-01-01T00:00:00.000Z' WHERE source_key IN ('tourapi:8', 'tourapi:9')"
+  );
+  await reconcileCultureSnapshot(d1, createRows(6), { beforeApply });
+  assert.equal(applied, true);
+  database.close();
+});
+
+test('쓰기 직전에 락을 잃으면 반영하지 않는다', sqliteTestOptions, async () => {
+  const { database, d1 } = await createFixture();
+  const beforeApply = async () => {
+    throw new Error('lease lost');
+  };
+  await assert.rejects(reconcileCultureSnapshot(d1, createRows(5), { beforeApply }), /lease lost/);
+  assert.equal(database.prepare('SELECT COUNT(*) AS count FROM cultures').get()?.count, 0);
+  database.close();
+});
+
+test('큰 묶음은 D1 문자열 한도 안에서 나누고 순서와 내용을 지킨다', () => {
+  const values = Array.from({ length: 50 }, (_, index) => [index, '가'.repeat(100)]);
+  const payloads = toJsonPayloads(values, 1_000);
+  assert.ok(payloads.length > 1 && payloads.every(payload => payload.length <= 1_100));
+  assert.deepEqual(
+    payloads.flatMap(payload => JSON.parse(payload) as unknown[]),
+    values
+  );
+  assert.deepEqual(toJsonPayloads([]), []);
+});
+
+test('the public list includes every event when it needs more than one page', sqliteTestOptions, async () => {
+  const { database, d1 } = await createFixture();
+  await reconcileCultureSnapshot(d1, createRows(2_000));
+  const { items, searchIndex } = await queryCultureListFromD1(d1);
+  assert.equal(new Set(items.map(item => item.id)).size, 2_000);
+  assert.equal(searchIndex.size, 2_000);
+  database.close();
 });

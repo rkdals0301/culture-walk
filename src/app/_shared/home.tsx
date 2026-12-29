@@ -71,7 +71,7 @@ const getInitialFeedData = async (): Promise<CultureFeedPage | undefined> => {
 
     const result = buildCultureFeedResult(snapshot.items, INITIAL_FEED_FILTERS);
     const items = result.items.slice(0, INITIAL_FEED_LIMIT);
-    const snapshotRevision = createCultureFeedSnapshotRevision(snapshot.cachedAt, snapshot.revisions, snapshot.items);
+    const snapshotRevision = createCultureFeedSnapshotRevision(snapshot.cachedAt, snapshot.items);
 
     return {
       items: toCultureListItemDtos(items),

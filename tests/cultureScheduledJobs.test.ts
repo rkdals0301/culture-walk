@@ -4,6 +4,7 @@ import { queryCultureListFromD1 } from '@/services/cultureListRepository';
 import { DETAIL_REFRESH_CRON, SYNC_CRON } from '@/services/cultureSyncSchedule';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
+import { createStoredList, LIST_KEY, SEARCH_KEY } from './helpers/readModel';
 import { createSqliteD1, sqliteTestOptions } from './helpers/sqliteD1';
 
 import assert from 'node:assert/strict';
@@ -32,13 +33,10 @@ const createFixture = async (options: {
   }
 
   const expected = await queryCultureListFromD1(fixture.d1);
-  const model = {
-    cachedAt: new Date(now).toISOString(),
-    items: expected.items.map(item => ({ ...item, title: options.staleContent ? '오래된 행사명' : item.title })),
-    revisions: expected.revisions,
-  };
+  const items = expected.items.map(item => ({ ...item, title: options.staleContent ? '오래된 행사명' : item.title }));
   const values = new Map<string, unknown>([
-    ['cultures:read-model:v1', JSON.parse(JSON.stringify(model))],
+    [LIST_KEY, createStoredList(items, new Date(now).toISOString())],
+    [SEARCH_KEY, { cachedAt: new Date(now).toISOString(), texts: Array.from(expected.searchIndex) }],
     ['cultures:sync-health:v1', { completedAt }],
   ]);
   const writes: string[] = [];
@@ -105,9 +103,9 @@ test('a fresh D1 sync repairs different public content even when the cache times
     await runCultureScheduledEvent(event, { DB: fixture.d1, CULTURE_CACHE: fixture.cache, TOUR_API_KEY: 'test' }, {
       cache: { purge: async options => { purges.push(options.tags); return { success: true }; } },
     });
-    const model = fixture.values.get('cultures:read-model:v1') as { items: Array<{ title: string }> };
-    assert.equal(model.items[0].title, '현재 행사');
-    assert.ok(fixture.writes.includes('cultures:read-model:v1'));
+    const model = fixture.values.get(LIST_KEY) as { rows: unknown[][] };
+    assert.ok(model.rows[0].includes('현재 행사'));
+    assert.ok(fixture.writes.includes(LIST_KEY));
     assert.equal(fixture.database.prepare('SELECT COUNT(*) AS count FROM culture_sync_runs').get()?.count, 1);
     assert.equal(fixture.database.prepare('SELECT missing_snapshot_count FROM cultures').get()?.missing_snapshot_count, 0);
     assert.equal(purges.length, 1);
@@ -183,8 +181,8 @@ test('hourly maintenance recovers cache-only failures without incrementing sourc
   try {
     await runCultureScheduledEvent({ ...event, cron: DETAIL_REFRESH_CRON },
       { DB: fixture.d1, CULTURE_CACHE: fixture.cache, TOUR_API_KEY: 'test' }, {});
-    const model = fixture.values.get('cultures:read-model:v1') as { items: Array<{ title: string }> };
-    assert.equal(model.items[0].title, '현재 행사');
+    const model = fixture.values.get(LIST_KEY) as { rows: unknown[][] };
+    assert.ok(model.rows[0].includes('현재 행사'));
     assert.equal(fixture.database.prepare('SELECT COUNT(*) AS count FROM culture_sync_runs').get()?.count, 1);
     assert.equal(fixture.database.prepare('SELECT missing_snapshot_count FROM cultures').get()?.missing_snapshot_count, 0);
   } finally {
@@ -195,13 +193,13 @@ test('hourly maintenance recovers cache-only failures without incrementing sourc
 
 test('a missing public read model is rebuilt without recollecting a successful source', sqliteTestOptions, async () => {
   const fixture = await createFixture();
-  fixture.values.delete('cultures:read-model:v1');
+  fixture.values.delete(LIST_KEY);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async () => { throw new Error('A KV miss must not recollect a successful source'); }) as typeof fetch;
   try {
     await runCultureScheduledEvent(event,
       { DB: fixture.d1, CULTURE_CACHE: fixture.cache, TOUR_API_KEY: 'test' }, {});
-    assert.ok(fixture.values.has('cultures:read-model:v1'));
+    assert.ok(fixture.values.has(LIST_KEY));
     assert.equal(fixture.database.prepare('SELECT COUNT(*) AS count FROM culture_sync_runs').get()?.count, 1);
     assert.equal(fixture.database.prepare('SELECT missing_snapshot_count FROM cultures').get()?.missing_snapshot_count, 0);
   } finally {
