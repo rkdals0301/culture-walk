@@ -1,3 +1,4 @@
+import type { CultureSourceSyncStatus } from '@/cache/kv';
 import type { NewCultureRow } from '@/db/schema';
 import { logEvent } from '@/server/structuredLog';
 import type { TourApiFestivalDetails } from '@/types/culture';
@@ -38,6 +39,14 @@ export type AdditionalCultureSource = {
 
 export type AdditionalSourceSyncStats = Omit<SyncResult, 'runId'>;
 
+/** Only messages written for the sources are safe to publish, without the text an API returned. */
+export const describeSourceSyncError = (error: unknown) => {
+  if (!(error instanceof Error)) return 'unknown';
+  return /^(?:TourAPI|서울 문화행사|KOPIS|대구 문화행사|장소 목록|스냅샷|좌표 데이터)/.test(error.message)
+    ? error.message.replace(/(응답 오류 [\w-]+):[\s\S]*/, '$1').slice(0, 200)
+    : error.name;
+};
+
 /**
  * Reconciles the rows of one additional source as their own snapshot after
  * TourAPI. When the source fails, its existing rows stay untouched and the
@@ -48,7 +57,7 @@ export const syncAdditionalCultureSource = async (
   d1: D1Binding,
   preferredRows: readonly NewCultureRow[],
   options: { beforeApply?: () => Promise<void> } = {}
-): Promise<{ stats: AdditionalSourceSyncStats; rows: NewCultureRow[] } | null> => {
+): Promise<{ stats: AdditionalSourceSyncStats | null; rows: NewCultureRow[]; status: CultureSourceSyncStatus }> => {
   try {
     const fetchedRows = await source.fetchRows(d1);
     // Venues without coordinates cannot be shown on the map or the list,
@@ -88,10 +97,34 @@ export const syncAdditionalCultureSource = async (
       ...stats,
       duplicates: candidateRows.length - rows.length,
     });
-    return { stats, rows };
+    return {
+      stats,
+      rows,
+      status: {
+        source: source.name,
+        checkedAt: new Date().toISOString(),
+        outcome: 'completed',
+        reason: null,
+        fetched: fetchedRows.length,
+        stored: rows.length,
+        located: rows.filter(row => row.lat != null && row.lng != null).length,
+      },
+    };
   } catch (error) {
     if (error instanceof Error && error.message === INITIALIZE_LOCK_LEASE_LOST_MESSAGE) throw error;
     logEvent('warn', 'culture.additional_source.skipped', { source: source.name }, error);
-    return null;
+    return {
+      stats: null,
+      rows: [],
+      status: {
+        source: source.name,
+        checkedAt: new Date().toISOString(),
+        outcome: 'failed',
+        reason: describeSourceSyncError(error),
+        fetched: 0,
+        stored: 0,
+        located: 0,
+      },
+    };
   }
 };

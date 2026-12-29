@@ -1,6 +1,7 @@
 import {
   readCultureAccessibilitySyncStatusCache,
   readCultureReadModelMetadataCache,
+  readCultureSourceSyncStatusCache,
   readCultureSyncHealthMetadataCache,
   getUtf8ByteLength,
   serializeCultureReadModel,
@@ -25,13 +26,39 @@ export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new D
   const snapshotPromise = readCultureReadModelSnapshot(deps.cache);
   const syncHealthPromise = readCultureSyncHealthMetadataCache(deps.cache);
   const accessibilitySyncPromise = readCultureAccessibilitySyncStatusCache(deps.cache);
+  const sourceSyncPromise = readCultureSourceSyncStatusCache(deps.cache);
   const metadata = await metadataPromise;
   const metadataReadDurationMs = performance.now() - metadataReadStartedAt;
-  const [snapshot, syncHealth, accessibilitySync] = await Promise.all([
+  const [snapshot, syncHealth, accessibilitySync, sourceSync] = await Promise.all([
     snapshotPromise,
     syncHealthPromise,
     accessibilitySyncPromise,
+    sourceSyncPromise,
   ]);
+
+  const describeSource = (name: string, keyConfigured: boolean | null) => {
+    const status = sourceSync?.find(({ source }) => source === name);
+    return {
+      source: name,
+      /** Null when the source needs no key of its own. */
+      keyConfigured,
+      lastSync: status
+        ? {
+            checkedAt: status.checkedAt,
+            outcome: status.outcome,
+            reason: status.reason,
+            fetched: status.fetched,
+            stored: status.stored,
+            located: status.located,
+          }
+        : null,
+    };
+  };
+  const sources = [
+    describeSource('seoul', deps.sourceKeys?.seoul ?? false),
+    describeSource('kopis', deps.sourceKeys?.kopis ?? false),
+    describeSource('daegu', null),
+  ];
 
   const itemCount = snapshot?.items.length ?? 0;
   const cachedAt = snapshot?.cachedAt ?? null;
@@ -96,6 +123,7 @@ export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new D
         },
         latestSync,
         accessibilitySync,
+        sources,
       },
     };
   }
@@ -142,6 +170,7 @@ export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new D
       },
       latestSync,
       accessibilitySync,
+      sources,
     },
   };
 };

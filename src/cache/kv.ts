@@ -8,6 +8,7 @@ const CULTURE_SEARCH_INDEX_CACHE_KEY = 'cultures:search:v2';
 const CULTURE_READ_MODEL_METADATA_KEY = 'cultures:read-model-meta:v1';
 const CULTURE_SYNC_HEALTH_KEY = 'cultures:sync-health:v1';
 const CULTURE_ACCESSIBILITY_SYNC_STATUS_KEY = 'cultures:accessibility-sync:v1';
+const CULTURE_SOURCE_SYNC_STATUS_KEY = 'cultures:source-sync:v1';
 const CULTURE_READ_MODEL_TTL_SECONDS = 60 * 60 * 24 * 14;
 const CULTURE_READ_MODEL_MEMORY_TTL_MS = 60 * 1000;
 const UTF8_ENCODER = new TextEncoder();
@@ -34,6 +35,21 @@ export interface CultureAccessibilitySyncStatus {
   places: number;
   matchedEvents: number;
   matchedVenues: number;
+}
+
+/** The last collection of one source next to TourAPI, such as 서울시 문화행사 정보. */
+export interface CultureSourceSyncStatus {
+  source: string;
+  checkedAt: string;
+  outcome: 'completed' | 'failed';
+  /** Why it failed, without internal details. */
+  reason: string | null;
+  /** Events the source returned. */
+  fetched: number;
+  /** Events kept after validation and removal of duplicates. */
+  stored: number;
+  /** Kept events with a position. Only these are public. */
+  located: number;
 }
 
 /**
@@ -174,6 +190,23 @@ const parseCultureAccessibilitySyncStatus = (value: unknown): CultureAccessibili
       }
     : null;
 
+const parseCultureSourceSyncStatuses = (value: unknown): CultureSourceSyncStatus[] | null =>
+  Array.isArray(value) &&
+  value.every(
+    status =>
+      isRecord(status) &&
+      typeof status.source === 'string' &&
+      typeof status.checkedAt === 'string' &&
+      parseStoredDate(status.checkedAt) !== null &&
+      (status.outcome === 'completed' || status.outcome === 'failed') &&
+      (status.reason === null || typeof status.reason === 'string') &&
+      isNonNegativeSafeInteger(status.fetched) &&
+      isNonNegativeSafeInteger(status.stored) &&
+      isNonNegativeSafeInteger(status.located)
+  )
+    ? value
+    : null;
+
 const parseCacheValue = <T>(key: string, value: unknown | null, parse: (value: unknown) => T | null): T | null => {
   if (value === null) return null;
   const parsed = parse(value);
@@ -288,6 +321,16 @@ export const writeCultureAccessibilitySyncStatusCache = async (
   status: CultureAccessibilitySyncStatus,
   cacheOverride?: CultureCacheBinding
 ) => writeKvCache(CULTURE_ACCESSIBILITY_SYNC_STATUS_KEY, status, CULTURE_READ_MODEL_TTL_SECONDS, cacheOverride);
+
+export const readCultureSourceSyncStatusCache = async (cacheOverride?: CultureCacheBinding) => {
+  const value = await readKvCache(CULTURE_SOURCE_SYNC_STATUS_KEY, cacheOverride);
+  return parseCacheValue(CULTURE_SOURCE_SYNC_STATUS_KEY, value, parseCultureSourceSyncStatuses);
+};
+
+export const writeCultureSourceSyncStatusCache = async (
+  statuses: readonly CultureSourceSyncStatus[],
+  cacheOverride?: CultureCacheBinding
+) => writeKvCache(CULTURE_SOURCE_SYNC_STATUS_KEY, statuses, CULTURE_READ_MODEL_TTL_SECONDS, cacheOverride);
 
 /**
  * The search index is written first: a list without it would answer searches from

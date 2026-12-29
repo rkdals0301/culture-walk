@@ -29,6 +29,8 @@ export interface RuntimeDeps {
   d1?: D1Binding;
   cache?: CultureCacheBinding;
   telemetryRateLimiter?: TelemetryRateLimitBinding;
+  /** Whether each source's API key is set. The keys themselves stay out. */
+  sourceKeys?: { seoul: boolean; kopis: boolean };
 }
 
 /** Validated configuration and bindings exposed by the Cloudflare runtime. */
