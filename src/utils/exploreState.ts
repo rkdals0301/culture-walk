@@ -1,5 +1,6 @@
 import type { CultureCategoryKey } from '@/utils/cultureCategory';
 import { type CulturePeriodKey, isCulturePeriodKey } from '@/utils/culturePeriod';
+import { normalizeCultureRegionName } from '@/utils/cultureRegion';
 
 export type MapSortMode = 'date' | 'distance';
 
@@ -134,7 +135,7 @@ export const parseMapExploreStateFromSearch = (search: string): MapExploreUrlSta
   return {
     searchQuery: params.get('q') ?? '',
     mapCategory: isCultureCategoryKey(parsedCategory) ? parsedCategory : 'all',
-    mapRegion: params.get('region')?.trim() || 'all',
+    mapRegion: normalizeCultureRegionName(params.get('region')?.trim() || 'all'),
     mapFreeOnly: params.get('free') === '1',
     mapPeriod: isCulturePeriodKey(parsedPeriod) ? parsedPeriod : 'all',
     sortMode: isMapSortMode(parsedSortMode) ? parsedSortMode : 'date',
