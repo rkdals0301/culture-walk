@@ -27,8 +27,14 @@ const MAX_VENUE_WORDS = 6;
 
 const BRACKETED = /[([（【][^)\]）】]*[)\]）】]/g;
 const VENUE_SEPARATORS = /[,·ㆍ/&~()[\]\n]|\s(?:및|와|과)\s/;
-// Too large for one description to hold wherever the event takes place, such as a mountain, a stream or a district.
-const AREA_NAME = /(?:산|봉|강|천|계곡)$|^[가-힣]{2,4}(?:동|읍|면|리|군|시|구|로|길)$/;
+// Too large for one description to hold wherever the event takes place, such as a mountain, a stream, a campus or a district.
+const AREA_NAME = /(?:산|봉|강|천|계곡|대학교)$|^[가-힣]{2,4}(?:동|읍|면|리|군|시|구|로|길)$/;
+
+// A park's own entry describes its gates and car parks, not the hall inside it that the event uses.
+const PARK_NAME = /공원$/;
+const INDOOR_VENUE = /홀|센터|극장|경기장|체육관|미술관|박물관|아레나|돔|dome/i;
+// Separate buildings whose name starts with the whole name of another venue nearby.
+const SEPARATE_VENUES = ['국립정동극장세실'];
 
 const normalizeName = (value: string) => value.replace(/[^가-힣A-Za-z0-9]/g, '').toLowerCase();
 
@@ -49,6 +55,12 @@ export const getVenueNames = (venue: string) => {
     .filter(name => name.length >= MIN_NAME_LENGTH && !AREA_NAME.test(name))
     .sort((left, right) => right.length - left.length);
 };
+
+const isAnotherBuilding = (name: string, venue: string) =>
+  (PARK_NAME.test(name) && INDOOR_VENUE.test(venue)) ||
+  SEPARATE_VENUES.some(
+    separate => separate !== name && separate.startsWith(name) && normalizeName(venue).includes(separate)
+  );
 
 /** Wrong accessibility information can strand a visitor, so a venue needs both the same name and the same location. */
 export const matchAccessiblePlaces = (
@@ -76,6 +88,7 @@ export const matchAccessiblePlaces = (
       continue;
     }
     for (const name of getVenueNames(candidate.venue)) {
+      if (isAnotherBuilding(name, candidate.venue)) continue;
       const nearest = (venues.get(name) ?? [])
         .map(place => ({ place, distance: calculateDistanceMeters(candidate, place) }))
         .filter(({ distance }) => distance <= MAX_VENUE_DISTANCE_METERS)

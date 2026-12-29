@@ -49,6 +49,18 @@ test('places too large for one description are not used', () => {
   assert.equal(matchVenue('감악산 정상', { title: '감악산' }), undefined);
   assert.equal(matchVenue('청계천 일대', { title: '청계천' }), undefined);
   assert.equal(matchVenue('인사동 거리', { title: '인사동' }), undefined);
+  assert.equal(matchVenue('성신여자대학교 운정그린캠퍼스 (대강당)', { title: '성신여자대학교' }), undefined);
+});
+
+test('a hall does not take over the description of the park around it or of its namesake', () => {
+  assert.equal(matchVenue('올림픽공원 (올림픽홀)', { title: '올림픽공원' }), undefined);
+  assert.equal(matchVenue('올림픽공원 (KSPO DOME(체조경기장))', { title: '올림픽공원' }), undefined);
+  assert.equal(matchVenue('서울어린이대공원 (아트센터)', { title: '서울어린이대공원' }), undefined);
+  assert.ok(matchVenue('운정호수공원 일대', { title: '운정호수공원' }));
+
+  assert.equal(matchVenue('국립정동극장 세실 (구.세실극장)', { title: '국립정동극장' }), undefined);
+  assert.ok(matchVenue('국립정동극장 세실 (구.세실극장)', { title: '국립정동극장 세실' }));
+  assert.ok(matchVenue('국립정동극장 (국립정동극장)', { title: '국립정동극장' }));
 });
 
 test('information registered for the event itself wins over the venue', () => {
