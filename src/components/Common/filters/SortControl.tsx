@@ -18,7 +18,7 @@ export const SortControl = ({ mode, hasLocation, isLocating, onChange, size = 'm
   const { t } = useI18n();
   return (
     <div
-      className='flex shrink-0 border border-transparent bg-[var(--color-surface-chip)]'
+      className='flex shrink-0 bg-[var(--color-surface-chip)]'
       role='group'
       aria-label={t('행사 정렬 방식', 'Sort events')}
     >
@@ -35,7 +35,7 @@ export const SortControl = ({ mode, hasLocation, isLocating, onChange, size = 'm
         )}
       >
         <Calendar className={size === 'sm' ? 'size-3' : 'size-3.5'} strokeWidth={2} />
-        <span>{t('일정순', 'By date')}</span>
+        <span>{t('일정순', 'Date')}</span>
       </button>
       <button
         type='button'
@@ -61,7 +61,7 @@ export const SortControl = ({ mode, hasLocation, isLocating, onChange, size = 'm
         )}
       >
         <Navigation className={size === 'sm' ? 'size-3' : 'size-3.5'} strokeWidth={2} />
-        <span>{t('거리순', 'By distance')}</span>
+        <span>{t('거리순', 'Distance')}</span>
       </button>
     </div>
   );

@@ -79,6 +79,8 @@ test('필터 초기화 뒤 늦게 도착한 위치 결과는 초기화 상태를
   await expect(page.getByRole('heading', { name: '“location-reset-race-no-match” 검색 결과가 없습니다' })).toBeVisible();
 
   await page.getByRole('button', { name: '내 위치' }).click();
+  await page.getByRole('button', { name: '위치 확인 취소' }).click();
+  await page.getByRole('button', { name: '내 위치' }).click();
   await expect(page.getByRole('button', { name: '위치 확인 취소' })).toBeVisible();
   await page.getByRole('button', { name: '필터 조건 초기화' }).click();
   await expect(page.getByLabel('문화행사 검색')).toHaveValue('');

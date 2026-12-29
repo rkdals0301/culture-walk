@@ -13,7 +13,7 @@ interface BottomTabsProps {
 
 const TAB_CLASS_NAME =
   'flex min-h-14 items-center justify-center text-base font-bold focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-4 focus-visible:outline-[var(--color-focus-ring)]';
-const ACTIVE_CLASS_NAME = 'bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]';
+const ACTIVE_CLASS_NAME = 'bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)] focus-visible:[outline-color:currentColor]';
 const IDLE_CLASS_NAME = 'text-[var(--color-text-primary)] hover:bg-[var(--color-surface-chip)]';
 
 /** Phones and tablets switch views here. Desktop uses the header. */

@@ -25,6 +25,7 @@ declare namespace kakao.maps {
   }
 
   class Map {
+    getProjection(): { containerPointFromCoords(position: LatLng): { x: number; y: number } };
     constructor(container: HTMLElement, options: MapOptions);
     getCenter(): LatLng;
     getLevel(): number;

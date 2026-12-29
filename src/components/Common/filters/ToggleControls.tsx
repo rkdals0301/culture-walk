@@ -18,7 +18,7 @@ export const FreeOnlyToggle = ({ isFreeOnly, onToggle, size = 'md' }: FreeOnlyTo
   return (
     <button
       type='button'
-      onClick={onToggle}
+      onClick={onToggle} data-action='free'
       aria-pressed={isFreeOnly}
       className={clsx(
         'flex shrink-0 items-center gap-1.5 border font-bold transition-all',
@@ -65,7 +65,7 @@ export const LocationToggle = ({
     <button
       type='button'
       onClick={onToggle}
-      disabled={isLocating}
+      data-action='location'
       aria-pressed={ariaPressed ?? isActive}
       aria-label={effectiveLabel}
       title={title ?? effectiveLabel}
@@ -73,12 +73,12 @@ export const LocationToggle = ({
       className={clsx(
         'flex shrink-0 items-center justify-center border font-bold transition-all',
         size === 'sm' ? 'min-h-11 gap-1 px-2.5 text-[0.8125rem]' : 'min-h-11 gap-1.5 px-3 text-sm',
-        compact && 'px-2',
+        compact && 'min-w-11 px-2',
         isActive
           ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]'
           : 'border-transparent bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)] hover:text-[var(--color-text-primary)]',
         isLocating &&
-          'cursor-pointer border-[var(--color-disabled-border)] bg-[var(--color-interactive-disabled)] text-[var(--color-text-disabled)]'
+          'cursor-pointer border-[var(--color-border-control)]'
       )}
     >
       <Compass
@@ -88,7 +88,7 @@ export const LocationToggle = ({
       {!compact && (
         <span>
           {isLocating
-            ? t('확인 중...', 'Checking...')
+            ? t('취소', 'Cancel')
             : isActive
               ? t('내 주변', 'Near me')
               : t('내 위치', 'My location')}
@@ -108,7 +108,7 @@ export const ResetFiltersButton = ({ onReset, size = 'md' }: ResetFiltersButtonP
   return (
     <button
       type='button'
-      onClick={onReset}
+      onClick={onReset} data-action='reset' title={t('필터 조건 초기화', 'Reset filters')}
       className={clsx(
         'flex shrink-0 items-center gap-1 font-bold text-[var(--color-brand-primary)] transition-colors hover:bg-[var(--color-surface-chip)]',
         size === 'sm' ? 'min-h-11 px-2 text-[0.8125rem]' : 'min-h-11 px-3 text-sm'

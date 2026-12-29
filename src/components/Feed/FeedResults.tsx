@@ -48,7 +48,7 @@ const FeedResults = ({
   const { t } = useI18n();
   return (
     <section
-      className='mx-auto max-w-[90rem] px-4 pb-10 pt-3 sm:px-6 lg:px-8 lg:pt-5'
+      className='explore-frame pb-10 pt-2 sm:pt-4 lg:pt-5'
       aria-labelledby='feed-results-title'
     >
       <h2 id='feed-results-title' className='sr-only'>

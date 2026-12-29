@@ -17,7 +17,7 @@ const MapSearchField = ({ id, value, onChange, compact = false }: MapSearchField
   return (
     <form
       role='search'
-      className={`focus-within:ring-[var(--color-brand-primary)]/20 flex items-center border border-[var(--color-input-border)] bg-[var(--color-input-bg)] shadow-2xs transition-all focus-within:border-[var(--color-brand-primary)] focus-within:ring-2 ${
+      className={`focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)] flex items-center border border-[var(--color-input-border)] bg-[var(--color-input-bg)] ${
         compact ? 'h-11 gap-2 px-3' : 'h-11 gap-2.5 px-3.5'
       }`}
       onSubmit={event => {
@@ -36,9 +36,7 @@ const MapSearchField = ({ id, value, onChange, compact = false }: MapSearchField
         autoComplete='off'
         spellCheck={false}
         enterKeyHint='search'
-        className={`min-w-0 flex-1 bg-transparent font-medium placeholder:text-[var(--color-text-secondary)] ${
-          compact ? 'text-base sm:text-xs' : 'text-base sm:text-sm'
-        }`}
+        className='min-w-0 flex-1 bg-transparent text-base font-medium placeholder:text-[var(--color-text-tertiary)] lg:text-sm focus:outline-none'
       />
       {value && (
         <button

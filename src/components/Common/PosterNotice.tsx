@@ -15,18 +15,18 @@ export const POSTER_NOTICE_ACTION =
 /** Empty and error states, pasted up as one black poster. */
 export const PosterNotice = ({ lettering, title, heading: Heading = 'h2', children }: PosterNoticeProps) => (
   <div className='max-w-3xl bg-[var(--color-brand-primary)] p-5 text-[var(--color-brand-on-primary)] sm:p-8'>
-    <p aria-hidden='true' className='font-poster text-[clamp(4rem,21vw,9rem)] leading-[0.95] tracking-[-0.03em]'>
+    <p aria-hidden='true' className='font-poster text-[clamp(3rem,min(18vw,12svh),8rem)] leading-[0.95] tracking-[-0.03em]'>
       {lettering.split('\n').map(line => (
         <span key={line} className='block'>
           {line}
         </span>
       ))}
     </p>
-    <Heading className='mt-6 text-xl font-extrabold leading-snug sm:text-2xl'>{title}</Heading>
+    <Heading className='mt-4 text-xl sm:mt-6 font-extrabold leading-snug sm:text-2xl'>{title}</Heading>
     <div className='mt-2 max-w-[42ch] text-base leading-relaxed'>{children}</div>
   </div>
 );
 
 export const PosterNoticeActions = ({ children }: { children: ReactNode }) => (
-  <div className='mt-6 flex flex-wrap gap-2'>{children}</div>
+  <div className='mt-4 flex sm:mt-6 flex-wrap gap-2'>{children}</div>
 );
