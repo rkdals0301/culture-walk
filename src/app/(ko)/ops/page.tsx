@@ -1,6 +1,6 @@
 import InfoPageShell from '@/components/Info/InfoPageShell';
 import { getRuntimeDeps } from '@/server/cloudflare';
-import { getPublicHealthReport } from '@/server/publicHealth';
+import { getPublicHealthReport, type PublicHealthReport } from '@/server/publicHealth';
 
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -35,6 +35,18 @@ const formatBytes = (value: number | null) => {
   return `${(value / 1024).toFixed(1)} KB`;
 };
 
+const SOURCE_LABELS: Record<string, string> = { seoul: '서울 문화행사', kopis: 'KOPIS 전국 공연', daegu: '대구 공연·전시' };
+
+const describeSource = ({ keyConfigured, lastSync }: PublicHealthReport['body']['sources'][number]) => {
+  const key = keyConfigured === null ? '키 필요 없음' : keyConfigured ? '키 있음' : '키 없음';
+  if (!lastSync) return `${key} · 수집 기록 없음`;
+  const result =
+    lastSync.outcome === 'failed'
+      ? `실패 · ${lastSync.reason ?? '원인 미상'}`
+      : `${lastSync.fetched.toLocaleString('ko-KR')}건 수집, ${lastSync.stored.toLocaleString('ko-KR')}건 저장, ${lastSync.located.toLocaleString('ko-KR')}건 위치 확인`;
+  return `${key} · ${result} · ${formatDateTime(lastSync.checkedAt)}`;
+};
+
 const OpsPage = async () => {
   const report = await getPublicHealthReport(await getRuntimeDeps());
   const health = report.body;
@@ -59,6 +71,7 @@ const OpsPage = async () => {
       value:
         health.readModel.ageHours === null ? '확인 불가' : `${health.readModel.ageHours.toFixed(1)}시간`,
     },
+    ...health.sources.map(source => ({ label: SOURCE_LABELS[source.source], value: describeSource(source) })),
     { label: '무장애 정보 수집', value: accessibilityLabel },
     { label: 'read model 크기', value: formatBytes(health.readModel.serializedBytes) },
     {

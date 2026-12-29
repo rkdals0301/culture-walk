@@ -108,5 +108,6 @@ export const getRuntimeDeps = async (): Promise<RuntimeDeps> => {
     d1: env.DB,
     cache: env.CULTURE_CACHE,
     telemetryRateLimiter: env.CLIENT_TELEMETRY_RATE_LIMITER,
+    sourceKeys: { seoul: Boolean(env.SEOUL_OPEN_API_KEY?.trim()), kopis: Boolean(env.KOPIS_API_KEY?.trim()) },
   };
 };

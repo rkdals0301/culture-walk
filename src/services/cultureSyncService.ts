@@ -1,6 +1,10 @@
 import { refreshCultureListSnapshotCache } from '@/services/cultureList';
 import { mapTourApiFestivalToCulture } from '@/services/cultureService';
-import { writeCultureSyncHealthMetadataCache } from '@/cache/kv';
+import {
+  type CultureSourceSyncStatus,
+  writeCultureSourceSyncStatusCache,
+  writeCultureSyncHealthMetadataCache,
+} from '@/cache/kv';
 import type { RuntimeDeps } from '@/server/runtimeTypes';
 import { logEvent } from '@/server/structuredLog';
 
@@ -72,6 +76,7 @@ export const syncCultures = async (
 
     const preferredRows = [...deduplicatedRows];
     const additionalStats: AdditionalSourceSyncStats[] = [];
+    const sourceStatuses: CultureSourceSyncStatus[] = [];
     for (const source of options.additionalSources ?? []) {
       const synced = await syncAdditionalCultureSource(
         source,
@@ -79,10 +84,14 @@ export const syncCultures = async (
         preferredRows,
         options
       );
-      if (!synced) continue;
+      sourceStatuses.push(synced.status);
+      if (!synced.stats) continue;
       preferredRows.push(...synced.rows);
       additionalStats.push(synced.stats);
     }
+
+    // For the status page only, and a failed KV write does not throw.
+    await writeCultureSourceSyncStatusCache(sourceStatuses, options.cache);
 
     // The D1 snapshot is already authoritative at this point. Cache warming is
     // best-effort so a temporary quota/network problem must not roll back a

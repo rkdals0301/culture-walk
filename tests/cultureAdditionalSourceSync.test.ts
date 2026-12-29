@@ -68,6 +68,7 @@ test('서울 문화행사가 TourAPI와 함께 공개되고 중복·좌표 없�
     'cultures:list:v2',
     'cultures:read-model-meta:v1',
     'cultures:search:v2',
+    'cultures:source-sync:v1',
     'cultures:sync-health:v1',
   ]);
   database.close();
