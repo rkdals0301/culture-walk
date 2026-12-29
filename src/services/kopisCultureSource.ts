@@ -146,7 +146,7 @@ const readKnownPerformances = async (d1: D1Binding) => {
       place: String(row.place ?? ''),
       lat: row.lat == null ? null : Number(row.lat),
       lng: row.lng == null ? null : Number(row.lng),
-      guName: row.guName == null ? null : String(row.guName),
+      guName: resolveRegionName(row.guName == null ? undefined : String(row.guName)),
       registrationDate: row.registrationDate == null ? null : String(row.registrationDate),
     };
     byKey.set(String(row.sourceKey), known);
