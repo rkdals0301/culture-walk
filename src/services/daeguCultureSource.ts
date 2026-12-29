@@ -69,14 +69,17 @@ const toImageUrl = (value?: string) => {
 
 export const mapDaeguCultureDetail = (item: DaeguCultureItem): TourApiFestivalDetails => {
   const homepage = extractTourApiUrl(item.homepage);
-  const contact = toPlainText(item.contact);
+  // Small organisers often enter a personal mobile number. Any other number remains.
+  const contact = toPlainText(item.contact)
+    .replace(/(?<!\d)01\d[-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, '')
+    .replace(/^[\s,/()]+|[\s,/(]+$/g, '')
+    .replace(/^([^(]*)\)$/, '$1');
   const fee = item.pay?.trim() ?? '';
   return {
     common: { overview: toDescription(item.content), homepage },
     intro: {
       sponsor1: toPlainText(item.host),
-      // Small organisers often enter a personal mobile number. The homepage remains.
-      sponsor1tel: /01\d[-.\s]?\d{3,4}/.test(contact) ? '' : contact,
+      sponsor1tel: contact,
       eventplace: toPlainText(item.place),
       usetimefestival: combineFee(item.pay_gubun, /^\d+$/.test(fee) ? (Number(fee) ? `${fee}원` : '') : fee),
     },

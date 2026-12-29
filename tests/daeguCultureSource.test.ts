@@ -54,6 +54,9 @@ test('대구 요금과 연락처를 정리하고 개인 휴대전화 번호는 �
   assert.equal(read({ pay_gubun: '', pay: '1000' }).usetimefestival, '1000원');
   assert.equal(read({ pay_gubun: '유료', pay: '' }).usetimefestival, '유료');
   assert.equal(read({ contact: '010-0000-0000' }).sponsor1tel, '');
+  assert.equal(read({ contact: '010-00000000, 01000000000' }).sponsor1tel, '');
+  assert.equal(read({ contact: '010-0000-0000(053-430-5654)' }).sponsor1tel, '053-430-5654');
+  assert.equal(read({ contact: '053-430-5654, 010-0000-0000' }).sponsor1tel, '053-430-5654');
   assert.equal(read({}).sponsor1tel, '053-430-5654');
 });
 
