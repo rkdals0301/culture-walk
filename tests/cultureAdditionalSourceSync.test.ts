@@ -100,3 +100,18 @@ test('서울 문화행사가 실패하거나 급감해도 기존 행사와 TourA
   );
   database.close();
 });
+
+test('접수일이 같아도 서울 행사의 요금이 바뀌면 상세를 다시 저장한다', sqliteTestOptions, async () => {
+  const { d1, database } = await createSqliteD1();
+  const read = () => database.prepare("SELECT use_fee AS fee FROM cultures WHERE source_key = 'seoul:1'").get()?.fee;
+  let list = concerts(6);
+
+  await withFetch(createHandler(() => seoulResponse(list)), async () => {
+    await run(d1);
+    assert.equal(read(), '무료');
+    list = [createSeoulItem('1', { TITLE: '음악회 0번', IS_FREE: '유료', USE_FEE: '15,000원' }), ...concerts(6).slice(1)];
+    await run(d1);
+    assert.equal(read(), '15,000원');
+  });
+  database.close();
+});

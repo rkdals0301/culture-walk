@@ -227,10 +227,24 @@ export const mapSeoulCultureDetail = (item: SeoulCultureItem): TourApiFestivalDe
   };
 };
 
+/**
+ * RGSTDATE is only the day an event was submitted, but this value also decides
+ * whether stored details are stale. The time of day is derived from the content
+ * so that edited fees, hours or links are picked up.
+ */
+const toRevisionDate = (item: SeoulCultureItem, details: TourApiFestivalDetails) => {
+  const registeredAt = parseTourApiDateToIso(toApiDate(item.RGSTDATE)) ?? '2000-01-01T00:00:00.000Z';
+  const content = JSON.stringify(details);
+  let hash = 0;
+  for (let index = 0; index < content.length; index += 1) hash = (hash * 31 + content.charCodeAt(index)) >>> 0;
+  return new Date(Date.parse(registeredAt) + (hash % 86_400_000)).toISOString();
+};
+
 export const mapSeoulCultureItem = (code: string, item: SeoulCultureItem): NewCultureRow => {
   const startDate = toApiDate(item.STRTDATE);
   const endDate = toApiDate(item.END_DATE);
   const district = item.GUNAME?.trim();
+  const details = mapSeoulCultureDetail(item);
 
   return {
     sourceKey: createSeoulCultureSourceKey(code),
@@ -244,10 +258,10 @@ export const mapSeoulCultureItem = (code: string, item: SeoulCultureItem): NewCu
     lng: toCoordinate(item.LOT),
     mainImage: toImageUrl(item.MAIN_IMG),
     place: toPlainText(item.PLACE) || null,
-    registrationDate: parseTourApiDateToIso(toApiDate(item.RGSTDATE)),
+    registrationDate: toRevisionDate(item, details),
     themeClassification: toPlainText(item.CODENAME) || null,
     title: toPlainText(item.TITLE) || null,
-    ...createTourApiDetailSummary(mapSeoulCultureDetail(item)),
+    ...createTourApiDetailSummary(details),
   };
 };
 
