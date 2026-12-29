@@ -69,6 +69,14 @@ test('유효하지 않은 지도 카메라 URL은 복원하지 않는다', () =>
   assert.equal(partial?.mapCamera, null);
 });
 
+test('옛 도 이름을 사용하는 지도 링크는 현재 지역 필터를 복원한다', () => {
+  const params = new URLSearchParams({ region: '전라북도' });
+  const state = parseMapExploreStateFromSearch(params.toString());
+  assert.ok(state);
+  assert.equal(state.mapRegion, '전북');
+  assert.equal(new URLSearchParams(serializeMapExploreStateToSearch(state)).get('region'), '전북');
+});
+
 test('탐색 조건이 없는 URL은 복원하지 않는다', () => {
   assert.equal(parseMapExploreStateFromSearch(''), null);
   assert.equal(parseMapExploreStateFromSearch('?foo=bar'), null);

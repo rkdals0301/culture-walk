@@ -7,6 +7,7 @@ import {
   isFreeCultureListItem,
 } from '@/services/cultureFeed';
 import { filterCurrentCultureListItems } from '@/services/cultureList';
+import { buildCultureMapResponseFromSnapshot } from '@/services/cultureMap';
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -197,6 +198,30 @@ test('문화 피드 결과는 필터 목록·무료 수·지역 옵션을 한 �
   assert.deepEqual(result.items.map(item => item.id), [1, 2, 3]);
   assert.equal(result.freeCount, 1);
   assert.deepEqual(result.regionOptions, ['부산', '서울']);
+});
+
+test('기존 스냅샷의 옛 지역명을 피드와 지도에서 현재 지역명과 함께 조회한다', () => {
+  const mixedRegions = [
+    createCulture({ id: 51, guName: '강원 춘천시' }),
+    createCulture({ id: 52, guName: '강원도 강릉시' }),
+    createCulture({ id: 53, guName: '전라북도 전주시' }),
+    createCulture({ id: 54, guName: '제주도 서귀포시' }),
+  ];
+  const filters = { searchQuery: '', category: 'all' as const, region: '강원', freeOnly: false };
+  const result = buildCultureFeedResult(mixedRegions, filters);
+
+  assert.deepEqual(result.regionOptions, ['강원', '전북', '제주']);
+  assert.deepEqual(result.items.map(item => item.id), [51, 52]);
+
+  const legacyFilters = { ...filters, region: '강원도' };
+  assert.equal(createCultureFeedFilterKey(legacyFilters), createCultureFeedFilterKey(filters));
+  const map = buildCultureMapResponseFromSnapshot(mixedRegions, {
+    filters: legacyFilters,
+    bounds: { swLat: 33, swLng: 124, neLat: 39, neLng: 132 },
+    level: 4,
+  });
+  assert.deepEqual(map.regionOptions, result.regionOptions);
+  assert.equal(map.viewportCount, 2);
 });
 
 test('검색 점수가 같은 행사는 입력 순서를 유지하고 원본 목록을 변경하지 않는다', () => {

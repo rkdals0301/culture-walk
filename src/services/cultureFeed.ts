@@ -2,6 +2,7 @@ import { CultureCategoryKey, matchesCultureCategory } from '@/utils/cultureCateg
 import type { MapSortMode } from '@/utils/exploreState';
 import { getCulturePriceTone } from '@/utils/cultureDisplayUtils';
 import { normalizeDateKey } from '@/utils/culturePeriod';
+import { normalizeCultureRegionName } from '@/utils/cultureRegion';
 import { normalizeSearchText } from '@/utils/searchText';
 import { sortCulturesByDistance } from '@/utils/cultureSort';
 import { CultureListItem, CultureSearchableListItem } from '@/types/culture';
@@ -69,7 +70,7 @@ export const isFreeCultureListItem = (culture: Pick<CultureListItem, 'isFree' | 
 export const normalizeCultureFeedFilters = (filters: CultureFeedFilters): CultureFeedFilters => ({
   searchQuery: filters.searchQuery.trim().slice(0, MAX_SEARCH_LENGTH),
   category: filters.category,
-  region: filters.region.trim().slice(0, MAX_REGION_LENGTH),
+  region: normalizeCultureRegionName(filters.region.trim().slice(0, MAX_REGION_LENGTH)),
   freeOnly: filters.freeOnly,
   dateFrom: normalizeDateKey(filters.dateFrom),
   dateTo: normalizeDateKey(filters.dateTo),
@@ -112,10 +113,6 @@ const matchesCultureFeedFilters = (
     return false;
   }
 
-  if (filters.region !== 'all' && (culture.guName ?? '').split(/\s+/)[0] !== filters.region) {
-    return false;
-  }
-
   if (filters.freeOnly && !isFreeCultureListItem(culture)) {
     return false;
   }
@@ -144,12 +141,15 @@ export const buildCultureFeedResult = (
   let freeCount = 0;
 
   for (const culture of items) {
-    const region = (culture.guName ?? '').split(/\s+/)[0];
+    const region = normalizeCultureRegionName(culture.guName?.trim().split(/\s+/, 1)[0] ?? '');
     if (region) {
       regionSet.add(region);
     }
 
-    if (!matchesCultureFeedFilters(culture, normalized, queryTokens)) {
+    if (
+      (normalized.region !== 'all' && region !== normalized.region) ||
+      !matchesCultureFeedFilters(culture, normalized, queryTokens)
+    ) {
       continue;
     }
 
