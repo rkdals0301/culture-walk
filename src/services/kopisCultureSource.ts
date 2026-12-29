@@ -102,7 +102,7 @@ const toImageUrl = (value: string) => {
   const imageUrl = extractTourApiUrl(value);
   if (!imageUrl) return null;
   const url = new URL(imageUrl);
-  if (url.hostname.replace(/^www\./, '') !== IMAGE_HOST) return null;
+  if (url.hostname.replace(/^www\./, '') !== IMAGE_HOST || !url.pathname.startsWith('/upload/')) return null;
   return `https://${IMAGE_HOST}${url.pathname}${url.search}`;
 };
 

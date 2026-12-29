@@ -4,7 +4,7 @@ import { KAKAO_MAPS_SDK_ORIGIN, createKakaoMapsSdkUrl, isValidKakaoMapsAppKey } 
 
 import { preconnect, preload } from 'react-dom';
 
-const KAKAO_MAPS_TILE_ORIGINS = ['https://t1.daumcdn.net', 'https://mts.daumcdn.net'] as const;
+const KAKAO_MAPS_TILE_ORIGINS = ['https://t1.kakaocdn.net', 'https://mts.kakaocdn.net'] as const;
 
 interface MapResourceHintsProps {
   kakaoMapAppKey?: string | null;
