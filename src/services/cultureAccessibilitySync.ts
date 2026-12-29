@@ -18,6 +18,8 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const LIST_PAGE_SIZE = 500;
 const LIST_PAGE_LIMIT = 60;
 const DETAIL_LIMIT = 60;
+/** One missing row in thousands must not stop every event from being linked. */
+const LIST_SHORTFALL_RATIO = 0.01;
 /** Attractions, cultural facilities, events, sports and shopping. Lodging, restaurants and courses host no events. */
 const CONTENT_TYPE_IDS = ['12', '14', '15', '28', '38'];
 
@@ -48,8 +50,9 @@ export const describeAccessibilitySyncError = (error: unknown) => {
 const fetchAccessiblePlaces = async (
   options: AccessibilitySyncOptions,
   deadlineAt: number
-): Promise<AccessiblePlace[]> => {
+): Promise<{ places: AccessiblePlace[]; missing: number }> => {
   const places: AccessiblePlace[] = [];
+  let missing = 0;
   for (const contentTypeId of CONTENT_TYPE_IDS) {
     const contentIds = new Set<string>();
     let totalCount = 0;
@@ -86,15 +89,17 @@ const fetchAccessiblePlaces = async (
       }
       pageNo += 1;
     } while ((pageNo - 1) * LIST_PAGE_SIZE < totalCount);
-    // A partial list would make information disappear from events that still have it.
-    if (contentIds.size !== totalCount) {
+    // The source repeats or drops a row between pages now and then. More than that is a broken answer.
+    const shortfall = Math.max(0, totalCount - contentIds.size);
+    if (shortfall > Math.floor(totalCount * LIST_SHORTFALL_RATIO)) {
       throw new Error(
         `Barrier-free list is incomplete. type=${contentTypeId}, expected=${totalCount}, received=${contentIds.size}`
       );
     }
+    missing += shortfall;
   }
   if (places.length === 0) throw new Error('Barrier-free list is empty');
-  return places;
+  return { places, missing };
 };
 
 /** The source ends most values with a fixed "_무장애 편의시설" tag that says nothing to a reader. */
@@ -123,7 +128,8 @@ export const hasPendingAccessibilityWork = async (d1: D1Binding, now?: Date) => 
 /** Once a day, links events to the Korea Tourism Organization's barrier-free entries. */
 export const syncCultureAccessibility = async (d1: D1Binding, options: AccessibilitySyncOptions) => {
   const deadlineAt = Date.now() + RUN_DEADLINE_MS;
-  const places = await fetchAccessiblePlaces(options, deadlineAt);
+  const { places, missing } = await fetchAccessiblePlaces(options, deadlineAt);
+  const listedIds = new Set(places.map(place => place.contentId));
 
   const active = await d1
     .prepare(
@@ -166,7 +172,23 @@ export const syncCultureAccessibility = async (d1: D1Binding, options: Accessibi
     const match = matches.get(sourceKey);
     if (!match) {
       if (!row.sourceVersion) continue;
+      const storedId = String(row.sourceVersion).split(':')[1] ?? '';
       await options.beforeEach?.();
+      if (missing > 0 && /^\d+$/.test(storedId) && !listedIds.has(storedId)) {
+        // The place may be the row the list left out, so ask for it directly before taking it down.
+        if (Date.now() >= deadlineAt || detailRequests.size >= DETAIL_LIMIT) {
+          pending += 1;
+          continue;
+        }
+        try {
+          if (Object.keys(await fetchFields(storedId)).length > 0) continue;
+        } catch (error) {
+          failed += 1;
+          failure ??= error;
+          logEvent('warn', 'culture.accessibility.detail_failed', { sourceKey }, error);
+          continue;
+        }
+      }
       await d1.prepare('DELETE FROM culture_accessibility WHERE source_key = ?').bind(sourceKey).run();
       changed.push(Number(row.id));
       removed += 1;
@@ -205,6 +227,7 @@ export const syncCultureAccessibility = async (d1: D1Binding, options: Accessibi
   const summary = { places: places.length, matchedEvents, matchedVenues: matches.size - matchedEvents };
   logEvent('info', 'culture.accessibility.completed', {
     ...summary,
+    missing,
     events: rows.length,
     changed: changed.length,
     removed,

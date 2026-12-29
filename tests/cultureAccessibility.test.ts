@@ -1,5 +1,5 @@
-import { type AccessiblePlace, matchAccessiblePlaces } from '@/services/cultureAccessibilityMatch';
 import { readCultureAccessibilitySyncStatusCache, writeCultureAccessibilitySyncStatusCache } from '@/cache/kv';
+import { type AccessiblePlace, matchAccessiblePlaces } from '@/services/cultureAccessibilityMatch';
 import {
   describeAccessibilitySyncError,
   hasPendingAccessibilityWork,
@@ -194,6 +194,41 @@ test('an unapproved key or a partial list keeps what is already published', sqli
   assert.equal(await hasPendingAccessibilityWork(d1, now), true);
   database.close();
 });
+
+test(
+  'a list one row short still links events and keeps a place that is only missing from it',
+  sqliteTestOptions,
+  async () => {
+    const { d1, database } = await createFixture();
+    database.exec(`INSERT INTO culture_accessibility VALUES
+    ('tourapi:2', 'event', '행사 2', 'event:2:v1', '{"elevator":"엘리베이터 있음"}', '2026-12-28')`);
+    const others = Array.from({ length: 198 }, (_, index) => ({
+      ...listItem,
+      contentid: String(1000 + index),
+      title: `다른 곳 ${index}`,
+    }));
+    let stillThere = true;
+    await withSource(
+      (operation, url) => {
+        if (operation === 'detailWithTour2') {
+          if (url.searchParams.get('contentId') === '2' && !stillThere) return { items: [] };
+          return { items: [{ elevator: '엘리베이터 있음' }] };
+        }
+        if (url.searchParams.get('contentTypeId') !== '14') return { items: [] };
+        return { items: [listItem, ...others], totalCount: 200 };
+      },
+      async () => {
+        assert.deepEqual((await syncCultureAccessibility(d1, { source, now })).changedCultureIds.sort(), [1, 3]);
+        assert.ok((await getCulturePublicRead(2, { d1 })).culture?.accessibility);
+        assert.equal(await hasPendingAccessibilityWork(d1, now), false);
+
+        stillThere = false;
+        assert.deepEqual((await syncCultureAccessibility(d1, { source, now: nextDay })).changedCultureIds, [2]);
+      }
+    );
+    database.close();
+  }
+);
 
 test('the last result is kept for the status page without internal details', async () => {
   assert.equal(describeAccessibilitySyncError(new Error('TourAPI 요청 실패: HTTP 403')), 'TourAPI 요청 실패: HTTP 403');
