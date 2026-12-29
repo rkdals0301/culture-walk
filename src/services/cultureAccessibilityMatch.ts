@@ -27,11 +27,13 @@ const MAX_VENUE_WORDS = 6;
 
 const BRACKETED = /[([（【][^)\]）】]*[)\]）】]/g;
 const VENUE_SEPARATORS = /[,·ㆍ/&~()[\]\n]|\s(?:및|와|과)\s/;
-// Too large for one description to hold wherever the event takes place, such as a mountain, a stream, a campus or a district.
-const AREA_NAME = /(?:산|봉|강|천|계곡|대학교)$|^[가-힣]{2,4}(?:동|읍|면|리|군|시|구|로|길)$/;
+// Too large for one description to hold wherever the event takes place, such as a mountain, a stream or a district.
+const AREA_NAME = /(?:산|봉|강|천|계곡)$|^[가-힣]{2,4}(?:동|읍|면|리|군|시|구|로|길)$/;
 
 // A park's own entry describes its gates and car parks, not the hall inside it that the event uses.
 const PARK_NAME = /공원$/;
+// Every building of a campus would share one description.
+const CAMPUS_NAME = /대학교$/;
 const INDOOR_VENUE = /홀|센터|극장|경기장|체육관|미술관|박물관|아레나|돔|dome/i;
 // Separate buildings whose name starts with the whole name of another venue nearby.
 const SEPARATE_VENUES = ['국립정동극장세실'];
@@ -57,6 +59,7 @@ export const getVenueNames = (venue: string) => {
 };
 
 const isAnotherBuilding = (name: string, venue: string) =>
+  CAMPUS_NAME.test(name) ||
   (PARK_NAME.test(name) && INDOOR_VENUE.test(venue)) ||
   SEPARATE_VENUES.some(
     separate => separate !== name && separate.startsWith(name) && normalizeName(venue).includes(separate)

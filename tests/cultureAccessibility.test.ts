@@ -1,5 +1,5 @@
 import { readCultureAccessibilitySyncStatusCache, writeCultureAccessibilitySyncStatusCache } from '@/cache/kv';
-import { type AccessiblePlace, matchAccessiblePlaces } from '@/services/cultureAccessibilityMatch';
+import { type AccessiblePlace, getVenueNames, matchAccessiblePlaces } from '@/services/cultureAccessibilityMatch';
 import {
   describeAccessibilitySyncError,
   hasPendingAccessibilityWork,
@@ -50,6 +50,8 @@ test('places too large for one description are not used', () => {
   assert.equal(matchVenue('청계천 일대', { title: '청계천' }), undefined);
   assert.equal(matchVenue('인사동 거리', { title: '인사동' }), undefined);
   assert.equal(matchVenue('성신여자대학교 운정그린캠퍼스 (대강당)', { title: '성신여자대학교' }), undefined);
+  // The same names also locate events, where a campus is precise enough.
+  assert.ok(getVenueNames('경북대학교 대강당').includes('경북대학교'));
 });
 
 test('a hall does not take over the description of the park around it or of its namesake', () => {
