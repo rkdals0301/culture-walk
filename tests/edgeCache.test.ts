@@ -7,6 +7,7 @@ import { CULTURE_CACHE_POLICY } from '@/server/cultureCachePolicy';
 import {
   withCulturePageEdgeCache,
   withOptimizedImageEdgeCache,
+  withOriginalImageFallback,
   withStaticAssetEdgeCache,
 } from '@/server/cultureEdgeCache';
 
@@ -143,6 +144,24 @@ test('optimized image cache bypasses non-image and error responses', () => {
     ),
     response
   );
+});
+
+test('a failed image resize falls back to the original poster on known hosts only', () => {
+  const failed = new Response(null, { status: 500 });
+  const request = (source: string) =>
+    new Request(`https://culturewalk.gangmin.dev/_next/image?url=${encodeURIComponent(source)}&w=640&q=65`);
+  const poster = 'https://tong.visitkorea.or.kr/cms/resource/46/1.jpg';
+
+  const fallback = withOriginalImageFallback(request(poster), failed);
+  assert.equal(fallback.status, 302);
+  assert.equal(fallback.headers.get('Location'), poster);
+  assert.equal(fallback.headers.get('Cache-Control'), 'no-store');
+
+  for (const source of ['https://example.com/a.jpg', 'http://tong.visitkorea.or.kr/a.jpg', '/a.jpg', '']) {
+    assert.strictEqual(withOriginalImageFallback(request(source), failed), failed);
+  }
+  const ok = new Response('image', { status: 200 });
+  assert.strictEqual(withOriginalImageFallback(request(poster), ok), ok);
 });
 
 test('static asset cache bypasses routes that are not hashed build assets', () => {

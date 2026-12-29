@@ -138,6 +138,29 @@ export const withStaticAssetEdgeCache = (request: Request, response: Response) =
   return addCacheHeaders(response, HASHED_STATIC_ASSET_CACHE_HEADERS);
 };
 
+const IMAGE_SOURCE_HOSTS = new Set(['tong.visitkorea.or.kr', 'www.culture.go.kr', 'culture.go.kr']);
+
+const parseUrl = (value: string | null) => {
+  try {
+    return new URL(value ?? '');
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * New sizes fail once the free monthly allowance for resizing is used up.
+ * Send the browser to the original poster then, instead of showing none.
+ */
+export const withOriginalImageFallback = (request: Request, response: Response) => {
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.pathname !== '/_next/image' || response.status < 500) return response;
+
+  const source = parseUrl(url.searchParams.get('url'));
+  if (source?.protocol !== 'https:' || !IMAGE_SOURCE_HOSTS.has(source.host)) return response;
+  return new Response(null, { status: 302, headers: { Location: source.href, 'Cache-Control': 'no-store' } });
+};
+
 /**
  * Optimized images are keyed by source URL, width, quality, and format. Keep
  * the generated variant reusable for a day, matching the scheduled event
