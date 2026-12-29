@@ -17,18 +17,23 @@ export const normalizeCultureTitle = (title?: string | null) => {
   return compact(value.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')) || compact(value);
 };
 
-const isSameVenue = (a: NewCultureRow, b: NewCultureRow) =>
-  a.lat != null &&
-  a.lng != null &&
-  b.lat != null &&
-  b.lng != null &&
-  calculateDistanceMeters({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }) <= SAME_VENUE_METERS;
+const MIN_PLACE_LENGTH = 4;
+
+const isSameVenue = (a: NewCultureRow, b: NewCultureRow) => {
+  if (a.lat != null && a.lng != null && b.lat != null && b.lng != null) {
+    return calculateDistanceMeters({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }) <= SAME_VENUE_METERS;
+  }
+  // Some sources learn the position later. Until then the venue name decides.
+  const [short, long] = [normalizeCultureTitle(a.place), normalizeCultureTitle(b.place)].sort(
+    (left, right) => left.length - right.length
+  );
+  return short.length >= MIN_PLACE_LENGTH && long.includes(short);
+};
 
 const datesOverlap = (a: NewCultureRow, b: NewCultureRow) =>
   (a.startDate ?? '') <= (b.endDate ?? '') && (b.startDate ?? '') <= (a.endDate ?? '');
 
-const isSamePlaceAndTime = (a: NewCultureRow, b: NewCultureRow) =>
-  datesOverlap(a, b) && isSameVenue(a, b);
+const isSamePlaceAndTime = (a: NewCultureRow, b: NewCultureRow) => datesOverlap(a, b) && isSameVenue(a, b);
 
 const titlesMatch = (a: string, b: string) => {
   if (!a || !b) return false;
@@ -42,10 +47,7 @@ const titlesMatch = (a: string, b: string) => {
  * registrations inside the source itself. The same title at another venue
  * (a touring show) or in a separate period stays a separate event.
  */
-export const excludeDuplicateCultures = (
-  rows: readonly NewCultureRow[],
-  preferredRows: readonly NewCultureRow[]
-) => {
+export const excludeDuplicateCultures = (rows: readonly NewCultureRow[], preferredRows: readonly NewCultureRow[]) => {
   const preferred = preferredRows.map(row => ({ row, title: normalizeCultureTitle(row.title) }));
   const keptByTitle = new Map<string, NewCultureRow[]>();
 

@@ -14,12 +14,22 @@ import {
 } from './cultureSyncTypes';
 
 /** A source collected next to TourAPI, such as 서울시 문화행사 정보. */
+export type AdditionalCultureDetails = {
+  details: TourApiFestivalDetails;
+  /** Set by sources whose list has no coordinates. */
+  location?: { lat: number; lng: number; guName: string | null };
+};
+
 export type AdditionalCultureSource = {
   name: string;
   prefix: CultureSourceKeyPrefix;
-  fetchRows: () => Promise<NewCultureRow[]>;
+  /** Stores rows without coordinates. They stay hidden until their details add a location. */
+  keepsUnlocatedRows?: boolean;
+  /** Details stored per run. */
+  detailLimit?: number;
+  fetchRows: (d1: D1Binding) => Promise<NewCultureRow[]>;
   /** Null when the source no longer lists the event. */
-  fetchDetails: (sourceKey: string, options: TourApiRequestOptions) => Promise<TourApiFestivalDetails | null>;
+  fetchDetails: (sourceKey: string, options: TourApiRequestOptions) => Promise<AdditionalCultureDetails | null>;
 };
 
 export type AdditionalSourceSyncStats = Omit<SyncResult, 'runId'>;
@@ -37,12 +47,17 @@ export const syncAdditionalCultureSource = async (
   options: { beforeEach?: () => Promise<boolean>; beforeApply?: () => Promise<void> } = {}
 ): Promise<{ stats: AdditionalSourceSyncStats; rows: NewCultureRow[] } | null> => {
   try {
-    const fetchedRows = await source.fetchRows();
+    const fetchedRows = await source.fetchRows(d1);
     // Venues without coordinates cannot be shown on the map or the list,
-    // so they are dropped instead of failing the snapshot.
-    const normalization = normalizeAndValidateCultureRows(fetchedRows, new Date(), { minValidCoordinateRatio: 0 });
-    const locatedRows = normalization.rows.filter(row => row.lat !== null && row.lng !== null);
-    const rows = excludeDuplicateCultures(locatedRows, preferredRows);
+    // so they are dropped, or kept hidden, instead of failing the snapshot.
+    const normalization = normalizeAndValidateCultureRows(fetchedRows, new Date(), {
+      minValidCoordinateRatio: 0,
+      ...(source.keepsUnlocatedRows ? { minValidCoordinateCount: 0 } : {}),
+    });
+    const candidateRows = source.keepsUnlocatedRows
+      ? normalization.rows
+      : normalization.rows.filter(row => row.lat !== null && row.lng !== null);
+    const rows = excludeDuplicateCultures(candidateRows, preferredRows);
     const snapshot = await reconcileCulturesViaStaging(d1, rows, stagingRunKey, {
       beforeEach: options.beforeEach,
       beforeApply: options.beforeApply,
@@ -59,7 +74,7 @@ export const syncAdditionalCultureSource = async (
         snapshot.skipped +
         normalization.invalidDateCount +
         normalization.missingRequiredFieldCount +
-        normalization.invalidCoordinateCount,
+        (source.keepsUnlocatedRows ? 0 : normalization.invalidCoordinateCount),
       normalized: normalization.rows.length,
       deduplicated: rows.length,
       invalidCoordinates: normalization.invalidCoordinateCount,
@@ -69,7 +84,7 @@ export const syncAdditionalCultureSource = async (
     logEvent('info', 'culture.additional_source.completed', {
       source: source.name,
       ...stats,
-      duplicates: locatedRows.length - rows.length,
+      duplicates: candidateRows.length - rows.length,
     });
     return { stats, rows };
   } catch (error) {

@@ -1,6 +1,6 @@
 import { CULTURE_CONTENT_SELECT, toCultureContentRow } from '@/services/cultureD1Repository';
 import type { CultureContentRow } from '@/services/cultureService';
-import { serializeTourApiDetails, createTourApiDetailSummary } from '@/services/tourApiDetails';
+import { createTourApiDetailSummary, serializeTourApiDetails } from '@/services/tourApiDetails';
 import type { TourApiFestivalDetails } from '@/types/culture';
 
 import {
@@ -97,6 +97,7 @@ export const persistCultureDetailRefreshSuccess = async (
   row: StaleDetailRow,
   details: TourApiFestivalDetails,
   syncedAt: string,
+  location?: { lat: number; lng: number; guName: string | null }
 ) => {
   const cultureId = Number(row.id);
   const sourceKey = row.sourceKey;
@@ -139,6 +140,9 @@ export const persistCultureDetailRefreshSuccess = async (
           program_introduction = ?,
           use_fee = ?,
           use_target = ?,
+          lat = COALESCE(?, lat),
+          lng = COALESCE(?, lng),
+          gu_name = COALESCE(?, gu_name),
           detail_refresh_requested_at = NULL,
           detail_refresh_priority = 0,
           detail_sync_fail_count = 0,
@@ -156,6 +160,9 @@ export const persistCultureDetailRefreshSuccess = async (
         summary.programIntroduction,
         summary.useFee,
         summary.useTarget,
+        location?.lat ?? null,
+        location?.lng ?? null,
+        location?.guName ?? null,
         syncedAt,
         cultureId
       ),
@@ -167,7 +174,7 @@ export const persistCultureDetailRefreshFailure = async (
   sourceKey: string,
   failCount: number,
   retryAt: string,
-  message: string,
+  message: string
 ) => {
   await d1
     .prepare(
