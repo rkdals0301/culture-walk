@@ -54,14 +54,18 @@ const REGION_NAME_ALIASES: Record<string, string> = {
   세종특별자치시: '세종',
   경기도: '경기',
   강원특별자치도: '강원',
+  // KOPIS still writes some venue addresses with the names used before 2024.
+  강원도: '강원',
   충청북도: '충북',
   충청남도: '충남',
   전북특별자치도: '전북',
+  전라북도: '전북',
   전라남도: '전남',
   전남광주통합특별시: '광주·전남',
   경상북도: '경북',
   경상남도: '경남',
   제주특별자치도: '제주',
+  제주도: '제주',
 };
 
 export const resolveRegionName = (address?: string) => {

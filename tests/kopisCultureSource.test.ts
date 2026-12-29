@@ -36,6 +36,11 @@ test('KOPIS 상세를 기존 상세 구조와 공연장 위치로 바꾼다', ()
   assert.equal(normalized.additionalImages[0].url, 'https://kopis.or.kr/upload/pfmIntroImage/a.jpg');
   assert.equal(createTourApiDetailSummary(details).isFree, '유료');
   assert.equal(mapKopisDetail(detailEntry(1)).location, undefined);
+  // Older addresses keep the previous province name, which would split the region filter in two.
+  const guNameOf = (address: string) =>
+    mapKopisDetail(detailEntry(1), venueEntry.replace('대구광역시 남구', address)).location?.guName;
+  assert.equal(guNameOf('강원도 강릉시'), '강원 강릉시');
+  assert.equal(guNameOf('전라북도 전주시'), '전북 전주시');
   assert.equal(
     mapKopisPerformance({
       mt20id: 'PF1',
@@ -165,6 +170,7 @@ test(
           "UPDATE culture_tour_api_details SET source_modified_at = '2026-01-01T00:00:00.000Z' WHERE source_key LIKE 'kopis:%'"
         )
         .run();
+      database.prepare("UPDATE cultures SET gu_name = '강원도 강릉시' WHERE source_key = 'kopis:PF2'").run();
       modified = [listEntry(1)];
       extra = [listEntry(7)];
       const result = await run();
@@ -172,6 +178,7 @@ test(
       assert.equal(read(1)?.fee, '전석 무료');
       assert.equal(read(2)?.fee, '전석 30,000원');
       assert.equal(read(2)?.lat, 35.8463);
+      assert.equal(read(2)?.gu, '강원 강릉시');
       assert.equal(read(7)?.lat, 35.8463);
     });
     database.close();
