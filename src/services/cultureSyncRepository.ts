@@ -30,6 +30,7 @@ export const reconcileCulturesViaStaging = async (
     beforeEach?: () => Promise<boolean>;
     beforeApply?: () => Promise<void>;
     sourceKeyPrefix?: CultureSourceKeyPrefix;
+    minRows?: number;
   } = {}
 ): Promise<SnapshotStats> => {
   const sourceKeyPrefix = options.sourceKeyPrefix ?? TOUR_API_SOURCE_KEY_PREFIX;
@@ -42,7 +43,7 @@ export const reconcileCulturesViaStaging = async (
     `staging insert 완료: inserted=${insertStats.inserted}, skipped=${insertStats.skipped}, total=${rows.length}`
   );
 
-  if (insertStats.inserted < MIN_VALID_COORDINATE_COUNT || skippedRatio > MAX_SKIPPED_ROW_RATIO) {
+  if (insertStats.inserted < (options.minRows ?? MIN_VALID_COORDINATE_COUNT) || skippedRatio > MAX_SKIPPED_ROW_RATIO) {
     throw new Error(
       `staging insert 결과가 비정상입니다. inserted=${insertStats.inserted}, skipped=${insertStats.skipped}, total=${rows.length}`
     );

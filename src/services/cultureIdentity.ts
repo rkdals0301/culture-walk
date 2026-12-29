@@ -40,12 +40,27 @@ export const createKopisSourceKey = (id: string) => {
   return `${KOPIS_SOURCE_KEY_PREFIX}${normalizedId}`;
 };
 
+export const DAEGU_CULTURE_SOURCE_KEY_PREFIX = 'daegu:';
+
+export const getDaeguCultureCode = (sourceKey: string | null | undefined) =>
+  sourceKey?.trim().match(/^daegu:(\d+)$/)?.[1] ?? null;
+
+export const createDaeguCultureSourceKey = (code: string) => {
+  const normalizedCode = code.trim();
+  if (!/^\d+$/.test(normalizedCode)) throw new Error(`대구 문화행사 코드가 유효하지 않습니다: ${code}`);
+  return `${DAEGU_CULTURE_SOURCE_KEY_PREFIX}${normalizedCode}`;
+};
+
 export const CULTURE_SOURCE_KEY_PREFIXES = [
   TOUR_API_SOURCE_KEY_PREFIX,
   SEOUL_CULTURE_SOURCE_KEY_PREFIX,
   KOPIS_SOURCE_KEY_PREFIX,
+  DAEGU_CULTURE_SOURCE_KEY_PREFIX,
 ] as const;
 export type CultureSourceKeyPrefix = (typeof CULTURE_SOURCE_KEY_PREFIXES)[number];
 
 export const isCultureSourceKey = (sourceKey: string | null | undefined): sourceKey is string =>
-  isTourApiSourceKey(sourceKey) || getSeoulCultureCode(sourceKey) !== null || getKopisPerformanceId(sourceKey) !== null;
+  isTourApiSourceKey(sourceKey) ||
+  getSeoulCultureCode(sourceKey) !== null ||
+  getKopisPerformanceId(sourceKey) !== null ||
+  getDaeguCultureCode(sourceKey) !== null;

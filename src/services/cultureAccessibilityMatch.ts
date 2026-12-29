@@ -32,8 +32,10 @@ const AREA_NAME = /(?:산|봉|강|천|계곡)$|^[가-힣]{2,4}(?:동|읍|면|리
 
 const normalizeName = (value: string) => value.replace(/[^가-힣A-Za-z0-9]/g, '').toLowerCase();
 
+export const normalizeVenueTitle = (title: string) => normalizeName(title.replace(BRACKETED, ' '));
+
 /** Every run of whole words, so "서울광장 야외무대" contains "서울광장" but "광안리 해변" never becomes "광안리해수욕장". */
-const getVenueNames = (venue: string) => {
+export const getVenueNames = (venue: string) => {
   const names = new Set<string>();
   for (const segment of venue.split(VENUE_SEPARATORS)) {
     const words = segment.split(/\s+/).map(normalizeName).filter(Boolean);
@@ -60,7 +62,7 @@ export const matchAccessiblePlaces = (
       events.set(createTourApiSourceKey(place.contentId), place);
       continue;
     }
-    const name = normalizeName(place.title.replace(BRACKETED, ' '));
+    const name = normalizeVenueTitle(place.title);
     const sameName = venues.get(name);
     if (sameName) sameName.push(place);
     else venues.set(name, [place]);
