@@ -5,6 +5,7 @@ import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
 import type { AdditionalCultureSource } from './cultureAdditionalSourceSync';
 import { SEOUL_CULTURE_SOURCE_KEY_PREFIX, createSeoulCultureSourceKey, getSeoulCultureCode } from './cultureIdentity';
+import { combineFee, toDescription, toPlainText, toRevisionDate } from './cultureSourceValues';
 import { SOURCE_SNAPSHOT_DEADLINE_MS, type TourApiRequestOptions } from './cultureSyncTypes';
 import { formatTourApiDate, parseTourApiDateToIso, resolveRegionName } from './cultureTourApiMapper';
 import { PublicApiRejectedError, requestPublicApi } from './publicApiRequest';
@@ -137,15 +138,6 @@ export const resolveSeoulClassification = (codeName: string) => {
   return /연극|음악|콘서트|클래식|국악|무용|뮤지컬|오페라|독주|독창/.test(codeName) ? '공연' : '기타';
 };
 
-/** Angle brackets in titles are quotation marks (<봄날>), not markup. */
-const toPlainText = (value?: string | null) =>
-  decodeHtmlEntities(value ?? '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-const toDescription = (value?: string | null) =>
-  normalizeTourApiText(decodeHtmlEntities(value ?? '').replace(/<([^<>a-zA-Z/!][^<>]*)>/g, '〈$1〉'));
-
 const toImageUrl = (value?: string | null) => {
   const imageUrl = extractTourApiUrl(value);
   if (!imageUrl) return null;
@@ -158,16 +150,6 @@ const toImageUrl = (value?: string | null) => {
 const toCoordinate = (value?: string | null) => {
   const parsed = Number.parseFloat(value ?? '');
   return Number.isFinite(parsed) ? parsed : null;
-};
-
-/** The free/paid flag is more reliable than the free-form fee text (빈 값, "없음", "R석 8만원"). */
-const toUseFee = (item: SeoulCultureItem) => {
-  const text = toDescription(item.USE_FEE).replace(/^없음$/, '');
-  const flag = item.IS_FREE?.trim();
-  if (flag !== '무료' && flag !== '유료') return text;
-  if (!text) return flag;
-  const tone = getCulturePriceTone({ isFree: '', useFee: text });
-  return tone === 'unknown' || (flag === '무료' && tone === 'paid') ? `${flag} · ${text}` : text;
 };
 
 /** Stored in the TourAPI detail shape so every source shares one read path. */
@@ -186,25 +168,12 @@ export const mapSeoulCultureDetail = (item: SeoulCultureItem): TourApiFestivalDe
       playtime: toPlainText(item.PRO_TIME),
       agelimit: toPlainText(item.USE_TRGT),
       program: [performer && `출연·작가: ${performer}`, toDescription(item.PROGRAM)].filter(Boolean).join('\n'),
-      usetimefestival: toUseFee(item),
+      usetimefestival: combineFee(item.IS_FREE, item.USE_FEE),
     },
     info: [],
     images: [],
     complete: true,
   };
-};
-
-/**
- * RGSTDATE is only the day an event was submitted, but this value also decides
- * whether stored details are stale. The time of day is derived from the content
- * so that edited fees, hours or links are picked up.
- */
-const toRevisionDate = (item: SeoulCultureItem, details: TourApiFestivalDetails) => {
-  const registeredAt = parseTourApiDateToIso(toApiDate(item.RGSTDATE)) ?? '2000-01-01T00:00:00.000Z';
-  const content = JSON.stringify(details);
-  let hash = 0;
-  for (let index = 0; index < content.length; index += 1) hash = (hash * 31 + content.charCodeAt(index)) >>> 0;
-  return new Date(Date.parse(registeredAt) + (hash % 86_400_000)).toISOString();
 };
 
 export const mapSeoulCultureItem = (code: string, item: SeoulCultureItem): NewCultureRow => {
@@ -225,7 +194,11 @@ export const mapSeoulCultureItem = (code: string, item: SeoulCultureItem): NewCu
     lng: toCoordinate(item.LOT),
     mainImage: toImageUrl(item.MAIN_IMG),
     place: toPlainText(item.PLACE) || null,
-    registrationDate: toRevisionDate(item, details),
+    registrationDate: toRevisionDate(
+      // Only the day the event was submitted.
+      parseTourApiDateToIso(toApiDate(item.RGSTDATE)) ?? '2000-01-01T00:00:00.000Z',
+      details
+    ),
     themeClassification: toPlainText(item.CODENAME) || null,
     title: toPlainText(item.TITLE) || null,
     ...createTourApiDetailSummary(details),

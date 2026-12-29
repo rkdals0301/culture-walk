@@ -25,6 +25,8 @@ export type AdditionalCultureSource = {
   prefix: CultureSourceKeyPrefix;
   /** Stores rows without coordinates. They stay hidden until their details add a location. */
   keepsUnlocatedRows?: boolean;
+  /** Fewest rows to accept. Lower it for sources that list only a few events. */
+  minRows?: number;
   /** Details stored per run. */
   detailLimit?: number;
   fetchRows: (d1: D1Binding) => Promise<NewCultureRow[]>;
@@ -52,7 +54,7 @@ export const syncAdditionalCultureSource = async (
     // so they are dropped, or kept hidden, instead of failing the snapshot.
     const normalization = normalizeAndValidateCultureRows(fetchedRows, new Date(), {
       minValidCoordinateRatio: 0,
-      ...(source.keepsUnlocatedRows ? { minValidCoordinateCount: 0 } : {}),
+      minValidCoordinateCount: source.keepsUnlocatedRows ? 0 : source.minRows,
     });
     const candidateRows = source.keepsUnlocatedRows
       ? normalization.rows
@@ -62,6 +64,7 @@ export const syncAdditionalCultureSource = async (
       beforeEach: options.beforeEach,
       beforeApply: options.beforeApply,
       sourceKeyPrefix: source.prefix,
+      minRows: source.minRows,
     });
 
     const stats: AdditionalSourceSyncStats = {

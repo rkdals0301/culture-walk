@@ -4,10 +4,11 @@ import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
 import type { AdditionalCultureDetails, AdditionalCultureSource } from './cultureAdditionalSourceSync';
 import { KOPIS_SOURCE_KEY_PREFIX, createKopisSourceKey, getKopisPerformanceId } from './cultureIdentity';
+import { toDescription } from './cultureSourceValues';
 import { type D1Binding, SOURCE_DETAIL_DEADLINE_MS, type TourApiRequestOptions } from './cultureSyncTypes';
 import { formatTourApiDate, parseTourApiDateToIso, resolveRegionName } from './cultureTourApiMapper';
 import { PublicApiRejectedError, requestPublicApi } from './publicApiRequest';
-import { decodeHtmlEntities, extractTourApiUrl, normalizeTourApiText } from './tourApiDetails';
+import { decodeHtmlEntities, extractTourApiUrl } from './tourApiDetails';
 
 /**
  * 공연예술통합전산망 KOPIS (예술경영지원센터). 전국 공연만 제공하며 출처 표기가 필수입니다.
@@ -180,10 +181,8 @@ const fetchKopisRows = async (apiKey: string, d1: D1Binding, now = new Date()) =
   });
 };
 
-const toText = (value: string) => normalizeTourApiText(value.replace(/<([^<>a-zA-Z/!][^<>]*)>/g, '〈$1〉'));
-
 export const mapKopisDetail = (entry: string, venueEntry?: string): AdditionalCultureDetails => {
-  const read = (tag: string) => toText(readTag(entry, tag));
+  const read = (tag: string) => toDescription(readTag(entry, tag));
   const cast = read('prfcast');
   const bookings = readTags(entry, 'relate').map(relate => ({
     name: readTag(relate, 'relatenm'),

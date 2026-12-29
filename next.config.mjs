@@ -105,6 +105,13 @@ const nextConfig = {
         port: '',
         pathname: '/upload/**',
       },
+      // 대구 문화행사 포스터. src/services/daeguCultureSource.ts의 IMAGE_HOST와 같아야 합니다.
+      {
+        protocol: 'https',
+        hostname: 'dgfca.or.kr',
+        port: '',
+        pathname: '/files/**',
+      },
     ],
   },
   async headers() {
