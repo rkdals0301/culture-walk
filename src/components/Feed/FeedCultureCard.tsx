@@ -81,6 +81,7 @@ const FeedCultureCard = ({
     <article className={clsx('feed-card relative flex flex-col', isAboveFold && 'feed-card-above-fold')}>
       <Link
         href={href(`/cultures/${culture.id}`)}
+        prefetch={false}
         onClick={() => onOpenCulture(culture)}
         aria-label={accessibleLabel}
         className='group flex flex-col focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'

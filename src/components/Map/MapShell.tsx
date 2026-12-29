@@ -25,6 +25,7 @@ const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
   const pathname = stripLocale(usePathname());
   const router = useRouter();
   const [listRequest, setListRequest] = useState(0);
+  const [mapSdkFailed, setMapSdkFailed] = useState(false);
   // Wait for Kakao Maps' first idle event so the initial request includes the
   // actual viewport and its zoom level.
   const [mapViewport, setMapViewport] = useState<CultureMapViewport | null>(null);
@@ -37,6 +38,7 @@ const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
     period: mapPeriod,
   });
   const handleViewportChange = useCallback((nextViewport: CultureMapViewport) => {
+    setMapSdkFailed(false);
     const normalizeCoordinate = (value: number) => Math.round(value * 10_000) / 10_000;
     const normalizedBounds: CultureMapBounds = {
       swLat: normalizeCoordinate(nextViewport.bounds.swLat),
@@ -68,6 +70,7 @@ const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
     setListRequest(request => request + 1);
   }, [href, pathname, router]);
   const handleMapSdkError = useCallback(() => {
+    setMapSdkFailed(true);
     if (pathname !== '/map' || new URLSearchParams(window.location.search).get('list') !== 'open') return;
 
     setMapViewport(MAP_LIST_FALLBACK_VIEWPORT);
@@ -99,9 +102,10 @@ const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
             totalCount={mapData.totalCount}
             viewportCount={mapData.viewportCount}
             regionOptions={mapData.regionOptions}
-            isLoading={mapData.isLoading}
+            isLoading={mapData.isLoading || (!mapViewport && !mapSdkFailed)}
             error={mapData.error}
             onRetry={mapData.retry}
+            mapUnavailable={mapSdkFailed}
           />
           {children}
         </div>

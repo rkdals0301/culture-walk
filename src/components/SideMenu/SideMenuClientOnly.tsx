@@ -1,5 +1,7 @@
 'use client';
 
+import { useSideMenu } from '@/context/SideMenuContext';
+
 import dynamic from 'next/dynamic';
 
 const SideMenu = dynamic(() => import('./SideMenu'), {
@@ -7,4 +9,9 @@ const SideMenu = dynamic(() => import('./SideMenu'), {
   ssr: false,
 });
 
-export default SideMenu;
+const SideMenuClientOnly = () => {
+  const { hasOpened } = useSideMenu();
+  return hasOpened ? <SideMenu /> : null;
+};
+
+export default SideMenuClientOnly;

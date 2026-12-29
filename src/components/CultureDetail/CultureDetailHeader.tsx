@@ -55,7 +55,7 @@ const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
   }, [culture.displayDate, culture.displayPlace, culture.title, t]);
 
   return (
-    <header className='sticky top-0 z-40 bg-[var(--color-surface-primary)] transition-colors'>
+    <header className='safe-area-header-offset sticky top-0 z-40 bg-[var(--color-surface-primary)] transition-colors'>
       <div className='mx-auto flex h-14 max-w-[90rem] items-center justify-between px-4 sm:px-6 lg:px-8'>
         <button
           type='button'
@@ -66,7 +66,7 @@ const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
           <ArrowLeft className='size-5' strokeWidth={1.8} />
         </button>
 
-        <div className='flex min-w-0 flex-1 items-center justify-center px-4'>
+        <div className='hidden min-w-0 flex-1 items-center justify-center px-4 sm:flex'>
           <span className='truncate text-[0.9375rem] font-semibold text-[var(--color-text-secondary)] sm:text-sm'>
             {culture.title}
           </span>

@@ -114,13 +114,13 @@ const FeedHeader = ({
   );
 
   return (
-    <header className='mx-auto max-w-[90rem] px-4 pb-4 pt-[4.75rem] sm:px-6 sm:pb-6 sm:pt-24 lg:px-8 lg:pt-28'>
+    <header className='mx-auto max-w-[90rem] px-4 pb-3 pt-[calc(4.25rem+env(safe-area-inset-top,0px))] sm:px-6 sm:pb-6 sm:pt-[calc(6rem+env(safe-area-inset-top,0px))] lg:px-8 lg:pt-[calc(7rem+env(safe-area-inset-top,0px))]'>
       <h1 className='sr-only'>{t('전국 문화행사 둘러보기', 'Browse events across Korea')}</h1>
       <div className='flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-12'>
         <div
           role='group'
           aria-label={t('행사 조건', 'Event filters')}
-          className='text-balance text-[clamp(2.1rem,9.4vw,2.75rem)] font-extrabold leading-[1.32] tracking-[-0.045em] sm:text-5xl sm:leading-[1.3] lg:text-[3.75rem] lg:leading-[1.28]'
+          className='text-balance text-[clamp(1.65rem,7.3vw,2.5rem)] font-extrabold leading-[1.24] tracking-[-0.045em] sm:text-5xl sm:leading-[1.3] lg:text-[3.75rem] lg:leading-[1.28]'
         >
           {locale === 'en' ? (
             <>

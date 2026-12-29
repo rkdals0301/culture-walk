@@ -40,17 +40,10 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
     >
       <CultureDetailHeader culture={culture} />
 
-      <div className='mx-auto max-w-[90rem] px-4 pb-28 pt-4 sm:px-6 sm:pb-32 sm:pt-8 lg:px-8 lg:pb-20'>
-        <div className='lg:grid lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:items-start lg:gap-12 xl:gap-16'>
-          {/* The poster is the visual anchor. Everything around it stays serviceable. */}
-          <div className='lg:sticky lg:top-20'>
-            <CultureDetailGallery culture={culture} imageList={imageList} />
-
-            <CultureDetailDesktopActions culture={culture} />
-          </div>
-
-          <div className='mt-6 max-w-3xl lg:mt-0'>
-            <h1 className='text-[clamp(2.1rem,9.4vw,2.75rem)] font-extrabold leading-[1.16] tracking-[-0.045em] sm:text-5xl lg:text-[3.75rem] lg:leading-[1.1]'>
+      <div className='mx-auto max-w-[90rem] px-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 sm:pt-8 lg:px-8 lg:pb-20'>
+        <div className='lg:grid lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12 xl:gap-x-16'>
+          <div className='mb-4 max-w-3xl lg:col-start-2 lg:row-start-1 lg:mb-0'>
+            <h1 className='text-[clamp(1.625rem,6.75vw,2.5rem)] font-extrabold leading-[1.16] tracking-[-0.045em] sm:text-5xl lg:text-[3.75rem] lg:leading-[1.1]'>
               {culture.title}
             </h1>
 
@@ -69,7 +62,14 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
               )}
               {culture.guName && <span className='px-1'>{formatRegionName(culture.guName, locale)}</span>}
             </div>
+          </div>
 
+          <div className='lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top,0px))] lg:col-start-1 lg:row-span-2 lg:row-start-1'>
+            <CultureDetailGallery culture={culture} imageList={imageList} />
+            <CultureDetailDesktopActions culture={culture} />
+          </div>
+
+          <div className='max-w-3xl lg:col-start-2 lg:row-start-2'>
             <EnglishSourceNote culture={culture} />
 
             <CultureDetailFacts culture={culture} detail={detail} />

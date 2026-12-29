@@ -14,7 +14,7 @@ interface HeadlineSelectProps {
  * so phones open their own picker while the text keeps its natural width.
  */
 export const HeadlineSelect = ({ label, value, options, onChange }: HeadlineSelectProps) => (
-  <span className='relative inline-flex max-w-full items-center border-b-[3px] border-current leading-[1.15] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-4 focus-within:outline-[var(--color-focus-ring)] hover:bg-[var(--color-surface-chip)] sm:border-b-4'>
+  <span className='relative inline-flex min-h-11 max-w-full items-center border-b-[3px] border-current leading-[1.15] focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-4 focus-within:outline-[var(--color-focus-ring)] hover:bg-[var(--color-surface-chip)] sm:border-b-4'>
     <span aria-hidden='true' className='truncate'>
       {options.find(option => option.value === value)?.label ?? value}
     </span>

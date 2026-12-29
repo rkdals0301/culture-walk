@@ -17,6 +17,7 @@ interface MapMobileDashboardProps {
   model: MapDashboardViewModel;
   setIsMobileFiltersOpen: (value: boolean | ((current: boolean) => boolean)) => void;
   setIsMobileSheetVisible: (visible: boolean) => void;
+  mapUnavailable: boolean;
 }
 
 const MapMobileDashboard = ({
@@ -25,6 +26,7 @@ const MapMobileDashboard = ({
   model,
   setIsMobileFiltersOpen,
   setIsMobileSheetVisible,
+  mapUnavailable,
 }: MapMobileDashboardProps) => {
   const { t } = useI18n();
   const {
@@ -70,6 +72,13 @@ const MapMobileDashboard = ({
     },
   } = model;
 
+  const listLabel =
+    isLoading || error
+      ? t('행사 목록 보기', 'Show event list')
+      : isClustered
+        ? t('지도를 확대하면 목록 보기', 'Zoom in to see the list')
+        : t(`현재 영역 ${viewportCount.toLocaleString()}개 보기`, `Show ${viewportCount.toLocaleString()} in this area`);
+
   return (
     <div className='pointer-events-none flex h-full w-full flex-col pt-[4.5rem] sm:pt-20 md:hidden'>
       {isMobileSheetVisible ? (
@@ -79,21 +88,23 @@ const MapMobileDashboard = ({
         >
           <button
             type='button'
-            className='flex w-full shrink-0 cursor-grab items-center justify-center pb-1 pt-2.5 active:cursor-grabbing'
+            className='flex w-full shrink-0 cursor-grab items-center justify-center pb-1 pt-2.5 active:cursor-grabbing [@media(max-height:420px)]:hidden'
             onClick={() => setIsMobileSheetVisible(false)}
             aria-label={t('행사 목록 접고 지도 보기', 'Hide the event list and show the map')}
           >
             <div className='bg-[var(--color-text-tertiary)]/35 hover:bg-[var(--color-text-tertiary)]/60 h-1.5 w-10 rounded-full transition-colors' />
           </button>
 
-          <div className='border-b border-[var(--color-border-primary)] px-4 pb-2.5 pt-1'>
+          <div className='max-h-[65%] shrink-0 overflow-y-auto border-b border-[var(--color-border-primary)] px-4 pb-2.5 pt-1 [@media(max-height:420px)]:max-h-[50%]'>
             <div className='flex items-center justify-between gap-3'>
-              <div className='flex items-center gap-2'>
+              <div className='flex min-w-0 flex-wrap items-center gap-x-2'>
                 <h3 className='text-xl font-extrabold text-[var(--color-text-primary)]'>{t('행사 목록', 'Events')}</h3>
-                <span className='text-xl font-extrabold tabular-nums'>
-                  {viewportCount.toLocaleString()}
-                  {t('개', '')}
-                </span>
+                {!isLoading && !error && (
+                  <span className='text-xl font-extrabold tabular-nums'>
+                    {viewportCount.toLocaleString()}
+                    {t('개', '')}
+                  </span>
+                )}
               </div>
               <button
                 type='button'
@@ -121,7 +132,7 @@ const MapMobileDashboard = ({
               <MapSearchField id='map-search-input-mobile' value={searchQuery} onChange={setSearchQuery} compact />
             </div>
 
-            <div className='mt-2 flex items-center justify-between gap-1.5'>
+            <div className='mt-2 flex flex-wrap items-center justify-between gap-1.5'>
               <button
                 type='button'
                 onClick={() => setIsMobileFiltersOpen(current => !current)}
@@ -208,22 +219,15 @@ const MapMobileDashboard = ({
             </div>
           </div>
         </section>
-      ) : (
+      ) : !mapUnavailable && (
         <div className='pointer-events-auto mt-auto flex justify-center px-4 pb-4'>
           <button
             type='button'
             onClick={() => setIsMobileSheetVisible(true)}
-            className='inline-flex min-h-12 items-center gap-2.5 bg-[var(--color-brand-primary)] px-5 text-base font-bold text-[var(--color-brand-on-primary)] hover:bg-[var(--color-brand-hover)]'
+            className='inline-flex min-h-12 max-w-full items-center gap-2.5 bg-[var(--color-brand-primary)] px-5 py-2 text-left text-base font-bold text-[var(--color-brand-on-primary)] hover:bg-[var(--color-brand-hover)]'
           >
-            <List aria-hidden='true' className='size-5' strokeWidth={2.2} />
-            <span className='whitespace-nowrap'>
-              {isClustered
-                ? t('지도를 확대하면 목록 보기', 'Zoom in to see the list')
-                : t(
-                    `현재 영역 ${viewportCount.toLocaleString()}개 보기`,
-                    `Show ${viewportCount.toLocaleString()} in this area`
-                  )}
-            </span>
+            <List aria-hidden='true' className='size-5 shrink-0' strokeWidth={2.2} />
+            <span>{listLabel}</span>
           </button>
         </div>
       )}
