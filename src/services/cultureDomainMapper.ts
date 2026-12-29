@@ -1,5 +1,5 @@
 import type { CultureRow } from '@/db/schema';
-import type { Culture, CultureEnglish, CultureListItem, TourApiFestivalDetails } from '@/types/culture';
+import type { Culture, CultureAccessibility, CultureEnglish, CultureListItem, TourApiFestivalDetails } from '@/types/culture';
 import { toDateOrNull } from '@/utils/dateUtils';
 
 import { classifyTourApiFee, normalizeTourApiDetails } from './tourApiDetails';
@@ -38,7 +38,8 @@ export type CultureContentRow = Pick<
 export const mapCultureRowToCulture = (
   row: CultureContentRow,
   tourApiDetails?: TourApiFestivalDetails,
-  en?: CultureEnglish
+  en?: CultureEnglish,
+  accessibility?: CultureAccessibility
 ): Culture | null => {
   const startDate = toDateOrNull(row.startDate);
   const endDate = toDateOrNull(row.endDate ?? row.startDate);
@@ -91,6 +92,7 @@ export const mapCultureRowToCulture = (
     createdAt: row.createdAt ? new Date(row.createdAt) : undefined,
     updatedAt: row.updatedAt ? new Date(row.updatedAt) : undefined,
     ...(en ? { en } : {}),
+    ...(accessibility ? { accessibility } : {}),
   };
 };
 

@@ -174,6 +174,22 @@ INSERT INTO culture_tour_api_details (
   '2099-01-01T00:00:00.000Z'
 );
 
+INSERT INTO culture_accessibility (
+  source_key,
+  basis,
+  place_name,
+  source_version,
+  fields_json,
+  updated_at
+) VALUES (
+  'tourapi:101',
+  'venue',
+  '문화산책 테스트홀',
+  'venue:9001:20990101000000',
+  '{"parking":"장애인 주차구역 있음(4대)","route":"주출입구까지 턱이 없어 휠체어 접근 가능함","elevator":"엘리베이터 있음","restroom":"장애인 화장실 있음(1층)","wheelchair":"대여 가능(수동 휠체어 2대, 안내데스크)","braileblock":"점자블록 있음(주출입구)","helpdog":"보조견 동반 가능함","stroller":"유모차 대여 가능(3대)","lactationroom":"수유실 있음(2층)"}',
+  '2099-01-01T00:00:00.000Z'
+);
+
 INSERT INTO culture_translations (
   source_key,
   origin,

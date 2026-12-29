@@ -128,6 +128,13 @@ const isStoredEnglish = (value: unknown) =>
     hasStringFields(value, ['title', 'place']) &&
     (value.texts === undefined || isStringRecord(value.texts)));
 
+const isStoredAccessibility = (value: unknown) =>
+  value === undefined ||
+  (isRecord(value) &&
+    (value.basis === 'event' || value.basis === 'venue') &&
+    typeof value.placeName === 'string' &&
+    isStringRecord(value.fields));
+
 const isStoredCultureListItem = (value: unknown): value is StoredCultureListItem =>
   isRecord(value) &&
   isPositiveSafeInteger(value.id) &&
@@ -169,6 +176,7 @@ const isStoredCulturePayload = (value: unknown): value is StoredCulturePayload =
     !isStoredDateInput(value.startDate) ||
     !isStoredDateInput(value.endDate) ||
     !isStoredEnglish(value.en) ||
+    !isStoredAccessibility(value.accessibility) ||
     (value.address !== undefined && typeof value.address !== 'string') ||
     (value.createdAt !== undefined && !isStoredDateInput(value.createdAt)) ||
     (value.updatedAt !== undefined && !isStoredDateInput(value.updatedAt))

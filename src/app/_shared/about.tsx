@@ -79,6 +79,13 @@ const AboutPage = ({ locale }: { locale: Locale }) => {
     { title: t('일정과 장소', 'When and where'), detail: t('기간, 장소, 주소', 'Dates, venue and address') },
     { title: t('이용 조건', 'Good to know'), detail: t('요금, 이용 대상, 문의처', 'Price, audience and contact') },
     {
+      title: t('무장애 정보', 'Accessibility'),
+      detail: t(
+        '한국관광공사에 등록된 행사와 행사장의 휠체어, 시각·청각 장애, 영유아 동반 편의 정보',
+        'Wheelchair, vision, hearing and stroller information registered with the Korea Tourism Organization'
+      ),
+    },
+    {
       title: t('바로가기', 'Links'),
       detail: t('대표 이미지, 공식 홈페이지와 예약 링크', 'Poster, official website and booking'),
     },

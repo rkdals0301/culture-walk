@@ -2,11 +2,14 @@ import { readCultureDetailCache, writeCultureDetailCache } from '@/cache/kv';
 import type { RuntimeDeps } from '@/server/runtimeTypes';
 import { logEvent } from '@/server/structuredLog';
 import {
+  CULTURE_ACCESSIBILITY_JOIN,
+  CULTURE_ACCESSIBILITY_SELECT,
   CULTURE_CONTENT_SELECT,
   CULTURE_DETAIL_SELECT,
   CULTURE_ENGLISH_JOIN,
   CULTURE_ENGLISH_SUMMARY_SELECT,
   getCultureSourceRevision,
+  toCultureAccessibility,
   toCultureContentRow,
   toCultureEnglish,
   toCultureListItem,
@@ -35,13 +38,14 @@ const readCultureDetailFromD1 = async (d1: D1Binding, id: number) => {
   const result = await d1
     .prepare(
       `SELECT ${CULTURE_CONTENT_SELECT}, ${CULTURE_DETAIL_SELECT}, ${CULTURE_ENGLISH_SUMMARY_SELECT},
-              english.texts_json AS "enTextsJson"
+              english.texts_json AS "enTextsJson", ${CULTURE_ACCESSIBILITY_SELECT}
        FROM cultures
        LEFT JOIN culture_tour_api_details details
          ON details.source_key = cultures.source_key
         AND details.is_complete = 1
         AND details.source_modified_at IS cultures.registration_date
        ${CULTURE_ENGLISH_JOIN}
+       ${CULTURE_ACCESSIBILITY_JOIN}
        WHERE cultures.id = ?
          AND cultures.is_active = 1
          AND cultures.end_date >= ?
@@ -59,7 +63,8 @@ const readCultureDetailFromD1 = async (d1: D1Binding, id: number) => {
   const culture = mapCultureRowToCulture(
     contentRow,
     detailRow ? parseStoredTourApiDetails(detailRow) : undefined,
-    toCultureEnglish(row)
+    toCultureEnglish(row),
+    toCultureAccessibility(row)
   );
   if (!culture) return null;
   const listItem = toCultureListItem(row);

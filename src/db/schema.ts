@@ -101,6 +101,20 @@ export const cultureTranslationDays = sqliteTable('culture_translation_days', {
   officialSyncedAt: text('official_synced_at'),
 });
 
+export const cultureAccessibility = sqliteTable('culture_accessibility', {
+  sourceKey: text('source_key').primaryKey(),
+  basis: text('basis').notNull(),
+  placeName: text('place_name').notNull().default(''),
+  sourceVersion: text('source_version').notNull(),
+  fieldsJson: text('fields_json').notNull().default('{}'),
+  updatedAt: text('updated_at').notNull(),
+});
+
+export const cultureAccessibilityDays = sqliteTable('culture_accessibility_days', {
+  day: text('day').primaryKey(),
+  syncedAt: text('synced_at').notNull(),
+});
+
 export type CultureRow = typeof cultures.$inferSelect;
 export type NewCultureRow = typeof cultures.$inferInsert;
 export type CultureTourApiDetailsRow = typeof cultureTourApiDetails.$inferSelect;

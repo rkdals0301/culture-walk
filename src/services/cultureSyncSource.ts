@@ -125,7 +125,7 @@ const asArray = <T>(value?: T[] | T) => {
 const getKoreaApiDate = (date = new Date()) =>
   new Date(date.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10).replaceAll('-', '');
 
-const fetchTourApiPage = async <T>(
+export const fetchTourApiPage = async <T>(
   config: TourApiConfig,
   path: string,
   params: Record<string, string | number | undefined>,

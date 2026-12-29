@@ -1,5 +1,6 @@
 'use client';
 
+import AccessibilityInfo from '@/components/CultureDetail/AccessibilityInfo';
 import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
 import type { CultureAdditionalInformation } from '@/types/culture';
@@ -87,6 +88,8 @@ export const MapDetailInformationSections = ({
           </dl>
         </section>
       )}
+
+      <AccessibilityInfo culture={culture} compact />
 
       {visibleAdditionalInformation.length > 0 && (
         <details open className='group border-t border-[var(--color-detail-divider)] pt-4'>

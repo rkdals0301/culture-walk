@@ -1,5 +1,6 @@
 import { formatRegionName } from '@/i18n/koreanNames';
 import {
+  CULTURE_ACCESSIBILITY_JOIN,
   CULTURE_ENGLISH_JOIN,
   CULTURE_ENGLISH_SUMMARY_SELECT,
   getCultureSourceRevision,
@@ -76,6 +77,7 @@ export const queryCultureListFromD1 = async (d1: D1Binding) => {
                 THEN substr(json_extract(details.common_json, '$.overview'), 1, ${CULTURE_INFO_SEARCH_OVERVIEW_LENGTH})
                 ELSE json_extract(details.common_json, '$.overview')
               END AS overview,
+              accessibility.updated_at AS accessibilityUpdatedAt,
               ${CULTURE_ENGLISH_SUMMARY_SELECT}
        FROM cultures
        LEFT JOIN culture_tour_api_details details
@@ -83,6 +85,7 @@ export const queryCultureListFromD1 = async (d1: D1Binding) => {
         AND details.is_complete = 1
         AND details.source_modified_at IS cultures.registration_date
        ${CULTURE_ENGLISH_JOIN}
+       ${CULTURE_ACCESSIBILITY_JOIN}
        WHERE cultures.is_active = 1
          AND cultures.lat IS NOT NULL
          AND cultures.lng IS NOT NULL

@@ -2,7 +2,9 @@ import type { CultureTourApiDetailsRow } from '@/db/schema';
 import type { CultureContentRow } from '@/services/cultureService';
 import { normalizeCultureClassification, normalizeCultureCoordinates } from '@/services/cultureService';
 import {
+  CULTURE_ACCESSIBILITY_FIELDS,
   CULTURE_ENGLISH_TEXT_FIELDS,
+  type CultureAccessibility,
   type CultureEnglish,
   type CultureEnglishTexts,
   type CultureListItem,
@@ -64,16 +66,32 @@ export const CULTURE_ENGLISH_SUMMARY_SELECT = `
   english.updated_at AS "enUpdatedAt"
 `;
 
-const parseEnglishTexts = (value: unknown): CultureEnglishTexts => {
+export const CULTURE_ACCESSIBILITY_JOIN = `
+  LEFT JOIN culture_accessibility accessibility
+    ON accessibility.source_key = cultures.source_key
+   AND accessibility.fields_json <> '{}'
+`;
+
+export const CULTURE_ACCESSIBILITY_SELECT = `
+  accessibility.basis AS "accessibilityBasis",
+  accessibility.place_name AS "accessibilityPlaceName",
+  accessibility.fields_json AS "accessibilityFieldsJson",
+  accessibility.updated_at AS "accessibilityUpdatedAt"
+`;
+
+const parseTextFields = <Field extends string>(
+  value: unknown,
+  fields: readonly Field[]
+): Partial<Record<Field, string>> => {
   if (typeof value !== 'string') return {};
   try {
     const parsed = JSON.parse(value) as Record<string, unknown> | null;
     return Object.fromEntries(
-      CULTURE_ENGLISH_TEXT_FIELDS.flatMap(field => {
+      fields.flatMap(field => {
         const text = parsed?.[field];
         return typeof text === 'string' && text ? [[field, text]] : [];
       })
-    );
+    ) as Partial<Record<Field, string>>;
   } catch {
     return {};
   }
@@ -85,13 +103,22 @@ export const toCultureEnglish = (row: CultureD1Row): CultureEnglish | undefined 
     source: row.enOrigin,
     title: String(row.enTitle),
     place: String(row.enPlace ?? ''),
-    texts: parseEnglishTexts(row.enTextsJson),
+    texts: parseTextFields(row.enTextsJson, CULTURE_ENGLISH_TEXT_FIELDS) satisfies CultureEnglishTexts,
   };
 };
 
-/** Published detail caches are keyed by this, so a new translation replaces them. */
+export const toCultureAccessibility = (row: CultureD1Row): CultureAccessibility | undefined => {
+  if (row.accessibilityBasis !== 'event' && row.accessibilityBasis !== 'venue') return undefined;
+  const fields = parseTextFields(row.accessibilityFieldsJson, CULTURE_ACCESSIBILITY_FIELDS);
+  if (Object.keys(fields).length === 0) return undefined;
+  return { basis: row.accessibilityBasis, placeName: String(row.accessibilityPlaceName ?? ''), fields };
+};
+
+/** Published detail caches are keyed by this, so new translations and accessibility information replace them. */
 export const getCultureSourceRevision = (row: CultureD1Row, sourceModifiedAt: unknown) =>
-  `${sourceModifiedAt ?? ''}${row.enUpdatedAt ? `:en:${String(row.enUpdatedAt)}` : ''}`;
+  `${sourceModifiedAt ?? ''}${row.enUpdatedAt ? `:en:${String(row.enUpdatedAt)}` : ''}${
+    row.accessibilityUpdatedAt ? `:access:${String(row.accessibilityUpdatedAt)}` : ''
+  }`;
 
 const toNullableString = (value: unknown) => {
   if (typeof value === 'string') return value;

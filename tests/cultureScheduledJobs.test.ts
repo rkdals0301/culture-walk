@@ -161,6 +161,7 @@ test('a busy synchronization lock protects cache recovery and source collection'
 test('healthy hourly maintenance keeps daily collection and avoids lock writes', sqliteTestOptions, async () => {
   const fixture = await createFixture({ sourceAgeHours: 6, completeDetails: true });
   fixture.database.exec("INSERT INTO culture_translation_days (day, official_synced_at) VALUES (date('now'), CURRENT_TIMESTAMP)");
+  fixture.database.exec("INSERT INTO culture_accessibility_days (day, synced_at) VALUES (date('now'), CURRENT_TIMESTAMP)");
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async () => { throw new Error('Hourly maintenance must not recollect a fresh daily source'); }) as typeof fetch;
   const changesBefore = fixture.database.prepare('SELECT total_changes() AS count').get()?.count;
