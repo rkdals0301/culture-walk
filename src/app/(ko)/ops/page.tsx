@@ -47,7 +47,7 @@ const OpsPage = async () => {
     ? '기록 없음'
     : accessibility.outcome === 'failed'
       ? `실패 · ${accessibility.reason ?? '원인 미상'} · ${formatDateTime(accessibility.checkedAt)}`
-      : `${accessibility.outcome === 'completed' ? '완료' : '일부 완료'} · 행사 ${accessibility.matchedEvents}개, 행사장 ${accessibility.matchedVenues}개 연결 (시설 ${accessibility.places.toLocaleString('ko-KR')}곳 중) · ${formatDateTime(accessibility.checkedAt)}`;
+      : `${accessibility.outcome === 'completed' ? '완료' : '일부 완료'} · 행사 ${accessibility.matchedEvents}개, 행사장 ${accessibility.matchedVenues}개 연결 (시설 ${accessibility.places.toLocaleString('ko-KR')}곳 중)${accessibility.reason ? ` · ${accessibility.reason}` : ''} · ${formatDateTime(accessibility.checkedAt)}`;
 
   const facts = [
     { label: '서비스 상태', value: statusLabel },

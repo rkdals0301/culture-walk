@@ -152,6 +152,7 @@ export const syncCultureAccessibility = async (d1: D1Binding, options: Accessibi
 
   let pending = 0;
   let failed = 0;
+  let failure: unknown;
   let removed = 0;
   for (const row of rows) {
     const sourceKey = String(row.sourceKey);
@@ -188,6 +189,7 @@ export const syncCultureAccessibility = async (d1: D1Binding, options: Accessibi
     } catch (error) {
       if (error instanceof Error && error.message === INITIALIZE_LOCK_LEASE_LOST_MESSAGE) throw error;
       failed += 1;
+      failure ??= error;
       logEvent('warn', 'culture.accessibility.detail_failed', { sourceKey }, error);
     }
   }
@@ -210,5 +212,9 @@ export const syncCultureAccessibility = async (d1: D1Binding, options: Accessibi
       .bind(toUtcDay(options.now), new Date().toISOString())
       .run();
   }
-  return { changedCultureIds: changed, complete, ...summary };
+  const reasons = [
+    ...(failed > 0 ? [`상세 ${failed}건 실패: ${describeAccessibilitySyncError(failure)}`] : []),
+    ...(pending > 0 ? [`${pending}건은 다음 수집으로 미룸`] : []),
+  ];
+  return { changedCultureIds: changed, complete, reason: reasons.join(', ') || null, ...summary };
 };

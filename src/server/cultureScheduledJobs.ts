@@ -235,7 +235,6 @@ const runScheduledAccessibilitySync = async (env: RuntimeEnv, ctx: CultureEdgeCa
         {
           checkedAt: new Date().toISOString(),
           outcome: complete ? 'completed' : 'incomplete',
-          reason: null,
           ...summary,
         },
         env.CULTURE_CACHE

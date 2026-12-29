@@ -217,3 +217,20 @@ test('the last result is kept for the status page without internal details', asy
   await writeCultureAccessibilitySyncStatusCache(status, cache);
   assert.deepEqual(await readCultureAccessibilitySyncStatusCache(cache), status);
 });
+
+test('a failed detail request is reported and retried by the next run', sqliteTestOptions, async () => {
+  const { d1, database } = await createFixture();
+  await withSource(
+    (operation, url) => {
+      if (operation === 'detailWithTour2') return new Response('Error', { status: 500 });
+      return { items: url.searchParams.get('contentTypeId') === '14' ? [listItem] : [] };
+    },
+    async () => {
+      const result = await syncCultureAccessibility(d1, { source, now });
+      assert.equal(result.complete, false);
+      assert.equal(result.reason, '상세 2건 실패: TourAPI 요청 실패: HTTP 500');
+      assert.equal(await hasPendingAccessibilityWork(d1, now), true);
+    }
+  );
+  database.close();
+});
