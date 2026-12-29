@@ -17,6 +17,13 @@ test('Kakao Maps SDK 네트워크 실패 시 오류 안내와 목록 복귀 경�
   await expect(page.getByRole('heading', { name: '행사 목록' })).toBeVisible();
   await expect(page.locator('input[aria-label="문화행사 검색"]:visible').first()).toBeVisible();
   await expect(page.getByRole('button', { name: /문화산책 테스트 공연, 2099-/ }).first()).toBeVisible();
+
+  if (testInfo.project.use.isMobile) {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.getByRole('button', { name: '필터', exact: true }).click();
+    const results = await page.locator('#culture-list .map-filter-results').boundingBox();
+    expect(results?.height ?? 0).toBeGreaterThan(35);
+  }
 });
 
 test('지도 상세에서 SDK 실패 시 행사 목록 경로로 돌아와 목록을 표시한다', async ({ page }) => {

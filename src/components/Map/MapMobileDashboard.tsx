@@ -92,14 +92,14 @@ const MapMobileDashboard = ({
         >
           <button
             type='button'
-            className='flex w-full shrink-0 cursor-grab items-center justify-center pb-1 pt-2.5 active:cursor-grabbing'
+            className='flex w-full shrink-0 cursor-grab items-center justify-center pb-1 pt-2.5 active:cursor-grabbing [@media(max-height:420px)]:hidden'
             onClick={() => setIsMobileSheetVisible(false)}
             aria-label={t('행사 목록 접고 지도 보기', 'Hide the event list and show the map')}
           >
             <div className='bg-[var(--color-text-tertiary)]/35 hover:bg-[var(--color-text-tertiary)]/60 h-1.5 w-10 rounded-full transition-colors' />
           </button>
 
-          <div className='border-b border-[var(--color-border-primary)] px-4 pb-2.5 pt-1'>
+          <div className='max-h-[65%] shrink-0 overflow-y-auto border-b border-[var(--color-border-primary)] px-4 pb-2.5 pt-1 [@media(max-height:420px)]:max-h-[50%]'>
             <div className='flex items-center justify-between gap-3'>
               <div className='flex min-w-0 flex-wrap items-center gap-x-2'>
                 <h3 className='text-xl font-extrabold text-[var(--color-text-primary)]'>{t('행사 목록', 'Events')}</h3>
