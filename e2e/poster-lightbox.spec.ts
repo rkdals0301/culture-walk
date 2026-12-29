@@ -1,7 +1,16 @@
 import { expect, gotoApp, test } from './support/test';
 
-test('포스터 확대창은 열릴 때 닫기 버튼으로 키보드 포커스를 이동한다', async ({ page }) => {
+test('행사 제목은 모바일에서 포스터 위에 있고 확대창은 닫기 버튼에 포커스를 맞춘다', async ({ page }, testInfo) => {
+  if (testInfo.project.use.isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await gotoApp(page, '/cultures/101');
+
+  if (testInfo.project.use.isMobile) {
+    const heading = await page.getByRole('heading', { name: '문화산책 테스트 공연', exact: true }).boundingBox();
+    const poster = await page.getByRole('img', { name: '문화산책 테스트 공연', exact: true }).boundingBox();
+    expect(heading).not.toBeNull();
+    expect(poster).not.toBeNull();
+    expect(heading!.y + heading!.height).toBeLessThan(poster!.y);
+  }
 
   await page.getByRole('button', { name: '포스터 크게 보기' }).click();
   const dialog = page.getByRole('dialog', { name: '포스터 전체화면 크게 보기' });

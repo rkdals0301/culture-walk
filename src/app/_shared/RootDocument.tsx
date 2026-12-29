@@ -32,6 +32,7 @@ const RootDocument = ({ locale, children }: RootDocumentProps) => {
           href='/assets/fonts/wanted-sans-1.0.3/split/WantedSansVariable.split.90.woff2'
           as='font'
           type='font/woff2'
+          media='(min-width: 768px)'
           crossOrigin='anonymous'
         />
         <Script id='theme-initializer' src='/assets/scripts/theme-initializer.js' strategy='beforeInteractive' />

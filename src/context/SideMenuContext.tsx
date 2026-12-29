@@ -4,6 +4,7 @@ import { ReactNode, createContext, useContext, useState } from 'react';
 
 interface SideMenuContextType {
   isOpen: boolean;
+  hasOpened: boolean;
   openSideMenu: () => void;
   closeSideMenu: () => void;
 }
@@ -19,12 +20,16 @@ export const useSideMenu = () => {
 };
 
 export const SideMenuProvider = ({ children }: { children: ReactNode }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  const [menuState, setMenuState] = useState<'unopened' | 'open' | 'closed'>('unopened');
+  const isOpen = menuState === 'open';
+  const hasOpened = menuState !== 'unopened';
 
-  const openSideMenu = () => setIsOpen(true);
-  const closeSideMenu = () => setIsOpen(false);
+  const openSideMenu = () => setMenuState('open');
+  const closeSideMenu = () => setMenuState(current => (current === 'open' ? 'closed' : current));
 
   return (
-    <SideMenuContext.Provider value={{ isOpen, openSideMenu, closeSideMenu }}>{children}</SideMenuContext.Provider>
+    <SideMenuContext.Provider value={{ isOpen, hasOpened, openSideMenu, closeSideMenu }}>
+      {children}
+    </SideMenuContext.Provider>
   );
 };

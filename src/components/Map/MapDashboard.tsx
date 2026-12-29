@@ -1,11 +1,24 @@
 'use client';
 
-import MapDesktopDashboard from '@/components/Map/MapDesktopDashboard';
 import MapMobileDashboard from '@/components/Map/MapMobileDashboard';
 import type { MapDashboardViewModel } from '@/components/Map/mapDashboardModel';
 import { useMapDashboardController } from '@/hooks/useMapDashboardController';
 import { useI18n } from '@/i18n/useI18n';
 import { FormattedCultureListItem } from '@/types/culture';
+
+import { useSyncExternalStore } from 'react';
+
+import dynamic from 'next/dynamic';
+
+const MapDesktopDashboard = dynamic(() => import('@/components/Map/MapDesktopDashboard'));
+const DESKTOP_MAP_QUERY = '(min-width: 768px)';
+const getIsDesktopMap = () => window.matchMedia(DESKTOP_MAP_QUERY).matches;
+const getServerIsDesktopMap = () => false;
+const subscribeToDesktopMap = (onChange: () => void) => {
+  const media = window.matchMedia(DESKTOP_MAP_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+};
 
 interface MapDashboardProps {
   listRequest?: number;
@@ -17,6 +30,7 @@ interface MapDashboardProps {
   isLoading: boolean;
   error: Error | null;
   onRetry: () => void;
+  onOpenList?: () => void;
 }
 
 const MapDashboard = ({
@@ -29,8 +43,10 @@ const MapDashboard = ({
   isLoading,
   error,
   onRetry,
+  onOpenList,
 }: MapDashboardProps) => {
   const { t } = useI18n();
+  const isDesktopMap = useSyncExternalStore(subscribeToDesktopMap, getIsDesktopMap, getServerIsDesktopMap);
   const {
     activeFilterLabels,
     currentLocation,
@@ -121,20 +137,21 @@ const MapDashboard = ({
     >
       {!isDetailRoute && <h1 className='sr-only'>{t('전국 문화행사 지도', 'Map of events in Korea')}</h1>}
 
-      {!isDetailRoute && (
+      {!isDetailRoute && isDesktopMap && (
         <MapDesktopDashboard
           model={model}
           isDesktopPanelCollapsed={isDesktopPanelCollapsed}
           setIsDesktopPanelCollapsed={setIsDesktopPanelCollapsed}
         />
       )}
-      {!isDetailRoute && (
+      {!isDetailRoute && !isDesktopMap && (
         <MapMobileDashboard
           model={model}
           isMobileFiltersOpen={isMobileFiltersOpen}
           isMobileSheetVisible={isMobileSheetVisible}
           setIsMobileFiltersOpen={setIsMobileFiltersOpen}
           setIsMobileSheetVisible={setIsMobileSheetVisible}
+          onOpenList={onOpenList}
         />
       )}
     </div>

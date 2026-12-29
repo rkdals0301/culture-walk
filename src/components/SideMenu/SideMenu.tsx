@@ -64,7 +64,7 @@ const SideMenu = () => {
       >
         <div className='flex items-center justify-between gap-4'>
           <h2 id='side-menu-title' className='text-lg font-extrabold tracking-[-0.03em]'>
-            <Link href={href('/')} onClick={closeSideMenu}>
+            <Link href={href('/')} prefetch={false} onClick={closeSideMenu}>
               {t('문화산책', 'CultureWalk')}
             </Link>
           </h2>
@@ -91,6 +91,7 @@ const SideMenu = () => {
               <Link
                 key={link.href}
                 href={href(link.href)}
+                prefetch={false}
                 onClick={closeSideMenu}
                 aria-current={isActive ? 'page' : undefined}
                 className={clsx(
@@ -107,6 +108,7 @@ const SideMenu = () => {
         <div className='mt-auto flex items-center justify-between gap-4 pt-4'>
           <Link
             href={href('/privacy')}
+            prefetch={false}
             onClick={closeSideMenu}
             className='inline-flex min-h-11 items-center text-sm font-medium underline-offset-4 hover:underline'
           >

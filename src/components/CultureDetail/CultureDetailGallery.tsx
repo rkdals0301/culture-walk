@@ -102,9 +102,10 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 src={currentImageUrl}
                 alt={culture.title}
                 fill
-                sizes='(min-width: 1024px) 480px, (min-width: 640px) 448px, 100vw'
+                sizes='(min-width: 1024px) 480px, (min-width: 480px) 448px, calc(100vw - 32px)'
                 className='object-contain transition-opacity duration-200'
-                priority
+                loading='eager'
+                fetchPriority={currentIndex === 0 ? 'high' : 'auto'}
                 onLoad={event => {
                   const { naturalWidth, naturalHeight } = event.currentTarget;
                   if (naturalWidth > 0) setImageRatio(naturalHeight / naturalWidth);
@@ -182,7 +183,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
 
       {imageList.length > 1 && (
         <div
-          className='mt-2 flex justify-center gap-2 overflow-x-auto pb-1 lg:justify-start'
+          className='mt-2 flex gap-2 overflow-x-auto pb-1'
           aria-label={t('추가 사진 목록', 'More photos')}
         >
           {imageList.map((imageUrl, index) => (
@@ -193,7 +194,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 setCurrentIndex(index);
                 setImageFailed(false);
               }}
-              className={`relative size-14 shrink-0 overflow-hidden border transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95 ${
+              className={`relative size-14 shrink-0 overflow-hidden border transition-all first:ms-auto last:me-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95 lg:first:ms-0 lg:last:me-0 ${
                 currentIndex === index
                   ? 'border-2 border-[var(--color-brand-primary)]'
                   : 'border-[var(--color-detail-divider)] opacity-75 hover:opacity-100'
@@ -234,7 +235,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
               onClick={() => setIsLightboxOpen(false)}
               aria-label={t('확대 보기 닫기', 'Close full view')}
               data-dialog-close
-              className='flex size-10 items-center justify-center text-zinc-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
+              className='flex size-11 items-center justify-center text-zinc-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <X className='size-5' strokeWidth={1.8} />
             </button>

@@ -30,27 +30,8 @@ export default {
     },
     extend: {
       fontFamily: {
-        body: [
-          '"Wanted Sans Variable"',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'system-ui',
-          '"Apple SD Gothic Neo"',
-          '"Noto Sans KR"',
-          '"Malgun Gothic"',
-          'sans-serif',
-        ],
-        poster: [
-          '"Gasoek One"',
-          '"Wanted Sans Variable"',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'system-ui',
-          '"Apple SD Gothic Neo"',
-          '"Noto Sans KR"',
-          '"Malgun Gothic"',
-          'sans-serif',
-        ],
+        body: ['var(--font-body)'],
+        poster: ['"Gasoek One"', 'var(--font-body)'],
       },
       width: {
         192: '48rem', // 768px
