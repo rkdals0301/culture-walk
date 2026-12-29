@@ -1,16 +1,17 @@
+'use client';
+
+import { POSTER_NOTICE_ACTION, PosterNotice, PosterNoticeActions } from '@/components/Common/PosterNotice';
+import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureListItem } from '@/types/culture';
 import type { GeoPoint } from '@/utils/geo';
 
 import type { RefObject } from 'react';
-
-import { CalendarX, Search } from 'lucide-react';
 
 import FeedCultureCard from './FeedCultureCard';
 import FeedSkeleton from './FeedSkeleton';
 
 interface FeedResultsProps {
   cultures: FormattedCultureListItem[];
-  totalCount: number;
   currentLocation?: GeoPoint | null;
   isInitialLoading: boolean;
   isLoadingMore: boolean;
@@ -29,7 +30,6 @@ interface FeedResultsProps {
 
 const FeedResults = ({
   cultures,
-  totalCount,
   currentLocation,
   isInitialLoading,
   isLoadingMore,
@@ -44,106 +44,109 @@ const FeedResults = ({
   onResetFilters,
   onRetry,
   onRetryLoadMore,
-}: FeedResultsProps) => (
-  <section className='mx-auto max-w-7xl px-4 py-5 pb-6 sm:px-6 sm:py-6 lg:px-8' aria-labelledby='feed-results-title'>
-    <h2 id='feed-results-title' className='sr-only'>
-      행사 목록
-    </h2>
-    <div
-      className='mb-4 flex items-center justify-between text-xs font-semibold text-[var(--color-text-tertiary)]'
-      aria-live='polite'
-      aria-atomic='true'
+}: FeedResultsProps) => {
+  const { t } = useI18n();
+  return (
+    <section
+      className='mx-auto max-w-[90rem] px-4 pb-10 pt-3 sm:px-6 lg:px-8 lg:pt-5'
+      aria-labelledby='feed-results-title'
     >
-      <span>행사 {totalCount.toLocaleString('ko-KR')}개</span>
-    </div>
+      <h2 id='feed-results-title' className='sr-only'>
+        {t('행사 목록', 'Events')}
+      </h2>
 
-    {isInitialLoading && <FeedSkeleton count={20} />}
+      {isInitialLoading && <FeedSkeleton count={20} />}
 
-    {!isInitialLoading && Boolean(error) && cultures.length === 0 && (
-      <div className='flex min-h-[360px] flex-col items-center justify-center gap-3 text-center'>
-        <CalendarX className='size-10 text-[var(--color-text-tertiary)] opacity-50' />
-        <p className='text-sm font-bold text-[var(--color-text-primary)]'>행사 정보를 불러오지 못했습니다</p>
-        <p className='text-xs text-[var(--color-text-secondary)]'>네트워크 상태를 확인하고 다시 시도해 주세요.</p>
-        <button
-          type='button'
-          onClick={onRetry}
-          className='mt-2 inline-flex min-h-11 items-center rounded-lg bg-[var(--color-text-primary)] px-4 py-2 text-xs font-bold text-[var(--color-text-inverse)] shadow-xs'
-        >
-          다시 시도
-        </button>
-      </div>
-    )}
-
-    {!isInitialLoading && !Boolean(error) && cultures.length === 0 && (
-      <div className='flex min-h-[360px] flex-col items-center justify-center gap-3 py-12 text-center'>
-        <Search className='size-10 text-[var(--color-text-tertiary)] opacity-50' />
-        <h3 className='text-base font-bold text-[var(--color-text-primary)]'>
-          {searchQuery ? '“' + searchQuery + '” 검색 결과가 없습니다' : '조건에 맞는 행사가 없습니다'}
-        </h3>
-        <p className='max-w-sm text-xs text-[var(--color-text-secondary)]'>
-          {searchQuery
-            ? '검색어를 조금 줄이거나 지역·분류 조건을 넓혀 다시 찾아보세요.'
-            : '선택한 카테고리나 지역에 해당하는 행사가 없습니다. 다른 조건으로 검색하거나 필터를 초기화해 보세요.'}
-        </p>
-        {isFiltered && (
-          <div className='mt-2 flex flex-wrap justify-center gap-2'>
-            {searchQuery && (
-              <button
-                type='button'
-                onClick={onClearSearch}
-                className='inline-flex min-h-11 items-center rounded-lg bg-[var(--color-brand-primary)] px-4 py-2 text-xs font-bold text-[var(--color-brand-on-primary)] transition-colors hover:bg-[var(--color-brand-hover)]'
-              >
-                검색어만 지우기
+      {!isInitialLoading && Boolean(error) && cultures.length === 0 && (
+        <div role='alert'>
+          <PosterNotice
+            lettering={t('잠시\n끊김', 'Signal\nlost')}
+            title={t('행사 정보를 불러오지 못했습니다', 'We could not load the events')}
+          >
+            <p>{t('네트워크 상태를 확인하고 다시 시도해 주세요.', 'Check your connection and try again.')}</p>
+            <PosterNoticeActions>
+              <button type='button' onClick={onRetry} className={POSTER_NOTICE_ACTION}>
+                {t('다시 시도', 'Try again')}
               </button>
-            )}
-            {(!searchQuery || hasNonSearchFilters) && (
-              <button
-                type='button'
-                onClick={onResetFilters}
-                className='inline-flex min-h-11 items-center rounded-lg border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-4 py-2 text-xs font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-border-control)]'
-              >
-                모든 필터 초기화
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-    )}
+            </PosterNoticeActions>
+          </PosterNotice>
+        </div>
+      )}
 
-    {!isInitialLoading && cultures.length > 0 && (
-      <div className='feed-results-enter grid grid-cols-2 gap-3.5 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'>
-        {cultures.map((culture, index) => (
-          <FeedCultureCard
-            key={culture.id}
-            culture={culture}
-            currentLocation={currentLocation}
-            onOpenCulture={onOpenCulture}
-            isAboveFold={index < 2}
-            isLcpCandidate={index === 0}
-          />
-        ))}
-      </div>
-    )}
-
-    {cultures.length > 0 && Boolean(error) && (
-      <div className='mt-8 flex flex-col items-center gap-2 text-center' role='alert'>
-        <p className='text-sm font-semibold text-[var(--color-text-secondary)]'>더 많은 행사를 불러오지 못했습니다.</p>
-        <button
-          type='button'
-          onClick={() => void onRetryLoadMore()}
-          className='inline-flex min-h-11 items-center rounded-lg border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-4 py-2 text-xs font-bold text-[var(--color-text-primary)] transition-colors hover:border-[var(--color-border-control)]'
+      {!isInitialLoading && !Boolean(error) && cultures.length === 0 && (
+        <PosterNotice
+          lettering={t('여긴\n빈 벽', 'Blank\nwall')}
+          title={
+            searchQuery
+              ? t(`“${searchQuery}” 검색 결과가 없습니다`, `No results for “${searchQuery}”`)
+              : t('조건에 맞는 행사가 없습니다', 'No events match')
+          }
         >
-          다시 불러오기
-        </button>
-      </div>
-    )}
+          <p>
+            {searchQuery
+              ? t(
+                  '검색어를 줄이거나 날짜, 지역, 종류를 넓혀 다시 찾아보세요.',
+                  'Try fewer words, or widen the date, area or type.'
+                )
+              : t(
+                  '날짜, 지역, 종류 가운데 하나를 넓히면 행사가 나타날 수 있어요.',
+                  'Widen the date, area or type to see more events.'
+                )}
+          </p>
+          {isFiltered && (
+            <PosterNoticeActions>
+              {searchQuery && (
+                <button type='button' onClick={onClearSearch} className={POSTER_NOTICE_ACTION}>
+                  {t('검색어만 지우기', 'Clear search')}
+                </button>
+              )}
+              {(!searchQuery || hasNonSearchFilters) && (
+                <button type='button' onClick={onResetFilters} className={POSTER_NOTICE_ACTION}>
+                  {t('모든 필터 초기화', 'Reset all filters')}
+                </button>
+              )}
+            </PosterNoticeActions>
+          )}
+        </PosterNotice>
+      )}
 
-    {cultures.length > 0 && hasMore && !Boolean(error) && (
-      <div ref={loadMoreSentinelRef} className='mt-8 min-h-10' aria-hidden='true'>
-        {isLoadingMore && <FeedSkeleton count={20} />}
-      </div>
-    )}
-  </section>
-);
+      {!isInitialLoading && cultures.length > 0 && (
+        <div className='feed-results-enter poster-wall'>
+          {cultures.map((culture, index) => (
+            <FeedCultureCard
+              key={culture.id}
+              culture={culture}
+              currentLocation={currentLocation}
+              onOpenCulture={onOpenCulture}
+              isAboveFold={index < 2}
+              isLcpCandidate={index === 0}
+            />
+          ))}
+        </div>
+      )}
+
+      {cultures.length > 0 && Boolean(error) && (
+        <div className='mt-8 flex flex-col items-center gap-2 text-center' role='alert'>
+          <p className='text-sm font-semibold text-[var(--color-text-secondary)]'>
+            {t('더 많은 행사를 불러오지 못했습니다.', 'We could not load more events.')}
+          </p>
+          <button
+            type='button'
+            onClick={() => void onRetryLoadMore()}
+            className='inline-flex min-h-11 items-center border-2 border-current px-4 text-sm font-bold hover:bg-[var(--color-surface-chip)]'
+          >
+            {t('다시 불러오기', 'Reload')}
+          </button>
+        </div>
+      )}
+
+      {cultures.length > 0 && hasMore && !Boolean(error) && (
+        <div ref={loadMoreSentinelRef} className='mt-8 min-h-10' aria-hidden='true'>
+          {isLoadingMore && <FeedSkeleton count={20} />}
+        </div>
+      )}
+    </section>
+  );
+};
 
 export default FeedResults;

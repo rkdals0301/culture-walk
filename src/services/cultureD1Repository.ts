@@ -1,7 +1,12 @@
 import type { CultureTourApiDetailsRow } from '@/db/schema';
 import type { CultureContentRow } from '@/services/cultureService';
 import { normalizeCultureClassification, normalizeCultureCoordinates } from '@/services/cultureService';
-import type { CultureListItem } from '@/types/culture';
+import {
+  CULTURE_ENGLISH_TEXT_FIELDS,
+  type CultureEnglish,
+  type CultureEnglishTexts,
+  type CultureListItem,
+} from '@/types/culture';
 import { toDateOrNull } from '@/utils/dateUtils';
 
 export type CultureD1Row = Record<string, unknown>;
@@ -45,6 +50,48 @@ export const CULTURE_DETAIL_SELECT = `
   details.is_complete AS "detailIsComplete",
   details.synced_at AS "detailSyncedAt"
 `;
+
+export const CULTURE_ENGLISH_JOIN = `
+  LEFT JOIN culture_translations english
+    ON english.source_key = cultures.source_key
+   AND english.origin IN ('official', 'machine')
+`;
+
+export const CULTURE_ENGLISH_SUMMARY_SELECT = `
+  english.origin AS "enOrigin",
+  english.title AS "enTitle",
+  english.place AS "enPlace",
+  english.updated_at AS "enUpdatedAt"
+`;
+
+const parseEnglishTexts = (value: unknown): CultureEnglishTexts => {
+  if (typeof value !== 'string') return {};
+  try {
+    const parsed = JSON.parse(value) as Record<string, unknown> | null;
+    return Object.fromEntries(
+      CULTURE_ENGLISH_TEXT_FIELDS.flatMap(field => {
+        const text = parsed?.[field];
+        return typeof text === 'string' && text ? [[field, text]] : [];
+      })
+    );
+  } catch {
+    return {};
+  }
+};
+
+export const toCultureEnglish = (row: CultureD1Row): CultureEnglish | undefined => {
+  if ((row.enOrigin !== 'official' && row.enOrigin !== 'machine') || !row.enTitle) return undefined;
+  return {
+    source: row.enOrigin,
+    title: String(row.enTitle),
+    place: String(row.enPlace ?? ''),
+    texts: parseEnglishTexts(row.enTextsJson),
+  };
+};
+
+/** Published detail caches are keyed by this, so a new translation replaces them. */
+export const getCultureSourceRevision = (row: CultureD1Row, sourceModifiedAt: unknown) =>
+  `${sourceModifiedAt ?? ''}${row.enUpdatedAt ? `:en:${String(row.enUpdatedAt)}` : ''}`;
 
 const toNullableString = (value: unknown) => {
   if (typeof value === 'string') return value;
@@ -123,6 +170,7 @@ export const toCultureListItem = (row: CultureD1Row): CultureListItem | null => 
   if (!Number.isInteger(id) || !Number.isFinite(lat) || !Number.isFinite(lng) || !startDate || !endDate) return null;
 
   const coordinates = normalizeCultureCoordinates(lat, lng);
+  const en = toCultureEnglish(row);
   return {
     id,
     classification: normalizeCultureClassification(String(row.classification ?? '')),
@@ -136,5 +184,6 @@ export const toCultureListItem = (row: CultureD1Row): CultureListItem | null => 
     startDate,
     title: String(row.title ?? ''),
     useFee: String(row.useFee ?? ''),
+    ...(en ? { en: { source: en.source, title: en.title, place: en.place } } : {}),
   };
 };

@@ -1,6 +1,9 @@
 'use client';
 
+import { useI18n } from '@/i18n/useI18n';
+
 import React from 'react';
+
 import { ArrowUp } from 'lucide-react';
 
 interface ScrollToTopButtonProps {
@@ -9,25 +12,20 @@ interface ScrollToTopButtonProps {
   className?: string;
 }
 
-const ScrollToTopButton = ({
-  visible,
-  onClick,
-  className = '',
-}: ScrollToTopButtonProps) => {
+const ScrollToTopButton = ({ visible, onClick, className = '' }: ScrollToTopButtonProps) => {
+  const { t } = useI18n();
   return (
     <button
       type='button'
       onClick={onClick}
       tabIndex={visible ? 0 : -1}
-      aria-label='맨 위로 스크롤'
-      title='맨 위로 스크롤'
-      className={`pointer-events-auto flex size-11 sm:size-12 items-center justify-center rounded-full border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] text-[var(--color-text-primary)] shadow-md transition-all duration-200 hover:bg-[var(--color-surface-secondary)] hover:border-[var(--color-border-control)] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
-        visible
-          ? 'translate-y-0 opacity-100 pointer-events-auto'
-          : 'translate-y-3 opacity-0 pointer-events-none'
+      aria-label={t('맨 위로 스크롤', 'Back to top')}
+      title={t('맨 위로 스크롤', 'Back to top')}
+      className={`pointer-events-auto flex size-12 items-center justify-center bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)] transition duration-200 hover:bg-[var(--color-brand-hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
+        visible ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none translate-y-3 opacity-0'
       } ${className}`}
     >
-      <ArrowUp className='size-5 text-[var(--color-text-primary)]' strokeWidth={2.2} />
+      <ArrowUp className='size-5' strokeWidth={2.2} />
     </button>
   );
 };

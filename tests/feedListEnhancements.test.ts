@@ -67,7 +67,7 @@ test('FeedFilterRail은 위치 토글 버튼에 토글 상태(aria-pressed)와 �
     'utf-8'
   );
   assert.match(feedFilterRail, /aria-pressed=\{Boolean\(currentLocation\)\}/);
-  assert.match(feedFilterRail, /currentLocation \? '내 주변 해제' : '내 위치'/);
+  assert.match(feedFilterRail, /currentLocation\s*\? t\('내 주변 해제', '[^']+'\)\s*: t\('내 위치', '[^']+'\)/);
 });
 
 test('ExploreContext resetMapFilters는 필터 초기화 시 currentLocation도 함께 초기화한다', () => {

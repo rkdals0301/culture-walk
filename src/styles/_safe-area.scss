@@ -2,9 +2,6 @@
   .safe-area-header-offset {
     padding-top: env(safe-area-inset-top, 0px);
     background-color: var(--color-surface-primary);
-    background-color: color-mix(in srgb, var(--color-surface-primary) 94%, transparent);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
   }
 
   .safe-area-skip-link {

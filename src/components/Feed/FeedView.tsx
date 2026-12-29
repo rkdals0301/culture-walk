@@ -1,18 +1,19 @@
 'use client';
 
+import BottomTabs from '@/components/Navigation/BottomTabs';
 import { useExploreContext } from '@/context/ExploreContext';
 import { useCultureFeed } from '@/hooks/useCultureFeed';
 import { useExploreLocationControls } from '@/hooks/useExploreLocationControls';
 import { useFeedViewportBehavior } from '@/hooks/useFeedViewportBehavior';
 import type { CultureFeedPage, FormattedCultureListItem } from '@/types/culture';
 import { CultureCategoryKey } from '@/utils/cultureCategory';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 
 import React, { useCallback, useTransition } from 'react';
 
 import FeedFilterRail from './FeedFilterRail';
 import FeedHeader from './FeedHeader';
 import FeedResults from './FeedResults';
-import FloatingMapButton from './FloatingMapButton';
 import ScrollToTopButton from './ScrollToTopButton';
 
 interface FeedViewProps {
@@ -30,6 +31,8 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     setMapRegion,
     mapFreeOnly,
     setMapFreeOnly,
+    mapPeriod,
+    setMapPeriod,
     mapSortMode,
     currentLocation,
     resetMapFilters,
@@ -38,7 +41,6 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
   const {
     cultures,
     totalCount,
-    freeCount,
     regionOptions,
     hasMore,
     isInitialLoading,
@@ -52,6 +54,7 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     category: mapCategory,
     region: mapRegion,
     freeOnly: mapFreeOnly,
+    period: mapPeriod,
     sortMode: mapSortMode,
     currentLocation,
     initialData,
@@ -91,6 +94,15 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     [setMapRegion]
   );
 
+  const handleSelectPeriod = useCallback(
+    (period: CulturePeriodKey) => {
+      startTransition(() => {
+        setMapPeriod(period);
+      });
+    },
+    [setMapPeriod]
+  );
+
   const handleToggleFreeOnly = useCallback(() => {
     startTransition(() => {
       setMapFreeOnly(!mapFreeOnly);
@@ -106,32 +118,38 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     mapCategory !== 'all' ||
     mapRegion !== 'all' ||
     mapFreeOnly ||
+    mapPeriod !== 'all' ||
     mapSortMode !== 'date' ||
     Boolean(searchQuery) ||
     Boolean(currentLocation);
   const hasNonSearchFilters =
-    mapCategory !== 'all' || mapRegion !== 'all' || mapFreeOnly || mapSortMode !== 'date' || Boolean(currentLocation);
+    mapCategory !== 'all' ||
+    mapRegion !== 'all' ||
+    mapFreeOnly ||
+    mapPeriod !== 'all' ||
+    mapSortMode !== 'date' ||
+    Boolean(currentLocation);
   const handleClearSearch = useCallback(() => setSearchQuery(''), [setSearchQuery]);
 
   return (
     <div className='relative flex h-full min-h-0 flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]'>
       <div ref={feedContentRef} id='feed-content' onScroll={handleScroll} className='min-h-0 flex-1 overflow-y-auto'>
-        {/* Editorial Header with Inline Search */}
         <FeedHeader
           totalCount={totalCount}
-          freeCount={freeCount}
+          isCountReady={!isInitialLoading && !error}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onClearSearch={handleClearSearch}
-        />
-
-        {/* Sticky Interactive Filter Bar (Airbnb style) */}
-        <FeedFilterRail
           selectedCategory={mapCategory}
           onSelectCategory={handleSelectCategory}
           selectedRegion={mapRegion}
           onSelectRegion={handleSelectRegion}
           regionOptions={regionOptions}
+          period={mapPeriod}
+          onSelectPeriod={handleSelectPeriod}
+        />
+
+        <FeedFilterRail
           isFreeOnly={mapFreeOnly}
           onToggleFreeOnly={handleToggleFreeOnly}
           currentLocation={currentLocation}
@@ -139,14 +157,12 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
           isLocating={isLocating}
           onResetFilters={resetMapFilters}
           isFiltered={isFiltered}
-          totalCount={totalCount}
           sortMode={mapSortMode}
           onChangeSortMode={changeSortMode}
         />
 
         <FeedResults
           cultures={cultures}
-          totalCount={totalCount}
           currentLocation={currentLocation}
           isInitialLoading={isInitialLoading}
           isLoadingMore={isLoadingMore}
@@ -164,12 +180,14 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
         />
       </div>
 
-      <footer className='relative z-40 flex shrink-0 items-center justify-center border-t border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] pt-2'>
-        <FloatingMapButton />
-        <div className='absolute right-4 top-1/2 -translate-y-1/2 sm:right-6'>
-          <ScrollToTopButton visible={showScrollTop} onClick={handleScrollToTop} />
-        </div>
-      </footer>
+      <div className='relative z-40 shrink-0'>
+        <ScrollToTopButton
+          visible={showScrollTop}
+          onClick={handleScrollToTop}
+          className='absolute bottom-full right-4 mb-4 sm:right-6 lg:bottom-6 lg:mb-0'
+        />
+        <BottomTabs active='feed' />
+      </div>
     </div>
   );
 };

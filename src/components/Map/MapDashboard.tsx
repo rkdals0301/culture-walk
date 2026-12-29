@@ -4,6 +4,7 @@ import MapDesktopDashboard from '@/components/Map/MapDesktopDashboard';
 import MapMobileDashboard from '@/components/Map/MapMobileDashboard';
 import type { MapDashboardViewModel } from '@/components/Map/mapDashboardModel';
 import { useMapDashboardController } from '@/hooks/useMapDashboardController';
+import { useI18n } from '@/i18n/useI18n';
 import { FormattedCultureListItem } from '@/types/culture';
 
 interface MapDashboardProps {
@@ -29,6 +30,7 @@ const MapDashboard = ({
   error,
   onRetry,
 }: MapDashboardProps) => {
+  const { t } = useI18n();
   const {
     activeFilterLabels,
     currentLocation,
@@ -38,6 +40,7 @@ const MapDashboard = ({
     handleLocationToggle,
     handleOpenCulture,
     handleFocusCultureHandled,
+    handlePeriodChange,
     handleRegionChange,
     handleSortChange,
     hasActiveFilters,
@@ -52,6 +55,7 @@ const MapDashboard = ({
     mapCategory,
     mapRegion,
     mapFreeOnly,
+    mapPeriod,
     mapSortMode,
     mapListScrollTop,
     setSearchQuery,
@@ -74,6 +78,7 @@ const MapDashboard = ({
       hasActiveFilters,
       isFilterPending,
       isLocating,
+      period: mapPeriod,
       region: mapRegion,
       regionOptions,
       searchQuery,
@@ -96,6 +101,7 @@ const MapDashboard = ({
       onFreeOnlyChange: handleFreeOnlyChange,
       onLocationToggle: handleLocationToggle,
       onOpenCulture: handleOpenCulture,
+      onPeriodChange: handlePeriodChange,
       onRegionChange: handleRegionChange,
       onResetFilters: resetMapFilters,
       onRetry,
@@ -109,11 +115,11 @@ const MapDashboard = ({
     <div
       id='culture-list'
       role='region'
-      aria-label='문화행사 목록'
+      aria-label={t('문화행사 목록', 'Event list')}
       tabIndex={-1}
       className='pointer-events-none absolute inset-0 scroll-mt-24 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
     >
-      {!isDetailRoute && <h1 className='sr-only'>전국 문화행사 지도</h1>}
+      {!isDetailRoute && <h1 className='sr-only'>{t('전국 문화행사 지도', 'Map of events in Korea')}</h1>}
 
       {!isDetailRoute && (
         <MapDesktopDashboard

@@ -1,5 +1,6 @@
 import { NewCultureRow } from '@/db/schema';
 
+import { type CultureSourceKeyPrefix, TOUR_API_SOURCE_KEY_PREFIX } from './cultureIdentity';
 import {
   MAX_SKIPPED_ROW_RATIO,
   MIN_SNAPSHOT_EXISTING_RATIO,
@@ -28,8 +29,10 @@ export const reconcileCulturesViaStaging = async (
   options: {
     beforeEach?: () => Promise<boolean>;
     beforeApply?: () => Promise<void>;
+    sourceKeyPrefix?: CultureSourceKeyPrefix;
   } = {}
 ): Promise<SnapshotStats> => {
+  const sourceKeyPrefix = options.sourceKeyPrefix ?? TOUR_API_SOURCE_KEY_PREFIX;
   await ensureCultureSyncStagingTable(d1);
   await clearCultureSyncStagingRows(d1, stagingRunKey);
 
@@ -45,18 +48,18 @@ export const reconcileCulturesViaStaging = async (
     );
   }
 
-  const stats = await readCultureSnapshotStats(d1, stagingRunKey);
+  const stats = await readCultureSnapshotStats(d1, stagingRunKey, sourceKeyPrefix);
   if (
     stats.currentSourceActive >= MIN_VALID_COORDINATE_COUNT &&
     stats.staged / stats.currentSourceActive < MIN_SNAPSHOT_EXISTING_RATIO
   ) {
     throw new Error(
-      `TourAPI 스냅샷 건수가 기존 활성 데이터 대비 급감했습니다. staged=${stats.staged}, currentSourceActive=${stats.currentSourceActive}`
+      `스냅샷 건수가 기존 활성 데이터 대비 급감했습니다. source=${sourceKeyPrefix} staged=${stats.staged}, currentSourceActive=${stats.currentSourceActive}`
     );
   }
 
   await options.beforeApply?.();
-  await applyCultureSnapshot(d1, stagingRunKey);
+  await applyCultureSnapshot(d1, stagingRunKey, sourceKeyPrefix);
   await cleanupCultureSyncStagingRun(d1, stagingRunKey);
 
   return {

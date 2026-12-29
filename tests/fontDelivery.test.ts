@@ -6,18 +6,18 @@ import { fileURLToPath } from 'node:url';
 const readProjectFile = (relativePath: string) =>
   readFile(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
 
-test('Pretendard preloads a small self-hosted dynamic subset and keeps uncommon glyph fallback', async () => {
-  const layout = await readProjectFile('../src/app/layout.tsx');
-  const dynamicFontStyles = await readProjectFile('../src/styles/_pretendard-dynamic.scss');
+test('Wanted Sans preloads a small self-hosted dynamic subset and keeps uncommon glyph fallback', async () => {
+  const layout = await readProjectFile('../src/app/_shared/RootDocument.tsx');
+  const dynamicFontStyles = await readProjectFile('../src/styles/_wanted-sans-dynamic.scss');
   const preloadedFontPath = fileURLToPath(
-    new URL('../public/assets/fonts/pretendard-1.3.9/woff2-dynamic-subset/PretendardVariable.subset.91.woff2', import.meta.url)
+    new URL('../public/assets/fonts/wanted-sans-1.0.3/split/WantedSansVariable.split.90.woff2', import.meta.url)
   );
-  const license = await readProjectFile('../public/assets/fonts/pretendard-1.3.9/LICENSE.txt');
+  const license = await readProjectFile('../public/assets/fonts/wanted-sans-1.0.3/LICENSE.txt');
 
   assert.match(layout, /rel='preload'/);
   assert.match(
     layout,
-    /href='\/assets\/fonts\/pretendard-1\.3\.9\/woff2-dynamic-subset\/PretendardVariable\.subset\.91\.woff2'/
+    /href='\/assets\/fonts\/wanted-sans-1\.0\.3\/split\/WantedSansVariable\.split\.90\.woff2'/
   );
   assert.match(layout, /as='font'/);
   assert.match(layout, /type='font\/woff2'/);
@@ -26,10 +26,10 @@ test('Pretendard preloads a small self-hosted dynamic subset and keeps uncommon 
   assert.match(dynamicFontStyles, /unicode-range:/);
   assert.match(
     dynamicFontStyles,
-    /src: url\(\/assets\/fonts\/pretendard-1\.3\.9\/woff2-dynamic-subset\/PretendardVariable\.subset\.1\.woff2\)[\s\S]*?unicode-range:[^;]*U\+d79e-d7a3/
+    /src: url\(\/assets\/fonts\/wanted-sans-1\.0\.3\/split\/WantedSansVariable\.split\.0\.woff2\)[\s\S]*?unicode-range:[^;]*U\+d7[0-9a-f]+-d7a3/
   );
   assert.doesNotMatch(dynamicFontStyles, /src: url\(['"]?https?:\/\//);
-  assert.ok((await stat(preloadedFontPath)).size < 40_000);
+  assert.ok((await stat(preloadedFontPath)).size < 48_000);
   assert.match(license, /SIL OPEN FONT LICENSE Version 1\.1/);
 });
 

@@ -1,3 +1,4 @@
+import { type Locale, getTranslate } from '@/i18n/locale';
 import { DAY_MILLISECONDS, getKoreaDayTimestamp, getUtcDayTimestamp, toDateOrNull } from '@/utils/dateUtils';
 
 export type CultureTimingStatusVariant = 'ended' | 'urgent' | 'upcoming' | 'ongoing';
@@ -10,7 +11,8 @@ export interface CultureTimingStatus {
 export const getCultureTimingStatus = (
   startDate?: Date | string | null,
   endDate?: Date | string | null,
-  referenceDate: Date = new Date()
+  referenceDate: Date = new Date(),
+  locale: Locale = 'ko'
 ): CultureTimingStatus | null => {
   if (!endDate) return null;
 
@@ -26,16 +28,27 @@ export const getCultureTimingStatus = (
   const endDay = getUtcDayTimestamp(end);
   if (nowDay === null || endDay === null || (start && startDay === null)) return null;
 
+  const t = getTranslate(locale);
   const diffDaysToEnd = (endDay - nowDay) / DAY_MILLISECONDS;
 
-  if (diffDaysToEnd < 0) return { text: '종료', variant: 'ended' };
-  if (diffDaysToEnd === 0) return { text: '오늘 마감', variant: 'urgent' };
-  if (diffDaysToEnd <= 3) return { text: `D-${diffDaysToEnd} 마감임박`, variant: 'urgent' };
+  if (diffDaysToEnd < 0) return { text: t('종료', 'Ended'), variant: 'ended' };
+  if (diffDaysToEnd === 0) return { text: t('오늘 마감', 'Last day'), variant: 'urgent' };
+  if (diffDaysToEnd <= 3)
+    return {
+      text: t(`D-${diffDaysToEnd} 마감임박`, diffDaysToEnd === 1 ? '1 day left' : `${diffDaysToEnd} days left`),
+      variant: 'urgent',
+    };
 
   if (start && startDay !== null && startDay > nowDay) {
     const diffDaysToStart = (startDay - nowDay) / DAY_MILLISECONDS;
-    return { text: `D-${diffDaysToStart} 오픈예정`, variant: 'upcoming' };
+    return {
+      text: t(
+        `D-${diffDaysToStart} 오픈예정`,
+        diffDaysToStart === 1 ? 'Starts tomorrow' : `Starts in ${diffDaysToStart} days`
+      ),
+      variant: 'upcoming',
+    };
   }
 
-  return { text: '진행중', variant: 'ongoing' };
+  return { text: t('진행중', 'On now'), variant: 'ongoing' };
 };

@@ -7,7 +7,7 @@ const readProjectFile = (relativePath: string) =>
   readFile(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
 
 test('Google Analytics resource hint is emitted only when analytics is configured', async () => {
-  const layout = await readProjectFile('../src/app/layout.tsx');
+  const layout = await readProjectFile('../src/app/_shared/RootDocument.tsx');
 
   assert.match(
     layout,

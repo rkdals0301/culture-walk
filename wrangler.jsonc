@@ -33,6 +33,11 @@
     // OpenNext then serves the matching file through the ASSETS binding.
     "run_worker_first": ["/_next/static/*"]
   },
+  // Translates event text to English. src/services/cultureTranslator.ts stops
+  // below the free daily allowance, so this binding must not add cost.
+  "ai": {
+    "binding": "AI"
+  },
   "images": {
     "binding": "IMAGES"
   },

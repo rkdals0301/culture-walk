@@ -113,8 +113,8 @@ test('FeedView delegates loading, empty, error, and result-grid presentation to 
   ]);
 
   assert.match(feed, /FeedResults/);
-  assert.doesNotMatch(feed, /CalendarX|조건에 맞는 행사가 없습니다|FeedCultureCard|FeedSkeleton/);
-  assert.match(results, /CalendarX/);
+  assert.doesNotMatch(feed, /PosterNotice|조건에 맞는 행사가 없습니다|FeedCultureCard|FeedSkeleton/);
+  assert.match(results, /PosterNotice/);
   assert.match(results, /조건에 맞는 행사가 없습니다/);
   assert.match(results, /FeedCultureCard/);
   assert.match(results, /FeedSkeleton/);
@@ -477,7 +477,7 @@ test('client data loading avoids heavyweight single-purpose runtime dependencies
 test('runtime security, service worker cleanup, and cron observability stay explicit', async () => {
   const [nextConfig, layout, serviceWorker, cron, structuredLog, syncAuth, initializeRoute] = await Promise.all([
     readProjectFile('../next.config.mjs'),
-    readProjectFile('../src/app/layout.tsx'),
+    readProjectFile('../src/app/_shared/RootDocument.tsx'),
     readProjectFile('../public/sw.js'),
     readProjectFile('../src/server/cultureScheduledJobs.ts'),
     readProjectFile('../src/server/structuredLog.ts'),
@@ -511,7 +511,7 @@ test('interactive filters expose semantic toggle buttons and touch-sized control
   assert.match(category, /aria-pressed={isSelected}/);
   assert.doesNotMatch(category, /role='tab'|aria-selected/);
   assert.match(filters, /min-h-11/);
-  assert.match(mobileDashboard, /<button[\s\S]*aria-label='행사 목록 접고 지도 보기'/);
+  assert.match(mobileDashboard, /<button[\s\S]*aria-label=\{t\('행사 목록 접고 지도 보기'/);
   assert.doesNotMatch(mobileDashboard, /role='button'[\s\S]*tabIndex={0}/);
   assert.match(iconButton, /aria-hidden='true'/);
 });
@@ -528,15 +528,15 @@ test('information styles keep the entrypoint small and delegate base/editorial l
 
 test('root layout delegates metadata, structured data, and theme bootstrap configuration', async () => {
   const [layout, config] = await Promise.all([
-    readProjectFile('../src/app/layout.tsx'),
-    readProjectFile('../src/app/rootLayoutConfig.ts'),
+    readProjectFile('../src/app/_shared/RootDocument.tsx'),
+    readProjectFile('../src/utils/rootLayoutConfig.ts'),
   ]);
 
   assert.match(layout, /rootLayoutConfig/);
   assert.doesNotMatch(layout, /GOOGLE_SITE_VERIFICATION|NAVER_SITE_VERIFICATION|BRAND_ASSET_VERSION|@graph/);
-  assert.match(config, /rootMetadata/);
+  assert.match(config, /createRootMetadata/);
   assert.match(config, /rootViewport/);
-  assert.match(config, /WEBSITE_STRUCTURED_DATA/);
+  assert.match(config, /createWebsiteStructuredData/);
   assert.doesNotMatch(config, /THEME_INITIALIZER_SCRIPT/);
   assert.match(layout, /src='\/assets\/scripts\/theme-initializer\.js'/);
   assert.ok(layout.split(/\r?\n/).length < 140);
@@ -544,8 +544,8 @@ test('root layout delegates metadata, structured data, and theme bootstrap confi
 
 test('culture and map detail pages share one SEO and Event JSON-LD builder', async () => {
   const [culturePage, mapPage, seo, sitemap] = await Promise.all([
-    readProjectFile('../src/app/cultures/[id]/page.tsx'),
-    readProjectFile('../src/app/map/[id]/page.tsx'),
+    readProjectFile('../src/app/_shared/cultureDetail.tsx'),
+    readProjectFile('../src/app/_shared/mapDetail.tsx'),
     readProjectFile('../src/server/cultureDetailSeo.ts'),
     readProjectFile('../src/app/sitemap.ts'),
   ]);

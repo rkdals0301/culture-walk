@@ -1,3 +1,5 @@
+import { type Locale, getTranslate } from '@/i18n/locale';
+
 export interface GeoPoint {
   lat: number;
   lng: number;
@@ -163,36 +165,37 @@ export const requestCurrentLocation = async ({ timeoutMs, signal }: RequestCurre
 
 export const getGeolocationStatus = (error: unknown): LocationRequestStatus => getStatusFromPositionError(error);
 
-export const getGeolocationErrorMessage = (error: unknown) => {
+export const getGeolocationErrorMessage = (error: unknown, locale: Locale = 'ko') => {
+  const t = getTranslate(locale);
   if (error instanceof LocationRequestError) {
     if (error.status === 'cancelled') {
-      return '위치 확인을 취소했습니다.';
+      return t('위치 확인을 취소했습니다.', 'Location request cancelled.');
     }
 
     if (error.status === 'permission-denied') {
-      return '위치 권한이 거부되었습니다. 브라우저 설정에서 위치 권한을 허용해주세요.';
+      return t('위치 권한이 거부되었습니다. 브라우저 설정에서 위치 권한을 허용해주세요.', 'Location access is blocked. Allow it in your browser settings.');
     }
 
     if (error.status === 'timeout') {
-      return '위치 확인 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.';
+      return t('위치 확인 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.', 'Finding your location took too long. Please try again.');
     }
 
-    return '현재 위치 정보를 사용할 수 없습니다.';
+    return t('현재 위치 정보를 사용할 수 없습니다.', 'Your location is not available right now.');
   }
 
   if (error instanceof Error && error.message === 'UNSUPPORTED_GEOLOCATION') {
-    return '브라우저가 위치 정보 기능을 지원하지 않습니다.';
+    return t('브라우저가 위치 정보 기능을 지원하지 않습니다.', 'This browser does not support location.');
   }
 
   const geolocationError = error as GeolocationPositionError;
   switch (geolocationError?.code) {
     case 1:
-      return '위치 권한이 거부되었습니다. 브라우저 설정에서 위치 권한을 허용해주세요.';
+      return t('위치 권한이 거부되었습니다. 브라우저 설정에서 위치 권한을 허용해주세요.', 'Location access is blocked. Allow it in your browser settings.');
     case 2:
-      return '현재 위치 정보를 사용할 수 없습니다.';
+      return t('현재 위치 정보를 사용할 수 없습니다.', 'Your location is not available right now.');
     case 3:
-      return '위치 확인 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.';
+      return t('위치 확인 시간이 초과되었습니다. 잠시 후 다시 시도해주세요.', 'Finding your location took too long. Please try again.');
     default:
-      return '현재 위치를 확인하지 못했습니다.';
+      return t('현재 위치를 확인하지 못했습니다.', 'We could not find your location.');
   }
 };

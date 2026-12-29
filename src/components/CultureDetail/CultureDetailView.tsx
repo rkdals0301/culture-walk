@@ -1,13 +1,18 @@
 'use client';
 
-import CultureDetailGallery from '@/components/CultureDetail/CultureDetailGallery';
-import CultureDetailFacts from '@/components/CultureDetail/CultureDetailFacts';
-import CultureDetailHeader from '@/components/CultureDetail/CultureDetailHeader';
+import CultureCategoryBadge from '@/components/Common/CultureCategoryBadge';
+import AddToCalendar from '@/components/CultureDetail/AddToCalendar';
 import {
   CultureDetailDesktopActions,
   CultureDetailMobileActions,
 } from '@/components/CultureDetail/CultureDetailActions';
+import CultureDetailFacts from '@/components/CultureDetail/CultureDetailFacts';
+import CultureDetailGallery from '@/components/CultureDetail/CultureDetailGallery';
+import CultureDetailHeader from '@/components/CultureDetail/CultureDetailHeader';
 import CultureDetailSections from '@/components/CultureDetail/CultureDetailSections';
+import EnglishSourceNote from '@/components/CultureDetail/EnglishSourceNote';
+import { formatRegionName } from '@/i18n/koreanNames';
+import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
 import { getCultureDetailViewModel } from '@/utils/cultureDetailViewModel';
 import { getCultureTimingStatus } from '@/utils/cultureTimingStatus';
@@ -19,12 +24,13 @@ interface CultureDetailViewProps {
 }
 
 const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
-  const detail = useMemo(() => getCultureDetailViewModel(culture), [culture]);
+  const { locale } = useI18n();
+  const detail = useMemo(() => getCultureDetailViewModel(culture, locale), [culture, locale]);
   const { imageList } = detail;
 
   const dday = useMemo(
-    () => getCultureTimingStatus(culture.startDate, culture.endDate),
-    [culture.startDate, culture.endDate]
+    () => getCultureTimingStatus(culture.startDate, culture.endDate, new Date(), locale),
+    [culture.startDate, culture.endDate, locale]
   );
   return (
     <div
@@ -33,8 +39,8 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
     >
       <CultureDetailHeader culture={culture} />
 
-      <div className='mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pb-32 sm:pt-10 lg:px-8 lg:pb-20'>
-        <div className='lg:grid lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:items-start lg:gap-12 xl:gap-16'>
+      <div className='mx-auto max-w-[90rem] px-4 pb-28 pt-4 sm:px-6 sm:pb-32 sm:pt-8 lg:px-8 lg:pb-20'>
+        <div className='lg:grid lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:items-start lg:gap-12 xl:gap-16'>
           {/* The poster is the visual anchor. Everything around it stays serviceable. */}
           <div className='lg:sticky lg:top-20'>
             <CultureDetailGallery culture={culture} imageList={imageList} />
@@ -42,44 +48,32 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
             <CultureDetailDesktopActions culture={culture} />
           </div>
 
-          <div className='mt-8 lg:mt-0'>
-            <div className='flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-text-secondary)]'>
-              <span className='font-semibold text-[var(--color-brand-primary)]'>
-                {culture.classification || '문화행사'}
-              </span>
-              {culture.guName && (
-                <>
-                  <span aria-hidden='true' className='text-[var(--color-text-tertiary)]'>
-                    /
-                  </span>
-                  <span>{culture.guName}</span>
-                </>
-              )}
-              {dday && (
-                <>
-                  <span aria-hidden='true' className='text-[var(--color-text-tertiary)]'>
-                    /
-                  </span>
-                  <span
-                    className={
-                      dday.variant === 'urgent'
-                        ? 'font-semibold text-[var(--color-error)]'
-                        : dday.variant === 'ended'
-                          ? 'text-[var(--color-text-tertiary)]'
-                          : 'font-medium text-[var(--color-text-secondary)]'
-                    }
-                  >
-                    {dday.text}
-                  </span>
-                </>
-              )}
-            </div>
-
-            <h1 className='mt-3 max-w-[18ch] text-3xl font-semibold leading-[1.12] tracking-[-0.04em] text-[var(--color-text-primary)] sm:text-4xl lg:text-[2.8rem]'>
+          <div className='mt-6 max-w-3xl lg:mt-0'>
+            <h1 className='text-[clamp(2.1rem,9.4vw,2.75rem)] font-extrabold leading-[1.16] tracking-[-0.045em] sm:text-5xl lg:text-[3.75rem] lg:leading-[1.1]'>
               {culture.title}
             </h1>
 
+            <div className='mt-4 flex flex-wrap items-center gap-2 text-sm font-bold'>
+              <CultureCategoryBadge classification={culture.classification} className='px-2.5 py-1.5 text-sm' />
+              {dday && (
+                <span
+                  className={
+                    dday.variant === 'urgent'
+                      ? 'bg-[var(--color-brand-primary)] px-2.5 py-1.5 leading-tight text-[var(--color-brand-on-primary)]'
+                      : 'bg-[var(--color-surface-chip)] px-2.5 py-1.5 leading-tight'
+                  }
+                >
+                  {dday.text}
+                </span>
+              )}
+              {culture.guName && <span className='px-1'>{formatRegionName(culture.guName, locale)}</span>}
+            </div>
+
+            <EnglishSourceNote culture={culture} />
+
             <CultureDetailFacts culture={culture} detail={detail} />
+
+            <AddToCalendar culture={culture} />
 
             <CultureDetailSections culture={culture} detail={detail} />
           </div>
@@ -87,7 +81,6 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
       </div>
 
       <CultureDetailMobileActions culture={culture} />
-
     </div>
   );
 };

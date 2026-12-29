@@ -1,12 +1,15 @@
 'use client';
 
+import { stripLocale } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
+import { useTheme } from '@/providers/ThemeProvider';
+
 import { type CSSProperties, type MouseEvent, useEffect, useState } from 'react';
 import { type IconProps, Slide, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 import { usePathname } from 'next/navigation';
 
-import { useTheme } from '@/providers/ThemeProvider';
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react';
 
 const CultureToastIcon = ({ type }: IconProps) => {
@@ -30,7 +33,13 @@ const CultureToastIcon = ({ type }: IconProps) => {
   }
 };
 
-const CultureToastCloseButton = ({ closeToast }: { closeToast: (event: MouseEvent<HTMLElement>) => void }) => (
+const CultureToastCloseButton = ({
+  closeToast,
+  ariaLabel,
+}: {
+  closeToast: (event: MouseEvent<HTMLElement>) => void;
+  ariaLabel: string;
+}) => (
   <button
     type='button'
     className='culture-toast-close'
@@ -38,17 +47,18 @@ const CultureToastCloseButton = ({ closeToast }: { closeToast: (event: MouseEven
       event.stopPropagation();
       closeToast(event);
     }}
-    aria-label='알림 닫기'
+    aria-label={ariaLabel}
   >
     <X aria-hidden='true' className='size-4' strokeWidth={2.1} />
   </button>
 );
 
 const CustomToastContainer = () => {
+  const { t } = useI18n();
   const { resolvedTheme } = useTheme();
-  const pathname = usePathname();
+  const pathname = stripLocale(usePathname());
   const [mounted, setMounted] = useState(false);
-  const isMapSurface = pathname === '/map' || pathname?.startsWith('/map/');
+  const isMapSurface = pathname === '/map' || pathname.startsWith('/map/');
 
   // The map keeps a quiet lane for transient alerts so they never cover the
   // list controls or the map controls. Non-map routes use the usual viewport edge.
@@ -86,7 +96,9 @@ const CustomToastContainer = () => {
       pauseOnHover
       hideProgressBar
       icon={CultureToastIcon}
-      closeButton={CultureToastCloseButton}
+      closeButton={({ closeToast }) => (
+        <CultureToastCloseButton closeToast={closeToast} ariaLabel={t('알림 닫기', 'Close notification')} />
+      )}
       theme={mounted && resolvedTheme === 'dark' ? 'dark' : 'light'}
       style={toastStyle}
       className='culture-toast-container'

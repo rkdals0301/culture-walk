@@ -1,4 +1,7 @@
+'use client';
+
 import CultureItem from '@/components/Header/CultureItem';
+import { useI18n } from '@/i18n/useI18n';
 import { FormattedCultureListItem } from '@/types/culture';
 import { GeoPoint } from '@/utils/geo';
 
@@ -29,6 +32,7 @@ const CultureList = ({
   onFocusCultureHandled,
   onScrollPositionChange,
 }: CultureListProps) => {
+  const { t } = useI18n();
   const parentRef = useRef<HTMLDivElement>(null);
   const [showScrollTop, setShowScrollTop] = useState(false);
   const itemCount = cultures.length;
@@ -92,11 +96,7 @@ const CultureList = ({
 
   return (
     <div className='relative h-full'>
-      <div
-        ref={parentRef}
-        className='h-full overflow-y-auto'
-        onScroll={handleScroll}
-      >
+      <div ref={parentRef} className='h-full overflow-y-auto' onScroll={handleScroll}>
         <div
           className='relative'
           style={{
@@ -127,19 +127,17 @@ const CultureList = ({
                 onClick={() => onItemClick(culture)}
                 aria-current={isSelected ? 'true' : undefined}
                 aria-pressed={isSelected}
-                aria-label={`${culture.title}, ${culture.displayDate}, ${culture.displayPlace}${isSelected ? ', 선택됨' : ''}`}
+                aria-label={`${culture.title}, ${culture.displayDate}, ${culture.displayPlace}${isSelected ? t(', 선택됨', ', selected') : ''}`}
               >
                 <div
                   className={clsx(
-                    'relative rounded-xl p-2.5 transition-colors duration-150',
+                    'relative p-2.5 transition-colors duration-150',
                     isSelected
-                      ? 'bg-[var(--color-brand-subtle)] ring-1 ring-[var(--color-brand-primary)]/40'
+                      ? 'ring-[var(--color-brand-primary)]/40 bg-[var(--color-brand-subtle)] ring-1'
                       : 'hover:bg-[var(--color-surface-chip)]/70 active:bg-[var(--color-surface-chip)]'
                   )}
                 >
-                  {isSelected && (
-                    <span className='sr-only'>선택됨</span>
-                  )}
+                  {isSelected && <span className='sr-only'>{t('선택됨', 'Selected')}</span>}
                   <CultureItem culture={culture} isSelected={isSelected} currentLocation={currentLocation} />
                 </div>
               </button>
@@ -151,13 +149,13 @@ const CultureList = ({
         type='button'
         onClick={handleScrollToTop}
         tabIndex={showScrollTop ? 0 : -1}
-        aria-label='목록 맨 위로 스크롤'
-        title='목록 맨 위로 스크롤'
+        aria-label={t('목록 맨 위로 스크롤', 'Back to top of list')}
+        title={t('목록 맨 위로 스크롤', 'Back to top of list')}
         className={clsx(
-          'pointer-events-auto absolute bottom-3 right-3 z-10 flex size-9 items-center justify-center rounded-full border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] text-[var(--color-text-primary)] shadow-md transition-all duration-200 hover:bg-[var(--color-surface-secondary)] active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)]',
+          'pointer-events-auto absolute bottom-3 right-3 z-10 flex size-9 items-center justify-center border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] text-[var(--color-text-primary)] transition-all duration-200 hover:bg-[var(--color-surface-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95',
           showScrollTop
-            ? 'translate-y-0 opacity-100 pointer-events-auto'
-            : 'translate-y-2 opacity-0 pointer-events-none'
+            ? 'pointer-events-auto translate-y-0 opacity-100'
+            : 'pointer-events-none translate-y-2 opacity-0'
         )}
       >
         <ArrowUp className='size-4 text-[var(--color-text-primary)]' strokeWidth={2.2} />

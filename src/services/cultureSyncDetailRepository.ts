@@ -3,6 +3,11 @@ import type { CultureContentRow } from '@/services/cultureService';
 import { serializeTourApiDetails, createTourApiDetailSummary } from '@/services/tourApiDetails';
 import type { TourApiFestivalDetails } from '@/types/culture';
 
+import {
+  CULTURE_SOURCE_KEY_PREFIXES,
+  type CultureSourceKeyPrefix,
+  TOUR_API_SOURCE_KEY_PREFIX,
+} from './cultureIdentity';
 import type { D1Binding } from './cultureSyncTypes';
 
 const STALE_DETAIL_REFRESH_LIMIT = 12;
@@ -36,7 +41,7 @@ export const hasStaleCachedTourApiDetails = async (d1: D1Binding) => {
        FROM cultures
        LEFT JOIN culture_tour_api_details details ON details.source_key = cultures.source_key
        WHERE cultures.is_active = 1
-         AND cultures.source_key LIKE 'tourapi:%'
+         AND (${CULTURE_SOURCE_KEY_PREFIXES.map(prefix => `cultures.source_key LIKE '${prefix}%'`).join(' OR ')})
          AND (cultures.detail_next_retry_at IS NULL OR datetime(cultures.detail_next_retry_at) <= CURRENT_TIMESTAMP)
          AND (
            cultures.detail_refresh_requested_at IS NOT NULL
@@ -51,14 +56,18 @@ export const hasStaleCachedTourApiDetails = async (d1: D1Binding) => {
   return (result.results?.length ?? 0) > 0;
 };
 
-export const readStaleCultureDetailRows = async (d1: D1Binding): Promise<StaleDetailRow[]> => {
+export const readStaleCultureDetailRows = async (
+  d1: D1Binding,
+  sourceKeyPrefix: CultureSourceKeyPrefix = TOUR_API_SOURCE_KEY_PREFIX,
+  limit = STALE_DETAIL_REFRESH_LIMIT
+): Promise<StaleDetailRow[]> => {
   const result = await d1
     .prepare(
       `SELECT ${CULTURE_CONTENT_SELECT}, cultures.detail_sync_fail_count AS "detailSyncFailCount"
        FROM cultures
        LEFT JOIN culture_tour_api_details details ON details.source_key = cultures.source_key
        WHERE cultures.is_active = 1
-         AND cultures.source_key LIKE 'tourapi:%'
+         AND cultures.source_key LIKE '${sourceKeyPrefix}%'
          AND (cultures.detail_next_retry_at IS NULL OR datetime(cultures.detail_next_retry_at) <= CURRENT_TIMESTAMP)
          AND (
            cultures.detail_refresh_requested_at IS NOT NULL
@@ -71,7 +80,7 @@ export const readStaleCultureDetailRows = async (d1: D1Binding): Promise<StaleDe
                 details.synced_at ASC
        LIMIT ?`
     )
-    .bind(STALE_DETAIL_REFRESH_LIMIT)
+    .bind(limit)
     .all();
 
   return (result.results ?? []).flatMap(rawRow => {

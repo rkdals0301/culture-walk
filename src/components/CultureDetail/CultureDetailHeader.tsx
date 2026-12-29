@@ -1,7 +1,11 @@
 'use client';
 
+import SaveCultureButton from '@/components/Common/SaveCultureButton';
+import LanguageLink from '@/components/Navigation/LanguageLink';
 import ThemeToggleButton from '@/components/Theme/ThemeToggleButton';
+import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
+import { SITE_NAME_EN } from '@/utils/siteMetadata';
 
 import { useCallback } from 'react';
 import { toast } from 'react-toastify';
@@ -15,19 +19,20 @@ interface CultureDetailHeaderProps {
 }
 
 const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
+  const { href, t } = useI18n();
   const router = useRouter();
 
   const handleBack = useCallback(() => {
     if (typeof window !== 'undefined' && window.history.length > 1) {
       router.back();
     } else {
-      router.push('/');
+      router.push(href('/'));
     }
-  }, [router]);
+  }, [href, router]);
 
   const handleShare = useCallback(async () => {
     const shareData = {
-      title: `${culture.title} | 문화산책`,
+      title: `${culture.title} | ${t('문화산책', SITE_NAME_EN)}`,
       text: `${culture.title} - ${culture.displayDate} (${culture.displayPlace})`,
       url: typeof window !== 'undefined' ? window.location.href : '',
     };
@@ -36,27 +41,27 @@ const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
       try {
         await navigator.share(shareData);
       } catch (error) {
-        if ((error as Error).name !== 'AbortError') toast.error('공유에 실패했습니다.');
+        if ((error as Error).name !== 'AbortError') toast.error(t('공유에 실패했습니다.', 'Could not share.'));
       }
       return;
     }
 
     try {
       await navigator.clipboard.writeText(window.location.href);
-      toast.success('행사 링크가 복사되었습니다.');
+      toast.success(t('행사 링크가 복사되었습니다.', 'Link copied.'));
     } catch {
-      toast.error('링크 복사에 실패했습니다.');
+      toast.error(t('링크 복사에 실패했습니다.', 'Could not copy the link.'));
     }
-  }, [culture.displayDate, culture.displayPlace, culture.title]);
+  }, [culture.displayDate, culture.displayPlace, culture.title, t]);
 
   return (
-    <header className='sticky top-0 z-40 border-b border-[var(--color-detail-divider)] bg-[var(--color-surface-primary)] transition-colors'>
-      <div className='mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8'>
+    <header className='sticky top-0 z-40 bg-[var(--color-surface-primary)] transition-colors'>
+      <div className='mx-auto flex h-14 max-w-[90rem] items-center justify-between px-4 sm:px-6 lg:px-8'>
         <button
           type='button'
           onClick={handleBack}
-          aria-label='이전 페이지로 돌아가기'
-          className='flex size-9 items-center justify-center rounded-md text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+          aria-label={t('이전 페이지로 돌아가기', 'Go back')}
+          className='-ml-3 flex size-11 items-center justify-center text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
         >
           <ArrowLeft className='size-5' strokeWidth={1.8} />
         </button>
@@ -68,14 +73,16 @@ const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
         </div>
 
         <div className='flex items-center gap-1'>
+          <SaveCultureButton culture={culture} variant='header' />
           <button
             type='button'
             onClick={handleShare}
-            aria-label='행사 링크 공유하기'
-            className='flex size-9 items-center justify-center rounded-md text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+            aria-label={t('행사 링크 공유하기', 'Share this event')}
+            className='flex size-11 items-center justify-center text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
           >
-            <Share2 className='size-4' strokeWidth={1.8} />
+            <Share2 className='size-5' strokeWidth={2} />
           </button>
+          <LanguageLink />
           <ThemeToggleButton />
         </div>
       </div>

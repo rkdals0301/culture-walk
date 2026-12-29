@@ -3,6 +3,8 @@
 import { useBottomSheet } from '@/context/BottomSheetContext';
 import { useSideMenu } from '@/context/SideMenuContext';
 import { useDialogFocusTrap } from '@/hooks/useDialogFocusTrap';
+import { useI18n } from '@/i18n/useI18n';
+import { getMapDetailId } from '@/utils/mapRoute';
 
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -15,6 +17,7 @@ import CloseIcon from '../../../public/assets/images/close-icon.svg';
 const SHEET_EASE = [0.16, 1, 0.3, 1] as const;
 
 const BottomSheet = () => {
+  const { t } = useI18n();
   const { isOpen, content, footer, closeOnRouteExit, closeBottomSheet, dismissBottomSheet } = useBottomSheet();
   const { isOpen: isSideMenuOpen } = useSideMenu();
   const pathname = usePathname();
@@ -30,7 +33,7 @@ const BottomSheet = () => {
   const backdropTransition = shouldReduceMotion ? { duration: 0.01 } : { duration: 0.2, ease: SHEET_EASE };
   const contentTransition = shouldReduceMotion ? { duration: 0.01 } : { duration: 0.18, ease: SHEET_EASE };
 
-  useDialogFocusTrap(isInteractive, panelRef, closeBottomSheet, '[aria-label="상세 패널 닫기"]');
+  useDialogFocusTrap(isInteractive, panelRef, closeBottomSheet, '[data-dialog-close]');
 
   useEffect(() => {
     setMounted(true);
@@ -74,7 +77,7 @@ const BottomSheet = () => {
   }, []);
 
   useEffect(() => {
-    if (isOpen && closeOnRouteExit && !/^\/map\/\d+$/.test(pathname ?? '')) {
+    if (isOpen && closeOnRouteExit && getMapDetailId(pathname) === null) {
       dismissBottomSheet();
     }
   }, [closeOnRouteExit, dismissBottomSheet, isOpen, pathname]);
@@ -125,11 +128,11 @@ const BottomSheet = () => {
           />
           <motion.div
             ref={panelRef}
-            className='bottom-sheet-panel surface-panel pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden rounded-b-none rounded-t-[24px] bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] shadow-2xl backdrop-blur-xl md:inset-x-auto md:left-auto md:right-6 md:w-[420px] lg:h-auto min-[1280px]:left-[var(--map-sidebar-width)] min-[1280px]:right-auto min-[1280px]:top-[var(--map-header-height,64px)] min-[1280px]:h-[calc(100dvh-var(--map-header-height,64px))] min-[1280px]:w-[480px] min-[1280px]:rounded-none min-[1280px]:border-b-0 min-[1280px]:border-l-0 min-[1280px]:border-t-0 min-[1280px]:shadow-none'
+            className='bottom-sheet-panel surface-panel pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] md:inset-x-auto md:left-auto md:right-6 md:w-[420px] lg:h-auto min-[1280px]:left-[var(--map-sidebar-width)] min-[1280px]:right-auto min-[1280px]:top-[var(--map-header-height,64px)] min-[1280px]:h-[calc(100dvh-var(--map-header-height,64px))] min-[1280px]:w-[480px] min-[1280px]:border-b-0 min-[1280px]:border-l-0 min-[1280px]:border-t-0'
             role='dialog'
             aria-hidden={isSideMenuOpen}
             aria-modal={isInteractive}
-            aria-label='행사 상세 정보'
+            aria-label={t('행사 상세 정보', 'Event details')}
             inert={isSideMenuOpen}
             tabIndex={-1}
             drag={!isDesktop ? 'y' : false}
@@ -149,7 +152,7 @@ const BottomSheet = () => {
           >
             {/* Header with grab handle on mobile and close button */}
             <div
-              className='relative flex shrink-0 items-center justify-between px-4 pb-1 pt-2 select-none'
+              className='relative flex shrink-0 select-none items-center justify-between px-4 pb-1 pt-2'
               onPointerDown={!isDesktop ? e => dragControls.start(e) : undefined}
               style={{ touchAction: 'none' }}
             >
@@ -158,10 +161,10 @@ const BottomSheet = () => {
 
               {/* Mobile swipe/drag handle indicator */}
               <div
-                className='flex flex-1 items-center justify-center py-2 cursor-grab active:cursor-grabbing lg:hidden'
+                className='flex flex-1 cursor-grab items-center justify-center py-2 active:cursor-grabbing lg:hidden'
                 aria-hidden='true'
               >
-                <div className='h-1.5 w-10 rounded-full bg-[var(--color-text-tertiary)]/35 transition-colors hover:bg-[var(--color-text-tertiary)]/60' />
+                <div className='bg-[var(--color-text-tertiary)]/35 hover:bg-[var(--color-text-tertiary)]/60 h-1.5 w-10 rounded-full transition-colors' />
               </div>
 
               {/* Close button (stops drag propagation) */}
@@ -170,8 +173,9 @@ const BottomSheet = () => {
                   type='button'
                   onClick={closeBottomSheet}
                   onPointerDown={e => e.stopPropagation()}
-                  className='soft-chip flex size-11 items-center justify-center rounded-xl text-[var(--color-text-secondary)] transition hover:bg-[var(--color-interactive-hover)] hover:text-[var(--color-text-primary)] active:bg-[var(--color-interactive-active)]'
-                  aria-label='상세 패널 닫기'
+                  className='soft-chip flex size-11 items-center justify-center text-[var(--color-text-secondary)] transition hover:bg-[var(--color-interactive-hover)] hover:text-[var(--color-text-primary)] active:bg-[var(--color-interactive-active)]'
+                  aria-label={t('상세 패널 닫기', 'Close details')}
+                  data-dialog-close
                 >
                   <CloseIcon className='size-3.5' />
                 </button>

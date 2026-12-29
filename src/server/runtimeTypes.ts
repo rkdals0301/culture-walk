@@ -20,6 +20,10 @@ export type TelemetryRateLimitBinding = {
   limit: (options: { key: string }) => Promise<{ success: boolean }>;
 };
 
+export type AiBinding = {
+  run: (model: string, inputs: Record<string, unknown>) => Promise<unknown>;
+};
+
 /** Dependencies that application services receive from a runtime boundary. */
 export interface RuntimeDeps {
   d1?: D1Binding;
@@ -38,4 +42,5 @@ export interface RuntimeEnv {
   DB?: D1Binding;
   CULTURE_CACHE?: CultureCacheBinding;
   CLIENT_TELEMETRY_RATE_LIMITER?: TelemetryRateLimitBinding;
+  AI?: AiBinding;
 }

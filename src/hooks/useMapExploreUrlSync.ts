@@ -1,4 +1,7 @@
+import { stripLocale } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
 import type { CultureCategoryKey } from '@/utils/cultureCategory';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import {
   type MapSortMode,
   getEffectiveMapSortMode,
@@ -24,6 +27,7 @@ interface UseMapExploreUrlSyncOptions {
   isMobileSheetVisible: boolean;
   mapCategory: CultureCategoryKey;
   mapFreeOnly: boolean;
+  mapPeriod: CulturePeriodKey;
   mapRegion: string;
   mapSortMode: MapSortMode;
   restoredSelectedCultureId: number | null;
@@ -32,6 +36,7 @@ interface UseMapExploreUrlSyncOptions {
   setIsMobileSheetVisible: (isVisible: boolean) => void;
   setMapCategory: (category: CultureCategoryKey) => void;
   setMapFreeOnly: (freeOnly: boolean) => void;
+  setMapPeriod: (period: CulturePeriodKey) => void;
   setMapRegion: (region: string) => void;
   setMapSortMode: (mode: MapSortMode) => void;
   setRestoredSelectedCultureId: (id: number | null) => void;
@@ -44,6 +49,7 @@ export const useMapExploreUrlSync = ({
   isMobileSheetVisible,
   mapCategory,
   mapFreeOnly,
+  mapPeriod,
   mapRegion,
   mapSortMode,
   restoredSelectedCultureId,
@@ -52,12 +58,14 @@ export const useMapExploreUrlSync = ({
   setIsMobileSheetVisible,
   setMapCategory,
   setMapFreeOnly,
+  setMapPeriod,
   setMapRegion,
   setMapSortMode,
   setRestoredSelectedCultureId,
   setSearchQuery,
 }: UseMapExploreUrlSyncOptions) => {
-  const pathname = usePathname();
+  const { href } = useI18n();
+  const pathname = stripLocale(usePathname());
   const router = useRouter();
   const routeRestorePendingRef = useRef(false);
   const previousFilterSignatureRef = useRef('');
@@ -66,6 +74,7 @@ export const useMapExploreUrlSync = ({
     mapCategory,
     mapRegion,
     mapFreeOnly,
+    mapPeriod,
     sortMode: mapSortMode,
   });
 
@@ -79,6 +88,7 @@ export const useMapExploreUrlSync = ({
     setMapCategory(restoredState?.mapCategory ?? 'all');
     setMapRegion(restoredState?.mapRegion ?? 'all');
     setMapFreeOnly(restoredState?.mapFreeOnly ?? false);
+    setMapPeriod(restoredState?.mapPeriod ?? 'all');
     setMapSortMode(restoredState?.sortMode ?? 'date');
     setMapListScrollTop(restoredState?.mapListScrollTop ?? 0);
     setIsMobileSheetVisible(restoredState?.listOpen ?? false);
@@ -91,6 +101,7 @@ export const useMapExploreUrlSync = ({
     setIsMobileSheetVisible,
     setMapCategory,
     setMapFreeOnly,
+    setMapPeriod,
     setMapRegion,
     setMapSortMode,
     setRestoredSelectedCultureId,
@@ -108,8 +119,8 @@ export const useMapExploreUrlSync = ({
     params.delete('lng');
     params.delete('level');
     const query = params.toString();
-    router.replace(`${pathname}${query ? `?${query}` : ''}`, { scroll: false });
-  }, [currentLocation, pathname, router]);
+    router.replace(href(`${pathname}${query ? `?${query}` : ''}`), { scroll: false });
+  }, [currentLocation, href, pathname, router]);
 
   useEffect(() => {
     if (pathname !== '/map' || typeof window === 'undefined') return;
@@ -124,6 +135,7 @@ export const useMapExploreUrlSync = ({
       mapCategory,
       mapRegion,
       mapFreeOnly,
+      mapPeriod,
       sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
       mapListScrollTop: getMapListScrollTop(),
       listOpen: isMobileSheetVisible,
@@ -133,14 +145,16 @@ export const useMapExploreUrlSync = ({
     });
     const nextSearch = serializedSearch ? `?${serializedSearch}` : '';
     if (window.location.search !== nextSearch) {
-      router.replace(`/map${nextSearch}`, { scroll: false });
+      router.replace(href(`/map${nextSearch}`), { scroll: false });
     }
   }, [
     currentLocation,
     focusCultureId,
+    href,
     isMobileSheetVisible,
     mapCategory,
     mapFreeOnly,
+    mapPeriod,
     mapRegion,
     mapSortMode,
     pathname,
