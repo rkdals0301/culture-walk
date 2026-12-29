@@ -6,15 +6,16 @@ import type {
 } from '@/types/culture';
 import { getCulturePriceTone } from '@/utils/cultureDisplayUtils';
 
-const decodeHtmlEntities = (value: string) =>
+export const decodeHtmlEntities = (value: string) =>
   value
     .replace(/&#x([0-9a-f]+);/gi, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 16)))
     .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number.parseInt(code, 10)))
-    .replace(/&(nbsp|amp|quot|#39|lt|gt);/gi, entity => {
+    .replace(/&(nbsp|amp|quot|apos|#39|lt|gt);/gi, entity => {
       const replacements: Record<string, string> = {
         nbsp: ' ',
         amp: '&',
         quot: '"',
+        apos: "'",
         '#39': "'",
         lt: '<',
         gt: '>',

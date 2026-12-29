@@ -1,11 +1,8 @@
 'use client';
 
-import {
-  MapDetailFallback,
-  MapDetailSheetContent,
-  MapDetailSheetFooter,
-} from '@/components/Map/MapDetailSheetContent';
+import { MapDetailFallback, MapDetailSheetContent, MapDetailSheetFooter } from '@/components/Map/MapDetailSheetContent';
 import { useBottomSheet } from '@/context/BottomSheetContext';
+import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
 import { createCultureDetailSignature } from '@/utils/cultureUtils';
 
@@ -18,6 +15,7 @@ interface MapDetailSheetClientProps {
 }
 
 const MapDetailSheetClient = ({ initialCulture }: MapDetailSheetClientProps) => {
+  const { href } = useI18n();
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const cultureId = useMemo(() => {
@@ -49,8 +47,8 @@ const MapDetailSheetClient = ({ initialCulture }: MapDetailSheetClientProps) => 
   }, []);
 
   const handleBackToMap = useCallback(() => {
-    router.push('/map');
-  }, [router]);
+    router.push(href('/map'));
+  }, [href, router]);
 
   const handleSelectImage = useCallback((url: string) => {
     setImgSrc(url);
@@ -68,8 +66,8 @@ const MapDetailSheetClient = ({ initialCulture }: MapDetailSheetClientProps) => 
       params.set('focus', String(cultureId));
       params.set('selected', String(cultureId));
     }
-    return `/map?${params.toString()}`;
-  }, [cultureId]);
+    return href(`/map?${params.toString()}`);
+  }, [cultureId, href]);
 
   const handleBottomSheetClose = useCallback(() => {
     router.replace(getMapReturnPath(), { scroll: false });

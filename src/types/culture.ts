@@ -95,6 +95,35 @@ export interface CultureDetailImage {
   url: string;
 }
 
+export type CultureTranslationSource = 'official' | 'machine';
+
+/** English title and venue carried by list items. Region, category and price are translated in the UI. */
+export interface CultureEnglishSummary {
+  source: CultureTranslationSource;
+  title: string;
+  place: string;
+}
+
+export const CULTURE_ENGLISH_TEXT_FIELDS = [
+  'overview',
+  'programIntroduction',
+  'eventTime',
+  'duration',
+  'useFee',
+  'useTarget',
+  'bookingPlace',
+  'placeInformation',
+  'festivalGrade',
+  'discountInformation',
+  'organizationName',
+] as const;
+
+export type CultureEnglishTexts = Partial<Record<(typeof CULTURE_ENGLISH_TEXT_FIELDS)[number], string>>;
+
+export interface CultureEnglish extends CultureEnglishSummary {
+  texts?: CultureEnglishTexts;
+}
+
 export interface Culture {
   id: number; // 고유 ID
   classification: string; // 분류
@@ -132,6 +161,7 @@ export interface Culture {
   additionalImages: CultureDetailImage[]; // 추가 이미지
   createdAt?: Date; // 생성일
   updatedAt?: Date; // 수정일
+  en?: CultureEnglish; // 영문 정보
 }
 
 export type CultureListItem = Pick<
@@ -148,7 +178,9 @@ export type CultureListItem = Pick<
   | 'startDate'
   | 'title'
   | 'useFee'
->;
+> & {
+  en?: CultureEnglishSummary;
+};
 
 export type CultureSearchableListItem = CultureListItem & {
   searchText?: string;
@@ -206,6 +238,8 @@ export interface CultureDisplayFields {
   displayDate: string;
   displayPlace: string;
   displayPrice: string;
+  /** Korean title and place, kept when the English text replaced them. */
+  original?: { title: string; place: string };
 }
 
 export type FormattedCultureListItem = CultureListItemDto & CultureDisplayFields;

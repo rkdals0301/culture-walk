@@ -18,13 +18,7 @@ interface GoogleAdSlotProps {
 
 const ADSENSE_CLIENT_ID = process.env.NEXT_PUBLIC_ADSENSE_CLIENT_ID;
 
-const GoogleAdSlot = ({
-  slot,
-  className,
-  style,
-  format = 'auto',
-  responsive = true,
-}: GoogleAdSlotProps) => {
+const GoogleAdSlot = ({ slot, className, style, format = 'auto', responsive = true }: GoogleAdSlotProps) => {
   useEffect(() => {
     if (!ADSENSE_CLIENT_ID || !slot) {
       return;

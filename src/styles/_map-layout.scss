@@ -17,18 +17,13 @@
     touch-action: pan-y;
   }
 
-  .safe-area-map-feed-link {
-    top: calc(5rem + env(safe-area-inset-top, 0px));
-    right: max(0.75rem, env(safe-area-inset-right, 0px));
-  }
-
   .map-controls-safe {
-    top: calc(5rem + 2.25rem + 1rem + env(safe-area-inset-top, 0px));
+    top: calc(4.75rem + env(safe-area-inset-top, 0px));
     right: max(0.75rem, env(safe-area-inset-right, 0px));
   }
 
   .map-inline-status {
-    top: calc(5rem + 2.25rem + 3rem + env(safe-area-inset-top, 0px));
+    top: calc(4.75rem + env(safe-area-inset-top, 0px));
     left: max(0.75rem, env(safe-area-inset-left, 0px));
     right: calc(5rem + env(safe-area-inset-right, 0px));
   }

@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '@/i18n/useI18n';
+
 import clsx from 'clsx';
 import { RotateCcw } from 'lucide-react';
 
@@ -24,7 +26,8 @@ const MapResultSummary = ({
   onReset,
   compact = false,
 }: MapResultSummaryProps) => {
-  const contextLabel = activeFilterLabels.length > 0 ? activeFilterLabels.join(' · ') : '전국 전체';
+  const { t } = useI18n();
+  const contextLabel = activeFilterLabels.length > 0 ? activeFilterLabels.join(' · ') : t('전국 전체', 'All of Korea');
 
   return (
     <div className={clsx('explore-summary', compact ? 'mt-2' : 'mt-3.5')}>
@@ -36,14 +39,19 @@ const MapResultSummary = ({
             className='text-lg font-bold tracking-tight text-[var(--color-text-primary)]'
           >
             {isLoading
-              ? '지도 영역 확인 중...'
+              ? t('지도 영역 확인 중...', 'Checking the map area...')
               : isClustered
-                ? `현재 영역 약 ${visibleCount.toLocaleString()}개`
-                : `현재 영역 ${visibleCount.toLocaleString()}개`}
+                ? t(
+                    `현재 영역 약 ${visibleCount.toLocaleString()}개`,
+                    `About ${visibleCount.toLocaleString()} in this area`
+                  )
+                : t(`현재 영역 ${visibleCount.toLocaleString()}개`, `${visibleCount.toLocaleString()} in this area`)}
           </strong>
         </div>
-        <span className='shrink-0 rounded-full bg-[var(--color-surface-chip)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-secondary)]'>
-          {isLoading ? '확인 중' : `전체 조건 ${totalCount.toLocaleString()}개`}
+        <span className='shrink-0 bg-[var(--color-surface-chip)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-secondary)]'>
+          {isLoading
+            ? t('확인 중', 'Checking')
+            : t(`전체 조건 ${totalCount.toLocaleString()}개`, `${totalCount.toLocaleString()} in total`)}
         </span>
       </div>
 
@@ -53,12 +61,12 @@ const MapResultSummary = ({
           aria-live='polite'
           aria-atomic='true'
         >
-          <span className='size-1.5 shrink-0 rounded-full bg-[var(--color-brand-primary)]' aria-hidden='true' />
+          <span className='size-1.5 shrink-0 bg-[var(--color-brand-primary)]' aria-hidden='true' />
           <span className='truncate'>
             {isLoading
-              ? '행사 정보를 확인하고 있습니다.'
+              ? t('행사 정보를 확인하고 있습니다.', 'Checking events.')
               : isClustered
-                ? '지도를 확대하면 행사 목록을 표시합니다.'
+                ? t('지도를 확대하면 행사 목록을 표시합니다.', 'Zoom in to see the event list.')
                 : contextLabel}
           </span>
         </p>
@@ -66,10 +74,10 @@ const MapResultSummary = ({
           <button
             type='button'
             onClick={onReset}
-            className='inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-xs font-bold text-[var(--color-brand-primary)] transition-colors hover:bg-[var(--color-brand-subtle)] active:opacity-75'
+            className='inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 px-1.5 text-sm font-bold text-[var(--color-brand-primary)] transition-colors hover:bg-[var(--color-brand-subtle)] active:opacity-75'
           >
             <RotateCcw aria-hidden='true' className='size-3' strokeWidth={2} />
-            초기화
+            {t('초기화', 'Reset')}
           </button>
         )}
       </div>

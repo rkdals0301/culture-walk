@@ -1,6 +1,6 @@
 import { NewCultureRow } from '@/db/schema';
 
-import { isTourApiSourceKey } from './cultureIdentity';
+import { isCultureSourceKey } from './cultureIdentity';
 
 import {
   KOREA_LAT_MAX,
@@ -17,7 +17,7 @@ export const deduplicateCultureRows = (rows: NewCultureRow[]) => {
 
   for (const row of rows) {
     const key = row.sourceKey;
-    if (!isTourApiSourceKey(key)) {
+    if (!isCultureSourceKey(key)) {
       throw new Error('유효한 TourAPI source key가 없는 데이터는 중복 제거할 수 없습니다.');
     }
 
@@ -93,7 +93,11 @@ const hasPlausibleDates = (row: NewCultureRow, currentYear: number) => {
   );
 };
 
-export const normalizeAndValidateCultureRows = (rows: NewCultureRow[], now = new Date()) => {
+export const normalizeAndValidateCultureRows = (
+  rows: NewCultureRow[],
+  now = new Date(),
+  { minValidCoordinateRatio = MIN_VALID_COORDINATE_RATIO }: { minValidCoordinateRatio?: number } = {}
+) => {
   let swappedCount = 0;
   let validCoordinateCount = 0;
   let invalidCoordinateCount = 0;
@@ -102,7 +106,7 @@ export const normalizeAndValidateCultureRows = (rows: NewCultureRow[], now = new
   const normalizedRows: NewCultureRow[] = [];
 
   for (const row of rows) {
-    if (!isTourApiSourceKey(row.sourceKey)) {
+    if (!isCultureSourceKey(row.sourceKey)) {
       throw new Error(`유효하지 않은 TourAPI source key입니다: ${row.sourceKey ?? 'missing'}`);
     }
 
@@ -132,7 +136,7 @@ export const normalizeAndValidateCultureRows = (rows: NewCultureRow[], now = new
 
   const validRatio = normalizedRows.length > 0 ? validCoordinateCount / normalizedRows.length : 0;
 
-  if (validCoordinateCount < MIN_VALID_COORDINATE_COUNT || validRatio < MIN_VALID_COORDINATE_RATIO) {
+  if (validCoordinateCount < MIN_VALID_COORDINATE_COUNT || validRatio < minValidCoordinateRatio) {
     throw new Error(
       `좌표 데이터 품질이 기준 미달입니다. valid=${validCoordinateCount}, invalid=${invalidCoordinateCount}, swapped=${swappedCount}, total=${normalizedRows.length}`
     );

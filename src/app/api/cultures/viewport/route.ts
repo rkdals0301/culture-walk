@@ -78,6 +78,8 @@ export async function GET(request: Request) {
     category,
     region: url.searchParams.get('region') ?? 'all',
     freeOnly: parseBoolean(url.searchParams.get('free')),
+    dateFrom: url.searchParams.get('from'),
+    dateTo: url.searchParams.get('to'),
   });
   const level = parseMapLevel(url.searchParams.get('level'));
 

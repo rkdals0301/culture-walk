@@ -117,6 +117,8 @@ export async function GET(request: Request) {
     category,
     region: searchParams.get('region') ?? 'all',
     freeOnly: parseBoolean(searchParams.get('free')),
+    dateFrom: searchParams.get('from'),
+    dateTo: searchParams.get('to'),
     sortMode,
     userLat: typeof userLat === 'number' && Number.isFinite(userLat) ? userLat : null,
     userLng: typeof userLng === 'number' && Number.isFinite(userLng) ? userLng : null,

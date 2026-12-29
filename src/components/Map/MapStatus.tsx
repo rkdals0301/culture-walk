@@ -1,5 +1,7 @@
 'use client';
 
+import { type Translate, getTranslate } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
 import type { KakaoMapsSdkErrorCode } from '@/utils/kakaoMapsSdk';
 
 import { AlertCircle } from 'lucide-react';
@@ -13,29 +15,54 @@ interface MapStatusCopy {
   continueLabel?: string;
 }
 
-export const getMapStatusCopy = (kind: MapStatusKind, code?: KakaoMapsSdkErrorCode): MapStatusCopy => {
+export const getMapStatusCopy = (
+  kind: MapStatusKind,
+  code?: KakaoMapsSdkErrorCode,
+  t: Translate = getTranslate('ko')
+): MapStatusCopy => {
   if (kind === 'api-error') {
     return {
-      title: '행사 데이터를 불러오지 못했습니다.',
-      detail: '잠시 후 다시 시도하거나 목록에서 데이터를 다시 불러와 주세요.',
-      retryLabel: '다시 불러오기',
+      title: t('행사 데이터를 불러오지 못했습니다.', 'We could not load the events.'),
+      detail: t(
+        '잠시 후 다시 시도하거나 목록에서 데이터를 다시 불러와 주세요.',
+        'Please try again shortly, or reload from the list.'
+      ),
+      retryLabel: t('다시 불러오기', 'Reload'),
     };
   }
 
   const detailByCode: Record<KakaoMapsSdkErrorCode | 'default', string> = {
-    'missing-key': 'Kakao Maps 앱 키가 설정되지 않았습니다. 행사 목록은 계속 이용할 수 있습니다.',
-    'invalid-key': 'Kakao Maps 앱 키 형식이 올바르지 않습니다. 설정을 확인한 뒤 다시 시도해 주세요.',
-    network: 'Kakao Maps SDK 네트워크 요청에 실패했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.',
-    timeout: 'Kakao Maps SDK 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.',
-    'sdk-error': 'Kakao Maps SDK를 초기화하지 못했습니다. 잠시 후 다시 시도해 주세요.',
-    default: '지도를 초기화하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+    'missing-key': t(
+      'Kakao Maps 앱 키가 설정되지 않았습니다. 행사 목록은 계속 이용할 수 있습니다.',
+      'The map key is not set up. You can still use the event list.'
+    ),
+    'invalid-key': t(
+      'Kakao Maps 앱 키 형식이 올바르지 않습니다. 설정을 확인한 뒤 다시 시도해 주세요.',
+      'The map key is not valid. Check the settings and try again.'
+    ),
+    network: t(
+      'Kakao Maps SDK 네트워크 요청에 실패했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.',
+      'The map could not be downloaded. Check your connection and try again.'
+    ),
+    timeout: t(
+      'Kakao Maps SDK 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.',
+      'The map took too long to respond. Please try again shortly.'
+    ),
+    'sdk-error': t(
+      'Kakao Maps SDK를 초기화하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      'The map could not start. Please try again shortly.'
+    ),
+    default: t(
+      '지도를 초기화하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      'The map could not start. Please try again shortly.'
+    ),
   };
 
   return {
-    title: '지도를 불러오지 못했습니다.',
+    title: t('지도를 불러오지 못했습니다.', 'We could not load the map.'),
     detail: detailByCode[code ?? 'default'],
-    retryLabel: '다시 시도',
-    continueLabel: '목록으로 계속 보기',
+    retryLabel: t('다시 시도', 'Try again'),
+    continueLabel: t('목록으로 계속 보기', 'Continue with the list'),
   };
 };
 
@@ -48,7 +75,8 @@ interface MapStatusProps {
 }
 
 const MapStatus = ({ kind, code, message, onRetry, onContinueWithList }: MapStatusProps) => {
-  const copy = getMapStatusCopy(kind, code);
+  const { t } = useI18n();
+  const copy = getMapStatusCopy(kind, code, t);
 
   return (
     <div
@@ -56,7 +84,7 @@ const MapStatus = ({ kind, code, message, onRetry, onContinueWithList }: MapStat
       data-status={kind}
       role='alert'
     >
-      <div className='status-callout-card w-full max-w-xl rounded-[1.25rem] p-5 text-[var(--color-text-primary)] sm:p-7'>
+      <div className='status-callout-card w-full max-w-xl p-5 text-[var(--color-text-primary)] sm:p-7'>
         <div className='status-callout-icon' aria-hidden='true'>
           <AlertCircle className='size-6' strokeWidth={2} />
         </div>
@@ -69,7 +97,7 @@ const MapStatus = ({ kind, code, message, onRetry, onContinueWithList }: MapStat
                 <button
                   type='button'
                   onClick={onRetry}
-                  className='inline-flex min-h-11 items-center rounded-xl bg-[var(--color-brand-primary)] px-4 text-sm font-semibold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-active)]'
+                  className='inline-flex min-h-11 items-center bg-[var(--color-brand-primary)] px-4 text-sm font-semibold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)] active:bg-[var(--color-brand-active)]'
                 >
                   {copy.retryLabel}
                 </button>
@@ -78,7 +106,7 @@ const MapStatus = ({ kind, code, message, onRetry, onContinueWithList }: MapStat
                 <button
                   type='button'
                   onClick={onContinueWithList}
-                  className='soft-chip inline-flex min-h-11 items-center rounded-xl px-4 text-sm font-semibold transition hover:bg-[var(--color-interactive-hover)] active:bg-[var(--color-interactive-active)]'
+                  className='soft-chip inline-flex min-h-11 items-center px-4 text-sm font-semibold transition hover:bg-[var(--color-interactive-hover)] active:bg-[var(--color-interactive-active)]'
                 >
                   {copy.continueLabel}
                 </button>

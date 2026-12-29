@@ -1,8 +1,12 @@
 import { useExploreContext } from '@/context/ExploreContext';
 import { useExploreLocationControls } from '@/hooks/useExploreLocationControls';
+import { formatRegionName } from '@/i18n/koreanNames';
+import { stripLocale } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureListItem } from '@/types/culture';
 import { CULTURE_CATEGORY_OPTIONS, type CultureCategoryKey } from '@/utils/cultureCategory';
-import { getEffectiveMapSortMode } from '@/utils/exploreState';
+import { CULTURE_PERIOD_OPTIONS, type CulturePeriodKey } from '@/utils/culturePeriod';
+import { sortCulturesByDistance } from '@/utils/cultureSort';
 import {
   getMapCamera,
   getMapListScrollTop,
@@ -10,7 +14,7 @@ import {
   setMapListScrollTop,
   shouldHideMapCameraInUrl,
 } from '@/utils/exploreNavigationMemory';
-import { sortCulturesByDistance } from '@/utils/cultureSort';
+import { getEffectiveMapSortMode } from '@/utils/exploreState';
 import { createMapExploreUrl, getMapDetailId } from '@/utils/mapRoute';
 
 import { useCallback, useEffect, useMemo, useState, useTransition } from 'react';
@@ -25,27 +29,31 @@ interface UseMapDashboardControllerOptions {
   viewportCultures: FormattedCultureListItem[];
 }
 
-export const useMapDashboardController = ({
-  listRequest,
-  viewportCultures,
-}: UseMapDashboardControllerOptions) => {
+export const useMapDashboardController = ({ listRequest, viewportCultures }: UseMapDashboardControllerOptions) => {
   const router = useRouter();
-  const pathname = usePathname();
+  const { locale, t } = useI18n();
+  const pathname = stripLocale(usePathname());
   const {
     searchQuery,
     mapCategory,
     mapRegion,
     mapFreeOnly,
+    mapPeriod,
     mapSortMode,
     setSearchQuery,
     setMapCategory,
     setMapRegion,
     setMapFreeOnly,
+    setMapPeriod,
     resetMapFilters,
     currentLocation,
     setMapSortMode,
   } = useExploreContext();
-  const { changeSortMode: handleSortChange, isLocating, toggleLocation: handleLocationToggle } = useExploreLocationControls();
+  const {
+    changeSortMode: handleSortChange,
+    isLocating,
+    toggleLocation: handleLocationToggle,
+  } = useExploreLocationControls();
   const [isDesktopPanelCollapsed, setIsDesktopPanelCollapsed] = useState(true);
 
   useEffect(() => {
@@ -72,18 +80,23 @@ export const useMapDashboardController = ({
     return sortCulturesByDistance(viewportCultures, currentLocation);
   }, [currentLocation, mapSortMode, viewportCultures]);
 
-  const hasActiveFilters = Boolean(searchQuery.trim()) || mapCategory !== 'all' || mapRegion !== 'all' || mapFreeOnly;
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || mapCategory !== 'all' || mapRegion !== 'all' || mapFreeOnly || mapPeriod !== 'all';
   const activeFilterLabels = useMemo(() => {
     const labels: string[] = [];
     const normalizedSearchQuery = searchQuery.trim();
-    const categoryLabel = CULTURE_CATEGORY_OPTIONS.find(option => option.key === mapCategory)?.label;
+    const categoryOption = CULTURE_CATEGORY_OPTIONS.find(option => option.key === mapCategory);
 
     if (normalizedSearchQuery) labels.push(`“${normalizedSearchQuery}”`);
-    if (categoryLabel && mapCategory !== 'all') labels.push(categoryLabel);
-    if (mapRegion !== 'all') labels.push(mapRegion);
-    if (mapFreeOnly) labels.push('무료');
+    if (categoryOption && mapCategory !== 'all') labels.push(t(categoryOption.label, categoryOption.labelEn));
+    if (mapRegion !== 'all') labels.push(formatRegionName(mapRegion, locale));
+    if (mapPeriod !== 'all') {
+      const periodOption = CULTURE_PERIOD_OPTIONS.find(option => option.key === mapPeriod);
+      if (periodOption) labels.push(t(periodOption.label, periodOption.labelEn));
+    }
+    if (mapFreeOnly) labels.push(t('무료', 'Free'));
     return labels;
-  }, [mapCategory, mapFreeOnly, mapRegion, searchQuery]);
+  }, [locale, mapCategory, mapFreeOnly, mapPeriod, mapRegion, searchQuery, t]);
 
   const filterMotionKey = useMapExploreUrlSync({
     currentLocation,
@@ -91,6 +104,7 @@ export const useMapDashboardController = ({
     isMobileSheetVisible,
     mapCategory,
     mapFreeOnly,
+    mapPeriod,
     mapRegion,
     mapSortMode,
     restoredSelectedCultureId,
@@ -99,6 +113,7 @@ export const useMapDashboardController = ({
     setIsMobileSheetVisible,
     setMapCategory,
     setMapFreeOnly,
+    setMapPeriod,
     setMapRegion,
     setMapSortMode,
     setRestoredSelectedCultureId,
@@ -115,21 +130,30 @@ export const useMapDashboardController = ({
     startFilterTransition(() => setMapFreeOnly(nextFreeOnly));
   };
 
+  const handlePeriodChange = (nextPeriod: CulturePeriodKey) => {
+    startFilterTransition(() => setMapPeriod(nextPeriod));
+  };
+
   const handleRegionChange = (nextRegion: string) => {
     startFilterTransition(() => setMapRegion(nextRegion));
   };
 
   const handleOpenCulture = (culture: FormattedCultureListItem) => {
-    const detailUrl = createMapExploreUrl(`/map/${culture.id}`, {
-      searchQuery,
-      mapCategory,
-      mapRegion,
-      mapFreeOnly,
-      sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
-      mapListScrollTop: getMapListScrollTop(),
-      listOpen: false,
-      mapCamera: currentLocation || shouldHideMapCameraInUrl() ? null : getMapCamera(),
-    });
+    const detailUrl = createMapExploreUrl(
+      `/map/${culture.id}`,
+      {
+        searchQuery,
+        mapCategory,
+        mapRegion,
+        mapFreeOnly,
+        mapPeriod,
+        sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
+        mapListScrollTop: getMapListScrollTop(),
+        listOpen: false,
+        mapCamera: currentLocation || shouldHideMapCameraInUrl() ? null : getMapCamera(),
+      },
+      locale
+    );
 
     if (isDetailRoute) {
       router.replace(detailUrl);
@@ -145,7 +169,7 @@ export const useMapDashboardController = ({
 
   const handleFocusCultureHandled = useCallback(() => {
     setFocusCultureId(null);
-  }, []);
+  }, [setFocusCultureId]);
 
   useEffect(() => {
     if (isDetailRoute) setIsMobileSheetVisible(false);
@@ -171,6 +195,7 @@ export const useMapDashboardController = ({
     handleLocationToggle,
     handleOpenCulture,
     handleFocusCultureHandled,
+    handlePeriodChange,
     handleRegionChange,
     handleSortChange,
     hasActiveFilters,
@@ -183,6 +208,7 @@ export const useMapDashboardController = ({
     isMobileSheetVisible,
     mapCategory,
     mapFreeOnly,
+    mapPeriod,
     mapListScrollTop: getMapListScrollTop(),
     mapRegion,
     mapSortMode,

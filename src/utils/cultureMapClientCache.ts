@@ -1,3 +1,4 @@
+import type { Locale } from '@/i18n/locale';
 import type { CultureMapBounds, CultureMapResponse } from '@/types/culture';
 import { formatCultureData } from '@/utils/cultureUtils';
 import { type MapDataMode, isBoundsWithin, isCoordinateWithinBounds } from '@/utils/mapViewport';
@@ -108,7 +109,8 @@ export const normalizeCultureMapResponse = (response: Partial<CultureMapResponse
 
 export const selectCultureMapViewport = (
   response: CultureMapResponse,
-  bounds: CultureMapBounds
+  bounds: CultureMapBounds,
+  locale: Locale = 'ko'
 ): CultureMapResponse => {
   if (response.isClustered) {
     const clusters = response.clusters.filter(cluster => isCoordinateWithinBounds(cluster.lat, cluster.lng, bounds));
@@ -123,7 +125,7 @@ export const selectCultureMapViewport = (
   const items = response.items.filter(item => isCoordinateWithinBounds(item.lat, item.lng, bounds));
   return {
     ...response,
-    items: formatCultureData(items),
+    items: formatCultureData(items, locale),
     clusters: [],
     viewportCount: items.length,
   };

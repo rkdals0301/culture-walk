@@ -9,6 +9,8 @@ interface CreateCultureFeedClientFiltersOptions {
   category: CultureCategoryKey;
   region: string;
   freeOnly: boolean;
+  dateFrom?: string | null;
+  dateTo?: string | null;
   sortMode: MapSortMode;
   currentLocation?: GeoPoint | null;
 }
@@ -18,6 +20,8 @@ export const createCultureFeedClientFilters = ({
   category,
   region,
   freeOnly,
+  dateFrom = null,
+  dateTo = null,
   sortMode,
   currentLocation = null,
 }: CreateCultureFeedClientFiltersOptions): CultureFeedFilters => {
@@ -27,6 +31,8 @@ export const createCultureFeedClientFilters = ({
     category,
     region,
     freeOnly,
+    dateFrom,
+    dateTo,
     sortMode: usesDistance ? 'distance' : 'date',
     userLat: usesDistance ? currentLocation?.lat ?? null : null,
     userLng: usesDistance ? currentLocation?.lng ?? null : null,
@@ -34,7 +40,7 @@ export const createCultureFeedClientFilters = ({
 };
 
 export const createCultureFeedClientCacheKey = (filters: CultureFeedFilters) =>
-  `${filters.searchQuery}|${filters.category}|${filters.region}|${filters.freeOnly ? '1' : '0'}|${filters.sortMode ?? 'date'}|${filters.userLat != null ? filters.userLat.toFixed(4) : ''}|${filters.userLng != null ? filters.userLng.toFixed(4) : ''}`;
+  `${filters.searchQuery}|${filters.category}|${filters.region}|${filters.freeOnly ? '1' : '0'}|${filters.dateFrom ?? ''}|${filters.dateTo ?? ''}|${filters.sortMode ?? 'date'}|${filters.userLat != null ? filters.userLat.toFixed(4) : ''}|${filters.userLng != null ? filters.userLng.toFixed(4) : ''}`;
 
 export const createCultureFeedRequestParams = (filters: CultureFeedFilters, cursor: string | null) => {
   const params: Record<string, string | number> = {
@@ -45,6 +51,8 @@ export const createCultureFeedRequestParams = (filters: CultureFeedFilters, curs
   };
 
   if (filters.searchQuery) params.q = filters.searchQuery;
+  if (filters.dateFrom) params.from = filters.dateFrom;
+  if (filters.dateTo) params.to = filters.dateTo;
   if (filters.sortMode) params.sort = filters.sortMode;
   if (filters.userLat != null && filters.userLng != null) {
     params.lat = filters.userLat;

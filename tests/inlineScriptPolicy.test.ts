@@ -8,7 +8,7 @@ const readProjectFile = (relativePath: string) =>
 
 test('app-owned executable bootstraps avoid inline JavaScript while JSON-LD remains data-only', async () => {
   const [layout, analytics, themeInitializer, nextConfig] = await Promise.all([
-    readProjectFile('../src/app/layout.tsx'),
+    readProjectFile('../src/app/_shared/RootDocument.tsx'),
     readProjectFile('../src/components/Analytics/GoogleAnalytics.tsx'),
     readProjectFile('../public/assets/scripts/theme-initializer.js'),
     readProjectFile('../next.config.mjs'),

@@ -19,8 +19,8 @@ export interface CultureEdgeCacheContext {
   waitUntil?: (promise: Promise<unknown>) => void;
 }
 
-const CULTURE_DOCUMENT_PATHS = new Set(['/', '/map']);
-const CULTURE_DETAIL_DOCUMENT_PATTERN = /^\/(?:cultures|map)\/([1-9]\d*)$/;
+const CULTURE_DOCUMENT_PATHS = new Set(['/', '/map', '/en', '/en/map']);
+const CULTURE_DETAIL_DOCUMENT_PATTERN = /^(?:\/en)?\/(?:cultures|map)\/([1-9]\d*)$/;
 const CULTURE_DOCUMENT_METHODS = new Set(['GET', 'HEAD']);
 const NEXT_FLIGHT_REQUEST_HEADERS = [
   'rsc',

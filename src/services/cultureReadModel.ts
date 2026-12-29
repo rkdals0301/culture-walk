@@ -1,18 +1,19 @@
 import { readCultureDetailCache, writeCultureDetailCache } from '@/cache/kv';
+import type { RuntimeDeps } from '@/server/runtimeTypes';
+import { logEvent } from '@/server/structuredLog';
 import {
   CULTURE_CONTENT_SELECT,
   CULTURE_DETAIL_SELECT,
+  CULTURE_ENGLISH_JOIN,
+  CULTURE_ENGLISH_SUMMARY_SELECT,
+  getCultureSourceRevision,
   toCultureContentRow,
+  toCultureEnglish,
   toCultureListItem,
   toCultureTourApiDetailsRow,
 } from '@/services/cultureD1Repository';
 import { createCultureListItemRevision, getCulturePublicListSnapshot } from '@/services/cultureList';
-import {
-  mapCultureListItemToCulture,
-  mapCultureRowToCulture,
-} from '@/services/cultureService';
-import type { RuntimeDeps } from '@/server/runtimeTypes';
-import { logEvent } from '@/server/structuredLog';
+import { mapCultureListItemToCulture, mapCultureRowToCulture } from '@/services/cultureService';
 import type { D1Binding } from '@/services/cultureSyncTypes';
 import { parseStoredTourApiDetails } from '@/services/tourApiDetails';
 import type { Culture } from '@/types/culture';
@@ -33,12 +34,14 @@ const DETAIL_READ_THROUGH_TTL_SECONDS = 60 * 60 * 24 * 7;
 const readCultureDetailFromD1 = async (d1: D1Binding, id: number) => {
   const result = await d1
     .prepare(
-      `SELECT ${CULTURE_CONTENT_SELECT}, ${CULTURE_DETAIL_SELECT}
+      `SELECT ${CULTURE_CONTENT_SELECT}, ${CULTURE_DETAIL_SELECT}, ${CULTURE_ENGLISH_SUMMARY_SELECT},
+              english.texts_json AS "enTextsJson"
        FROM cultures
        LEFT JOIN culture_tour_api_details details
          ON details.source_key = cultures.source_key
         AND details.is_complete = 1
         AND details.source_modified_at IS cultures.registration_date
+       ${CULTURE_ENGLISH_JOIN}
        WHERE cultures.id = ?
          AND cultures.is_active = 1
          AND cultures.end_date >= ?
@@ -53,14 +56,18 @@ const readCultureDetailFromD1 = async (d1: D1Binding, id: number) => {
   const contentRow = toCultureContentRow(row);
   if (!contentRow) return null;
   const detailRow = toCultureTourApiDetailsRow(row);
-  const culture = mapCultureRowToCulture(contentRow, detailRow ? parseStoredTourApiDetails(detailRow) : undefined);
+  const culture = mapCultureRowToCulture(
+    contentRow,
+    detailRow ? parseStoredTourApiDetails(detailRow) : undefined,
+    toCultureEnglish(row)
+  );
   if (!culture) return null;
   const listItem = toCultureListItem(row);
   if (!listItem) return null;
 
   return {
     culture,
-    revision: createCultureListItemRevision(listItem, row.registrationDate ? String(row.registrationDate) : null),
+    revision: createCultureListItemRevision(listItem, getCultureSourceRevision(row, row.registrationDate)),
   };
 };
 

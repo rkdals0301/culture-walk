@@ -1,10 +1,12 @@
 # 🧭 문화산책 (Culture Walk)
 
-한국관광공사 **TourAPI(공공데이터포털 KorService2)**의 전국 문화행사·축제·공연·전시·체험 데이터를 수집하여, **카카오 지도(Kakao Maps SDK)** 위에서 위치 기반으로 직관적으로 탐색할 수 있는 반응형 웹 애플리케이션입니다.
+한국관광공사 **TourAPI(공공데이터포털 KorService2)**와 **문화포털 한눈에보는문화정보(한국문화정보원)**의 전국 문화행사·축제·공연·전시·체험 데이터를 수집하여, **카카오 지도(Kakao Maps SDK)** 위에서 위치 기반으로 직관적으로 탐색할 수 있는 반응형 웹 애플리케이션입니다.
 
 Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV를 기반으로 엣지(Edge) 환경에서 초고속 응답과 높은 안정성을 제공하도록 설계되었습니다.
 
 ---
+
+공연이나 축제를 보려면 지도에서 지역을 이동하거나 검색·카테고리로 범위를 좁힐 수 있습니다. 개발 환경을 처음 설정하는 경우 아래 **로컬 개발 환경 구축**의 환경 변수와 로컬 D1 마이그레이션 절차를 먼저 확인하세요. 테스트에는 [npm 스크립트](package.json)와 [tests/](tests/)를 참고하세요.
 
 ## 📌 주요 특징 및 기능
 
@@ -12,6 +14,7 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 - **카카오 지도 연동**: 지도 뷰포트에 맞춘 마커 시각화, 부드러운 지도 이동 및 줌 컨트롤
 - **카테고리 필터**: 축제, 공연, 전시, 교육·체험 등 테마별 즉시 필터링
 - **지역 필터**: 현재 행사 데이터에 포함된 광역 지역(예: 서울, 부산 등)을 자동 추출해 필터링
+- **날짜 필터**: 오늘·이번 주말·이번 달에 열리는 행사만 모아보기(한국 날짜 기준)
 - **무료 행사 필터**: 무료 행사만 모아보기 토글 지원
 - **키워드 실시간 검색**: 행사 제목, 장소, 설명 대상 즉시 검색
 - **내 위치 기반 거리 계산**: Geolocation API를 통해 현재 위치로부터의 거리를 계산하고 거리순/최신순 정렬 지원
@@ -21,6 +24,8 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 - **모바일/데스크톱 대응**: 모바일에서는 스와이프 가능한 Bottom Sheet, 데스크톱에서는 쾌적한 사이드 패널 제공
 - **가상화 리스트(`@tanstack/react-virtual`)**: 긴 행사 목록에서도 렌더링 대상을 제한해 스크롤 부하를 줄이는 무한 스크롤 구성
 - **상세 정보 시트 (`/map/[id]`)**: 행사 개요, 기간, 장소, 요금, 주최/주관, 이용 대상, 이미지 갤러리, 공식 홈페이지 및 예매 링크 제공
+- **찜한 행사 (`/saved`)**: 로그인 없이 브라우저 `localStorage`에 저장하고, 화면을 열 때 최신 일정으로 갱신
+- **캘린더 추가**: 방문 날짜를 골라 iCalendar 파일(전날 오전 9시 알림 포함) 또는 구글 캘린더로 추가
 - **탐색 상태 보존 (`exploreState`)**: 행사 상세 페이지 진입 후 목록으로 복귀해도 검색어, 카테고리, 지역 필터, 정렬 모드, 스크롤 위치 완벽 복원
 
 ### 3. SEO & 웹 표준 & 접근성 최적화
@@ -28,11 +33,12 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 - **구조화 데이터 (JSON-LD)**: 검색엔진 크롤러를 위한 Schema.org `Event`, `WebSite`, `Organization` 구조화 데이터 내장
 - **사이트맵 자동 생성**: `/sitemap.xml`을 통한 전체 행사 페이지 색인 지원
 - **다크 모드 / 라이트 모드**: 프로젝트 전용 `ThemeProvider`가 light/dark/system 선택과 OS 테마 변경, `localStorage` 동기화를 관리합니다. 지도 캔버스는 다크 모드에서 별도 명도 보정을 적용합니다.
-- **자체 호스팅 한글 폰트**: Pretendard Variable을 `/public/assets/fonts`에서 직접 제공해 런타임 외부 CDN 의존성을 제거했습니다.
+- **자체 호스팅 한글 폰트**: 본문용 Wanted Sans Variable과 포스터 제목용 Gasoek One을 `/public/assets/fonts`에서 직접 제공해 런타임 외부 CDN 의존성을 제거했습니다.
 - **접근성(A11y)**: 다이얼로그 포커스 트랩(`useDialogFocusTrap`), WAI-ARIA 속성 준수 및 키보드 네비게이션 대응
 
 ### 4. 고신뢰성 데이터 동기화 엔진
 - **스냅샷 기반 격리 동기화**: TourAPI의 `searchFestival2` API로 현재·예정 행사를 수집하여 스테이징(Staging) 테이블에서 검증 후 무중단 반영
+- **공연·전시·교육 보강**: 문화포털 `cultureinfo` API(`period2`, `detail2`)를 별도 스냅샷으로 반영합니다. 출처마다 급감 보호와 종료 처리가 독립적이라 문화포털이 실패해도 TourAPI 동기화는 계속되고, 두 출처에 모두 있는 행사는 TourAPI 쪽만 남깁니다.
 - **급감 방지 안전장치**: 수집된 데이터가 기존 활성 행사의 70% 미만으로 급감할 경우 운영 DB 반영을 중단하여 데이터 유실 원천 차단
 - **좌표 및 날짜 보정**:
   - 한국 경위도 범위(위도 33~39.8, 경도 124~132) 밖이거나 위경도가 역전(Swapped)된 데이터 자동 감지 및 보정
@@ -50,7 +56,7 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 | :--- | :--- |
 | **Framework** | Next.js 16 (App Router, webpack mode), React 19, TypeScript |
 | **Styling** | Tailwind CSS 3, Sass (SCSS), Framer Motion, Lucide React |
-| **Platform** | Cloudflare Workers, OpenNext (`@opennextjs/cloudflare` 1.20.6) |
+| **Platform** | Cloudflare Workers, OpenNext (`@opennextjs/cloudflare` 1.21.2) |
 | **Database** | Cloudflare D1 (Serverless SQLite), Drizzle schema and row types |
 | **Caching** | Cloudflare KV (`CULTURE_CACHE`), Cloudflare Workers Cache, Cloudflare Images (`IMAGES`) |
 | **External APIs** | 공공데이터포털 한국관광공사 TourAPI (KorService2), 카카오 지도 SDK |
@@ -130,6 +136,8 @@ cp .env.example .env.local
 | `TOUR_API_KEY` | 공공데이터포털 일반 인증키 (Decoding 키 권장) | `YOUR_TOUR_API_KEY` |
 | `KAKAO_MAP_APP_KEY` | 카카오 개발자 콘솔의 **JavaScript 키** | `YOUR_KAKAO_JAVASCRIPT_KEY` |
 | `SYNC_TOKEN` | 동기화 API(`/api/initialize`) 보호용 비밀 토큰 | `임의의_보안_토큰` |
+
+> `TOUR_API_KEY`는 문화포털 수집에도 쓰입니다. 같은 공공데이터포털 계정에서 [한눈에보는문화정보조회서비스](https://www.data.go.kr/data/15138937/openapi.do) 활용신청이 필요하며, 신청 전에는 TourAPI 행사만 수집됩니다.
 
 #### 선택 환경 변수 (SEO 및 부가 기능)
 | 변수명 | 설명 | 예시 |

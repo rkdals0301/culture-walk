@@ -60,7 +60,8 @@ test('fresh public health cannot suppress synchronization when the D1 source run
   globalThis.fetch = (async input => {
     const url = new URL(String(input));
     const snapshot = url.pathname.endsWith('/searchFestival2');
-    if (snapshot) snapshotRequests += 1;
+    // The daily English lookup uses its own service and quota.
+    if (snapshot && url.pathname.includes('/KorService2/')) snapshotRequests += 1;
     const date = getKoreaDateStartIso().slice(0, 10).replaceAll('-', '');
     const items = snapshot
       ? Array.from({ length: 5 }, (_, index) => ({
@@ -159,6 +160,7 @@ test('a busy synchronization lock protects cache recovery and source collection'
 
 test('healthy hourly maintenance keeps daily collection and avoids lock writes', sqliteTestOptions, async () => {
   const fixture = await createFixture({ sourceAgeHours: 6, completeDetails: true });
+  fixture.database.exec("INSERT INTO culture_translation_days (day, official_synced_at) VALUES (date('now'), CURRENT_TIMESTAMP)");
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (async () => { throw new Error('Hourly maintenance must not recollect a fresh daily source'); }) as typeof fetch;
   const changesBefore = fixture.database.prepare('SELECT total_changes() AS count').get()?.count;

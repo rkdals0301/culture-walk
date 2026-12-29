@@ -1,24 +1,45 @@
 'use client';
 
+import { HeadlineSelect } from '@/components/Common/filters/HeadlineSelect';
+import { formatRegionName } from '@/i18n/koreanNames';
+import { useI18n } from '@/i18n/useI18n';
+import { CULTURE_CATEGORY_OPTIONS, type CultureCategoryKey } from '@/utils/cultureCategory';
+import { CULTURE_PERIOD_OPTIONS, type CulturePeriodKey, isCulturePeriodKey } from '@/utils/culturePeriod';
+
 import React, { useEffect, useState } from 'react';
 
 import { Search, X } from 'lucide-react';
 
 interface FeedHeaderProps {
   totalCount: number;
-  freeCount: number;
+  isCountReady: boolean;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onClearSearch: () => void;
+  selectedCategory: CultureCategoryKey;
+  onSelectCategory: (category: CultureCategoryKey) => void;
+  selectedRegion: string;
+  onSelectRegion: (region: string) => void;
+  regionOptions: string[];
+  period: CulturePeriodKey;
+  onSelectPeriod: (period: CulturePeriodKey) => void;
 }
 
 const FeedHeader = ({
   totalCount,
-  freeCount,
+  isCountReady,
   searchQuery,
   onSearchChange,
   onClearSearch,
+  selectedCategory,
+  onSelectCategory,
+  selectedRegion,
+  onSelectRegion,
+  regionOptions,
+  period,
+  onSelectPeriod,
 }: FeedHeaderProps) => {
+  const { locale, t } = useI18n();
   const [inputValue, setInputValue] = useState(searchQuery);
 
   useEffect(() => {
@@ -42,51 +63,121 @@ const FeedHeader = ({
     onClearSearch();
   };
 
+  // A selected region stays listed even when the current results no longer contain it.
+  const regions =
+    selectedRegion === 'all' || regionOptions.includes(selectedRegion)
+      ? regionOptions
+      : [...regionOptions, selectedRegion];
+
+  const periodSelect = (
+    <HeadlineSelect
+      label={t('날짜 필터', 'Date filter')}
+      value={period}
+      options={CULTURE_PERIOD_OPTIONS.map(({ key, label, labelEn }) => ({
+        value: key,
+        label: key === 'all' ? t('앞으로', 'from now on') : t(label, labelEn.toLowerCase()),
+      }))}
+      onChange={value => {
+        if (isCulturePeriodKey(value)) onSelectPeriod(value);
+      }}
+    />
+  );
+  const regionSelect = (
+    <HeadlineSelect
+      label={t('지역 필터', 'Area filter')}
+      value={selectedRegion}
+      options={[
+        { value: 'all', label: t('전국', 'Korea') },
+        ...regions.map(region => ({ value: region, label: formatRegionName(region, locale) })),
+      ]}
+      onChange={onSelectRegion}
+    />
+  );
+  const categorySelect = (
+    <HeadlineSelect
+      label={t('카테고리 필터', 'Type filter')}
+      value={selectedCategory}
+      options={CULTURE_CATEGORY_OPTIONS.map(({ key, label, labelEn }) => ({
+        value: key,
+        label: key === 'all' ? t('모든 행사', 'events') : t(label, labelEn.toLowerCase()),
+      }))}
+      onChange={value => {
+        const option = CULTURE_CATEGORY_OPTIONS.find(({ key }) => key === value);
+        if (option) onSelectCategory(option.key);
+      }}
+    />
+  );
+  const count = (
+    <span aria-live='polite' aria-atomic='true' className='tabular-nums'>
+      {isCountReady && t(`${totalCount.toLocaleString('ko-KR')}개`, totalCount.toLocaleString('en-US'))}
+    </span>
+  );
+
   return (
-    <header className='mx-auto max-w-7xl px-4 pt-16 sm:pt-20 pb-2 sm:pb-3 lg:px-8'>
-      <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-        <div>
-          <h1 className='text-lg font-bold tracking-tight text-[var(--color-text-primary)] sm:text-xl'>
-            전국 문화행사 둘러보기
-          </h1>
-          <p className='mt-0.5 text-xs text-[var(--color-text-tertiary)]'>
-            전국 {totalCount > 0 ? `${totalCount.toLocaleString('ko-KR')}개` : ''}
-            {freeCount > 0 ? ` · 무료 ${freeCount.toLocaleString('ko-KR')}개` : ''}
-          </p>
+    <header className='mx-auto max-w-[90rem] px-4 pb-4 pt-[4.75rem] sm:px-6 sm:pb-6 sm:pt-24 lg:px-8 lg:pt-28'>
+      <h1 className='sr-only'>{t('전국 문화행사 둘러보기', 'Browse events across Korea')}</h1>
+      <div className='flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-12'>
+        <div
+          role='group'
+          aria-label={t('행사 조건', 'Event filters')}
+          className='text-balance text-[clamp(2.1rem,9.4vw,2.75rem)] font-extrabold leading-[1.32] tracking-[-0.045em] sm:text-5xl sm:leading-[1.3] lg:text-[3.75rem] lg:leading-[1.28]'
+        >
+          {locale === 'en' ? (
+            <>
+              <span className='block sm:inline'>
+                {count} {categorySelect}
+              </span>{' '}
+              <span className='block sm:inline'>
+                <span aria-hidden='true'>in </span>
+                {regionSelect}
+              </span>{' '}
+              <span className='block sm:inline'>{periodSelect}</span>
+            </>
+          ) : (
+            <>
+              <span className='block sm:mr-[0.25em] sm:inline'>{periodSelect}</span>
+              <span className='block sm:inline'>
+                {regionSelect}
+                <span aria-hidden='true'>에서 열리는 </span>
+              </span>
+              <span className='block sm:inline'>
+                {categorySelect} {count}
+              </span>
+            </>
+          )}
         </div>
 
-        <div className='w-full sm:w-72 lg:w-80'>
-          <form
-            onSubmit={handleSubmit}
-            className='relative flex h-11 items-center rounded-xl border border-[var(--color-border-primary)] bg-[var(--color-surface-chip)] px-3 text-xs sm:text-sm transition-all duration-150 focus-within:border-[var(--color-brand-primary)] focus-within:bg-[var(--color-surface-primary)] focus-within:ring-2 focus-within:ring-[var(--color-border-brand-subtle)]'
-          >
-            <label htmlFor='feed-search-input' className='sr-only'>
-              문화행사 검색
-            </label>
-            <Search className='size-3.5 shrink-0 text-[var(--color-text-tertiary)]' strokeWidth={2} />
-            <input
-              id='feed-search-input'
-              type='text'
-              value={inputValue}
-              onChange={handleInputChange}
-              placeholder='행사명·장소·지역 검색'
-              enterKeyHint='search'
-              className='h-full flex-1 bg-transparent px-2.5 text-base sm:text-sm font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none'
-              autoComplete='off'
-              spellCheck={false}
-            />
-            {inputValue && (
-              <button
-                type='button'
-                onClick={handleClear}
-                className='flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--color-text-tertiary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors'
-                aria-label='검색어 지우기'
-              >
-                <X className='size-3' />
-              </button>
-            )}
-          </form>
-        </div>
+        <form
+          onSubmit={handleSubmit}
+          role='search'
+          className='flex h-12 w-full items-center border-2 border-[var(--color-input-border)] bg-[var(--color-input-bg)] pl-3 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)] lg:mb-3 lg:w-80 lg:shrink-0'
+        >
+          <label htmlFor='feed-search-input' className='sr-only'>
+            {t('문화행사 검색', 'Search events')}
+          </label>
+          <Search aria-hidden='true' className='size-5 shrink-0' strokeWidth={2.4} />
+          <input
+            id='feed-search-input'
+            type='text'
+            value={inputValue}
+            onChange={handleInputChange}
+            placeholder={t('행사, 장소, 지역 검색', 'Search events, venues, areas')}
+            enterKeyHint='search'
+            className='h-full min-w-0 flex-1 bg-transparent px-2.5 text-base font-medium text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:outline-none'
+            autoComplete='off'
+            spellCheck={false}
+          />
+          {inputValue && (
+            <button
+              type='button'
+              onClick={handleClear}
+              className='flex size-11 shrink-0 items-center justify-center hover:bg-[var(--color-surface-chip)]'
+              aria-label={t('검색어 지우기', 'Clear search')}
+            >
+              <X aria-hidden='true' className='size-5' strokeWidth={2.4} />
+            </button>
+          )}
+        </form>
       </div>
     </header>
   );

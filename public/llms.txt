@@ -12,8 +12,16 @@
 
 ## 데이터 안내
 
-문화행사 정보는 한국관광공사 TourAPI 공개 데이터를 기반으로 구성하며, 행사 취소·일정 변경·예약 가능 여부는 방문 전 주최 측 공식 안내를 확인해야 합니다.
+문화행사 정보는 한국관광공사 TourAPI와 문화포털(한국문화정보원) 공개 데이터를 기반으로 구성하며, 행사 취소·일정 변경·예약 가능 여부는 방문 전 주최 측 공식 안내를 확인해야 합니다.
 
 ## 이용 원칙
 
 공개 페이지의 행사 정보는 검색·요약·길찾기 등 사용자의 탐색을 돕는 목적으로 인용할 수 있습니다. API 경로와 운영용 동기화 경로는 공개 탐색 대상이 아닙니다.
+
+## English
+
+- [Events in Korea](https://culturewalk.gangmin.dev/en): current and upcoming festivals, performances and exhibitions across Korea
+- [Event map](https://culturewalk.gangmin.dev/en/map): the same events by location
+- [About](https://culturewalk.gangmin.dev/en/about): data sources and how the English text is made
+
+English event text is official Korea Tourism Organization text where available. Other events are translated automatically and labelled on each page.

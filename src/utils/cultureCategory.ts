@@ -1,12 +1,12 @@
 export type CultureCategoryKey = 'all' | 'education' | 'exhibition' | 'performance' | 'festival';
 export type CultureToneKey = Exclude<CultureCategoryKey, 'all'> | 'other';
 
-export const CULTURE_CATEGORY_OPTIONS: Array<{ key: CultureCategoryKey; label: string }> = [
-  { key: 'all', label: '전체' },
-  { key: 'education', label: '교육·체험' },
-  { key: 'exhibition', label: '전시' },
-  { key: 'performance', label: '공연' },
-  { key: 'festival', label: '축제' },
+export const CULTURE_CATEGORY_OPTIONS: Array<{ key: CultureCategoryKey; label: string; labelEn: string }> = [
+  { key: 'all', label: '전체', labelEn: 'All' },
+  { key: 'education', label: '교육·체험', labelEn: 'Classes' },
+  { key: 'exhibition', label: '전시', labelEn: 'Exhibitions' },
+  { key: 'performance', label: '공연', labelEn: 'Performances' },
+  { key: 'festival', label: '축제', labelEn: 'Festivals' },
 ];
 
 export const getCultureTone = (classification?: string | null): CultureToneKey => {

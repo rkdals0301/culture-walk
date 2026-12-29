@@ -1,12 +1,8 @@
 'use client';
 
-import { preconnect, preload } from 'react-dom';
+import { KAKAO_MAPS_SDK_ORIGIN, createKakaoMapsSdkUrl, isValidKakaoMapsAppKey } from '@/utils/kakaoMapsSdk';
 
-import {
-  createKakaoMapsSdkUrl,
-  isValidKakaoMapsAppKey,
-  KAKAO_MAPS_SDK_ORIGIN,
-} from '@/utils/kakaoMapsSdk';
+import { preconnect, preload } from 'react-dom';
 
 const KAKAO_MAPS_TILE_ORIGINS = ['https://t1.daumcdn.net', 'https://mts.daumcdn.net'] as const;
 

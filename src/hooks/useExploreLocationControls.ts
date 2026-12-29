@@ -1,21 +1,24 @@
 'use client';
 
 import { useExploreContext } from '@/context/ExploreContext';
+import type { Locale } from '@/i18n/locale';
+import { useI18n } from '@/i18n/useI18n';
 import type { MapSortMode } from '@/utils/exploreState';
-import { getGeolocationErrorMessage, LocationRequestError } from '@/utils/geo';
+import { LocationRequestError, getGeolocationErrorMessage } from '@/utils/geo';
 
 import { useCallback } from 'react';
 import { toast } from 'react-toastify';
 
-const showLocationError = (error: unknown) => {
+const showLocationError = (error: unknown, locale: Locale) => {
   if (error instanceof LocationRequestError && error.status === 'cancelled') {
-    toast.info(getGeolocationErrorMessage(error));
+    toast.info(getGeolocationErrorMessage(error, locale));
     return;
   }
-  toast.error(getGeolocationErrorMessage(error));
+  toast.error(getGeolocationErrorMessage(error, locale));
 };
 
 export const useExploreLocationControls = () => {
+  const { locale } = useI18n();
   const {
     cancelLocation,
     currentLocation,
@@ -30,10 +33,10 @@ export const useExploreLocationControls = () => {
     try {
       return await requestLocation();
     } catch (error) {
-      showLocationError(error);
+      showLocationError(error, locale);
       return null;
     }
-  }, [requestLocation]);
+  }, [locale, requestLocation]);
 
   const toggleLocation = useCallback(async () => {
     if (locationStatus === 'requesting') {
@@ -46,20 +49,31 @@ export const useExploreLocationControls = () => {
       return;
     }
     await requestLocationWithFeedback();
-  }, [cancelLocation, currentLocation, locationStatus, mapSortMode, requestLocationWithFeedback, setCurrentLocation, setMapSortMode]);
+  }, [
+    cancelLocation,
+    currentLocation,
+    locationStatus,
+    mapSortMode,
+    requestLocationWithFeedback,
+    setCurrentLocation,
+    setMapSortMode,
+  ]);
 
-  const changeSortMode = useCallback(async (nextMode: MapSortMode) => {
-    if (nextMode === 'date') {
-      setMapSortMode('date');
-      return;
-    }
-    if (currentLocation) {
-      setMapSortMode('distance');
-      return;
-    }
-    const location = await requestLocationWithFeedback();
-    if (location) setMapSortMode('distance');
-  }, [currentLocation, requestLocationWithFeedback, setMapSortMode]);
+  const changeSortMode = useCallback(
+    async (nextMode: MapSortMode) => {
+      if (nextMode === 'date') {
+        setMapSortMode('date');
+        return;
+      }
+      if (currentLocation) {
+        setMapSortMode('distance');
+        return;
+      }
+      const location = await requestLocationWithFeedback();
+      if (location) setMapSortMode('distance');
+    },
+    [currentLocation, requestLocationWithFeedback, setMapSortMode]
+  );
 
   return {
     changeSortMode,

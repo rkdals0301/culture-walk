@@ -1,4 +1,8 @@
-import { TOUR_API_SOURCE_KEY_PREFIX } from './cultureIdentity';
+import {
+  CULTURE_SOURCE_KEY_PREFIXES,
+  type CultureSourceKeyPrefix,
+  TOUR_API_SOURCE_KEY_PREFIX,
+} from './cultureIdentity';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 import {
   D1Binding,
@@ -9,7 +13,10 @@ import {
 } from './cultureSyncTypes';
 import { STAGING_RUN_KEY_COLUMN } from './cultureSyncStaging';
 
-const LEGACY_SOURCE_CONDITION = `(source_key IS NULL OR source_key NOT LIKE '${TOUR_API_SOURCE_KEY_PREFIX}%')`;
+// Rows that belong to no current source. Each source reconciles only its own rows.
+const LEGACY_SOURCE_CONDITION = `(source_key IS NULL OR ${CULTURE_SOURCE_KEY_PREFIXES.map(
+  prefix => `source_key NOT LIKE '${prefix}%'`
+).join(' AND ')})`;
 const DETAIL_ENRICHED_COLUMNS = new Set([
   'homepage_detail_address',
   'is_free',
@@ -27,7 +34,11 @@ const LIVE_MUTABLE_COLUMNS = STAGING_COLUMNS.filter(
 export const createCultureContentDifferenceSql = (liveAlias = 'live', stagingAlias = 'staging') =>
   LIVE_MUTABLE_COLUMNS.map(column => `${liveAlias}.${column} IS NOT ${stagingAlias}.${column}`).join(' OR ');
 
-export const readCultureSnapshotStats = async (d1: D1Binding, stagingRunKey: string) => {
+export const readCultureSnapshotStats = async (
+  d1: D1Binding,
+  stagingRunKey: string,
+  sourceKeyPrefix: CultureSourceKeyPrefix = TOUR_API_SOURCE_KEY_PREFIX
+) => {
   const contentDiffers = createCultureContentDifferenceSql();
   const koreaToday = getKoreaDateStartIso();
   const result = await d1
@@ -39,7 +50,7 @@ export const readCultureSnapshotStats = async (d1: D1Binding, stagingRunKey: str
         (SELECT COUNT(*) FROM scoped_staging) AS staged,
         (SELECT COUNT(*) FROM cultures
           WHERE is_active = 1
-            AND source_key LIKE '${TOUR_API_SOURCE_KEY_PREFIX}%'
+            AND source_key LIKE '${sourceKeyPrefix}%'
             AND end_date >= ?) AS current_source_active,
         (SELECT COUNT(*) FROM scoped_staging staging
           INNER JOIN cultures live ON live.source_key = staging.source_key) AS matched,
@@ -52,7 +63,7 @@ export const readCultureSnapshotStats = async (d1: D1Binding, stagingRunKey: str
           WHERE live.is_active = 0) AS reactivated,
         (SELECT COUNT(*) FROM cultures live
           WHERE live.is_active = 1
-            AND live.source_key LIKE '${TOUR_API_SOURCE_KEY_PREFIX}%'
+            AND live.source_key LIKE '${sourceKeyPrefix}%'
             AND live.missing_snapshot_count >= 1
             AND NOT EXISTS (
               SELECT 1 FROM scoped_staging staging WHERE staging.source_key = live.source_key
@@ -72,7 +83,11 @@ export const readCultureSnapshotStats = async (d1: D1Binding, stagingRunKey: str
   };
 };
 
-export const applyCultureSnapshot = async (d1: D1Binding, stagingRunKey: string) => {
+export const applyCultureSnapshot = async (
+  d1: D1Binding,
+  stagingRunKey: string,
+  sourceKeyPrefix: CultureSourceKeyPrefix = TOUR_API_SOURCE_KEY_PREFIX
+) => {
   const contentDiffers = createCultureContentDifferenceSql();
   const updateLive = d1.prepare(`
     UPDATE cultures AS live
@@ -129,7 +144,7 @@ export const applyCultureSnapshot = async (d1: D1Binding, stagingRunKey: string)
         deactivated_at = CASE WHEN missing_snapshot_count + 1 >= 2 THEN CURRENT_TIMESTAMP ELSE deactivated_at END,
         updated_at = CURRENT_TIMESTAMP
     WHERE is_active = 1
-      AND source_key LIKE '${TOUR_API_SOURCE_KEY_PREFIX}%'
+      AND source_key LIKE '${sourceKeyPrefix}%'
       AND NOT EXISTS (
         SELECT 1 FROM ${STAGING_TABLE} AS staging
         WHERE staging.source_key = live.source_key

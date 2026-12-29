@@ -1,3 +1,5 @@
+'use client';
+
 import GoogleAdSlot from '@/components/Ads/GoogleAdSlot';
 import { LocationToggle } from '@/components/Common/FilterControls';
 import { MapFilterControls, MapSortControl } from '@/components/Map/MapControls';
@@ -5,6 +7,7 @@ import MapListPanelContent from '@/components/Map/MapListPanelContent';
 import MapResultSummary from '@/components/Map/MapResultSummary';
 import MapSearchField from '@/components/Map/MapSearchField';
 import type { MapDashboardViewModel } from '@/components/Map/mapDashboardModel';
+import { useI18n } from '@/i18n/useI18n';
 
 import { List, X } from 'lucide-react';
 
@@ -21,6 +24,7 @@ const MapDesktopDashboard = ({
   model,
   setIsDesktopPanelCollapsed,
 }: MapDesktopDashboardProps) => {
+  const { t } = useI18n();
   const {
     actions: {
       onCategoryChange: handleCategoryChange,
@@ -28,6 +32,7 @@ const MapDesktopDashboard = ({
       onFreeOnlyChange: handleFreeOnlyChange,
       onLocationToggle: handleLocationToggle,
       onOpenCulture: handleOpenCulture,
+      onPeriodChange: handlePeriodChange,
       onRegionChange: handleRegionChange,
       onResetFilters: resetMapFilters,
       onRetry,
@@ -44,6 +49,7 @@ const MapDesktopDashboard = ({
       hasActiveFilters,
       isFilterPending,
       isLocating,
+      period: mapPeriod,
       region: mapRegion,
       regionOptions,
       searchQuery,
@@ -65,8 +71,8 @@ const MapDesktopDashboard = ({
     return (
       <aside
         data-keeps-detail-open
-        className='pointer-events-auto absolute left-4 top-[calc(var(--map-header-height)+1rem)] z-30 hidden w-[420px] max-w-[calc(100vw-2rem)] flex-col gap-2.5 rounded-2xl border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] p-3.5 shadow-xl transition-all duration-200 md:flex'
-        aria-label='문화행사 빠른 검색'
+        className='pointer-events-auto absolute left-4 top-[calc(var(--map-header-height)+1rem)] z-30 hidden w-[420px] max-w-[calc(100vw-2rem)] flex-col gap-2.5 border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] p-3.5 transition-all duration-200 md:flex'
+        aria-label={t('문화행사 빠른 검색', 'Quick event search')}
       >
         <div className='flex items-center gap-2'>
           <div className='min-w-0 flex-1'>
@@ -75,12 +81,12 @@ const MapDesktopDashboard = ({
           <button
             type='button'
             onClick={() => setIsDesktopPanelCollapsed(false)}
-            className='inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-[var(--color-border-primary)] bg-[var(--color-brand-primary)] px-3 text-xs font-bold text-[var(--color-brand-on-primary)] shadow-sm transition hover:opacity-95 active:scale-95'
-            title='행사 목록 펼치기'
+            className='inline-flex h-10 shrink-0 items-center gap-1.5 border border-[var(--color-border-primary)] bg-[var(--color-brand-primary)] px-3 text-sm font-bold text-[var(--color-brand-on-primary)] transition hover:opacity-95 active:scale-95'
+            title={t('행사 목록 펼치기', 'Open the event list')}
           >
             <List aria-hidden='true' className='size-4' />
-            <span>목록</span>
-            <span className='rounded-full bg-black/20 px-1.5 py-0.5 text-[0.68rem] font-bold dark:bg-white/20'>
+            <span>{t('목록', 'List')}</span>
+            <span className='bg-black/20 px-1.5 py-0.5 text-sm font-bold dark:bg-white/20'>
               {viewportCount.toLocaleString()}
             </span>
           </button>
@@ -89,10 +95,12 @@ const MapDesktopDashboard = ({
         <MapFilterControls
           category={mapCategory}
           freeOnly={mapFreeOnly}
+          period={mapPeriod}
           region={mapRegion}
           regionOptions={regionOptions}
           onCategoryChange={handleCategoryChange}
           onFreeOnlyChange={handleFreeOnlyChange}
+          onPeriodChange={handlePeriodChange}
           onRegionChange={handleRegionChange}
         />
 
@@ -117,10 +125,10 @@ const MapDesktopDashboard = ({
             <button
               type='button'
               onClick={resetMapFilters}
-              className='h-8 rounded-xl px-2 text-[0.72rem] font-bold text-[var(--color-brand-primary)] transition-colors hover:bg-[var(--color-surface-chip)]'
-              aria-label='필터 조건 초기화'
+              className='h-8 px-2 text-sm font-bold text-[var(--color-brand-primary)] transition-colors hover:bg-[var(--color-surface-chip)]'
+              aria-label={t('필터 조건 초기화', 'Reset filters')}
             >
-              초기화
+              {t('초기화', 'Reset')}
             </button>
           )}
         </div>
@@ -131,23 +139,26 @@ const MapDesktopDashboard = ({
   return (
     <aside
       data-keeps-detail-open
-      className='pointer-events-auto absolute bottom-4 left-4 top-[calc(var(--map-header-height)+1rem)] z-30 hidden w-[420px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] shadow-2xl transition-all duration-300 md:flex'
-      aria-label='문화행사 탐색 패널'
+      className='pointer-events-auto absolute bottom-4 left-4 top-[calc(var(--map-header-height)+1rem)] z-30 hidden w-[420px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] transition-all duration-300 md:flex'
+      aria-label={t('문화행사 탐색 패널', 'Event browser')}
     >
       <div className='shrink-0 border-b border-[var(--color-border-primary)] p-4'>
         <div className='flex items-center justify-between gap-3'>
           <div className='flex items-center gap-2'>
-            <h2 className='text-base font-bold tracking-tight text-[var(--color-text-primary)]'>행사 목록</h2>
-            <span className='rounded-full bg-[var(--color-surface-chip)] px-2.5 py-0.5 text-xs font-bold text-[var(--color-brand-primary)]'>
-              {viewportCount.toLocaleString()}개
+            <h2 className='text-base font-bold tracking-tight text-[var(--color-text-primary)]'>
+              {t('행사 목록', 'Events')}
+            </h2>
+            <span className='bg-[var(--color-surface-chip)] px-2.5 py-0.5 text-sm font-bold text-[var(--color-brand-primary)]'>
+              {viewportCount.toLocaleString()}
+              {t('개', '')}
             </span>
           </div>
           <button
             type='button'
             onClick={() => setIsDesktopPanelCollapsed(true)}
-            className='soft-chip flex size-8 items-center justify-center rounded-lg text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] active:scale-95'
-            aria-label='목록 접고 전체 지도 보기'
-            title='목록 접고 전체 지도 보기'
+            className='soft-chip flex size-8 items-center justify-center text-[var(--color-text-secondary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] active:scale-95'
+            aria-label={t('목록 접고 전체 지도 보기', 'Hide the list and show the full map')}
+            title={t('목록 접고 전체 지도 보기', 'Hide the list and show the full map')}
           >
             <X className='size-4' />
           </button>
@@ -161,10 +172,12 @@ const MapDesktopDashboard = ({
           <MapFilterControls
             category={mapCategory}
             freeOnly={mapFreeOnly}
+            period={mapPeriod}
             region={mapRegion}
             regionOptions={regionOptions}
             onCategoryChange={handleCategoryChange}
             onFreeOnlyChange={handleFreeOnlyChange}
+            onPeriodChange={handlePeriodChange}
             onRegionChange={handleRegionChange}
           />
         </div>

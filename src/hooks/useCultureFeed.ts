@@ -1,8 +1,11 @@
+import { useI18n } from '@/i18n/useI18n';
+import { useCulturePeriodRange } from '@/hooks/useCulturePeriodRange';
 import type { CultureFeedFilters } from '@/services/cultureFeed';
 import type { CultureFeedPage, FormattedCultureListItem } from '@/types/culture';
 import { ApiRequestError, getJson, isRequestAbortError } from '@/utils/apiClient';
 import { CultureCategoryKey } from '@/utils/cultureCategory';
 import { formatCultureData } from '@/utils/cultureUtils';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import type { MapSortMode } from '@/utils/exploreState';
 import type { GeoPoint } from '@/utils/geo';
 import { cultureFeedClientCache } from '@/utils/cultureFeedClientCache';
@@ -23,6 +26,7 @@ interface UseCultureFeedOptions {
   category: CultureCategoryKey;
   region: string;
   freeOnly: boolean;
+  period?: CulturePeriodKey;
   sortMode?: MapSortMode;
   currentLocation?: GeoPoint | null;
   initialData?: CultureFeedPage;
@@ -36,17 +40,21 @@ export const useCultureFeed = ({
   category,
   region,
   freeOnly,
+  period = 'all',
   sortMode = 'date',
   currentLocation = null,
   initialData,
   initialDataFilterKey,
 }: UseCultureFeedOptions) => {
+  const { locale } = useI18n();
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(() => searchQuery.trim());
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearchQuery(searchQuery.trim()), SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timeout);
   }, [searchQuery]);
+
+  const { dateFrom, dateTo } = useCulturePeriodRange(period);
 
   const filters = useMemo<CultureFeedFilters>(
     () =>
@@ -55,10 +63,12 @@ export const useCultureFeed = ({
         category,
         region,
         freeOnly,
+        dateFrom,
+        dateTo,
         sortMode,
         currentLocation,
       }),
-    [category, currentLocation, debouncedSearchQuery, freeOnly, region, sortMode]
+    [category, currentLocation, dateFrom, dateTo, debouncedSearchQuery, freeOnly, region, sortMode]
   );
 
   const filterKey = useMemo(() => createCultureFeedClientCacheKey(filters), [filters]);
@@ -67,7 +77,7 @@ export const useCultureFeed = ({
   const initialDataFilterKeyRef = useRef(initialDataFilterKey);
   const initialDataConsumedRef = useRef(false);
   const [cultures, setCultures] = useState<FormattedCultureListItem[]>(() =>
-    initialData ? formatCultureData(initialData.items ?? []) : []
+    initialData ? formatCultureData(initialData.items ?? [], locale) : []
   );
   const [totalCount, setTotalCount] = useState(() => initialData?.totalCount ?? 0);
   const [freeCount, setFreeCount] = useState(() => initialData?.freeCount ?? 0);
@@ -105,7 +115,7 @@ export const useCultureFeed = ({
 
       if (version !== requestVersionRef.current) return;
 
-      const nextItems = formatCultureData(page.items ?? []);
+      const nextItems = formatCultureData(page.items ?? [], locale);
 
       setCultures(current => {
         if (version !== requestVersionRef.current) return current;
@@ -138,7 +148,7 @@ export const useCultureFeed = ({
       hasMoreRef.current = page.hasMore;
       setError(null);
     },
-    [filterKey, filters]
+    [filterKey, filters, locale]
   );
 
   useEffect(() => {
@@ -179,7 +189,7 @@ export const useCultureFeed = ({
       (!initialDataFilterKeyRef.current || initialDataFilterKeyRef.current === filterKey);
 
     if (canUseServerData) {
-      const serverCultures = formatCultureData(serverData.items ?? []);
+      const serverCultures = formatCultureData(serverData.items ?? [], locale);
       cultureFeedClientCache.write(filterKey, {
         cultures: serverCultures,
         totalCount: serverData.totalCount,
@@ -241,7 +251,7 @@ export const useCultureFeed = ({
         abortControllerRef.current = null;
       }
     };
-  }, [fetchPage, filterKey, retryNonce]);
+  }, [fetchPage, filterKey, locale, retryNonce]);
 
   const loadMore = useCallback(async (options?: { retry?: boolean }) => {
     const cursor = nextCursorRef.current;
