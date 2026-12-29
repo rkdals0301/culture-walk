@@ -1,5 +1,7 @@
 import { type AccessiblePlace, matchAccessiblePlaces } from '@/services/cultureAccessibilityMatch';
+import { readCultureAccessibilitySyncStatusCache, writeCultureAccessibilitySyncStatusCache } from '@/cache/kv';
 import {
+  describeAccessibilitySyncError,
   hasPendingAccessibilityWork,
   normalizeAccessibilityFields,
   syncCultureAccessibility,
@@ -192,5 +194,43 @@ test('an unapproved key or a partial list keeps what is already published', sqli
   );
   assert.equal(database.prepare('SELECT COUNT(*) AS count FROM culture_accessibility').get()?.count, 1);
   assert.equal(await hasPendingAccessibilityWork(d1, now), true);
+  database.close();
+});
+
+test('the last result is kept for the status page without internal details', async () => {
+  assert.equal(describeAccessibilitySyncError(new Error('TourAPI 요청 실패: HTTP 403')), 'TourAPI 요청 실패: HTTP 403');
+  assert.equal(describeAccessibilitySyncError(new TypeError('D1_ERROR: no such table')), 'TypeError');
+
+  const values = new Map<string, string>();
+  const cache = {
+    get: async (key: string) => JSON.parse(values.get(key) ?? 'null') as unknown,
+    put: async (key: string, value: string) => void values.set(key, value),
+  } as unknown as Parameters<typeof readCultureAccessibilitySyncStatusCache>[0];
+  const status = {
+    checkedAt: now.toISOString(),
+    outcome: 'failed' as const,
+    reason: 'TourAPI 요청 실패: HTTP 403',
+    places: 0,
+    matchedEvents: 0,
+    matchedVenues: 0,
+  };
+  await writeCultureAccessibilitySyncStatusCache(status, cache);
+  assert.deepEqual(await readCultureAccessibilitySyncStatusCache(cache), status);
+});
+
+test('a failed detail request is reported and retried by the next run', sqliteTestOptions, async () => {
+  const { d1, database } = await createFixture();
+  await withSource(
+    (operation, url) => {
+      if (operation === 'detailWithTour2') return new Response('Error', { status: 500 });
+      return { items: url.searchParams.get('contentTypeId') === '14' ? [listItem] : [] };
+    },
+    async () => {
+      const result = await syncCultureAccessibility(d1, { source, now });
+      assert.equal(result.complete, false);
+      assert.equal(result.reason, '상세 2건 실패: TourAPI 요청 실패: HTTP 500');
+      assert.equal(await hasPendingAccessibilityWork(d1, now), true);
+    }
+  );
   database.close();
 });

@@ -6,6 +6,7 @@ export type { CultureCacheBinding };
 const CULTURE_READ_MODEL_CACHE_KEY = 'cultures:read-model:v1';
 const CULTURE_READ_MODEL_METADATA_KEY = 'cultures:read-model-meta:v1';
 const CULTURE_SYNC_HEALTH_KEY = 'cultures:sync-health:v1';
+const CULTURE_ACCESSIBILITY_SYNC_STATUS_KEY = 'cultures:accessibility-sync:v1';
 const CULTURE_LIST_FALLBACK_CACHE_KEY = 'cultures:list:last:v1';
 const CULTURE_LIST_FALLBACK_METADATA_KEY = 'cultures:list:last-meta:v1';
 const CULTURE_DETAIL_CACHE_NAMESPACE = 'cultures:detail:last:v1';
@@ -28,6 +29,16 @@ export interface CultureReadModelMetadata {
 }
 export interface CultureSyncHealthMetadata {
   completedAt: string;
+}
+
+export interface CultureAccessibilitySyncStatus {
+  checkedAt: string;
+  outcome: 'completed' | 'incomplete' | 'failed';
+  /** Why it failed, without internal details. */
+  reason: string | null;
+  places: number;
+  matchedEvents: number;
+  matchedVenues: number;
 }
 
 type StoredCultureDetail = {
@@ -266,6 +277,25 @@ const parseCultureSyncHealthMetadata = (value: unknown): CultureSyncHealthMetada
     ? { completedAt: value.completedAt }
     : null;
 
+const parseCultureAccessibilitySyncStatus = (value: unknown): CultureAccessibilitySyncStatus | null =>
+  isRecord(value) &&
+  typeof value.checkedAt === 'string' &&
+  parseStoredDate(value.checkedAt) !== null &&
+  (value.outcome === 'completed' || value.outcome === 'incomplete' || value.outcome === 'failed') &&
+  (value.reason === null || typeof value.reason === 'string') &&
+  isNonNegativeSafeInteger(value.places) &&
+  isNonNegativeSafeInteger(value.matchedEvents) &&
+  isNonNegativeSafeInteger(value.matchedVenues)
+    ? {
+        checkedAt: value.checkedAt,
+        outcome: value.outcome,
+        reason: value.reason,
+        places: value.places,
+        matchedEvents: value.matchedEvents,
+        matchedVenues: value.matchedVenues,
+      }
+    : null;
+
 const parseCacheValue = <T>(key: string, value: unknown | null, parse: (value: unknown) => T | null): T | null => {
   if (value === null) return null;
   const parsed = parse(value);
@@ -434,6 +464,16 @@ export const writeCultureSyncHealthMetadataCache = async (
   metadata: CultureSyncHealthMetadata,
   cacheOverride?: CultureCacheBinding
 ) => writeKvCache(CULTURE_SYNC_HEALTH_KEY, metadata, CULTURE_READ_MODEL_TTL_SECONDS, cacheOverride);
+
+export const readCultureAccessibilitySyncStatusCache = async (cacheOverride?: CultureCacheBinding) => {
+  const value = await readKvCache(CULTURE_ACCESSIBILITY_SYNC_STATUS_KEY, cacheOverride);
+  return parseCacheValue(CULTURE_ACCESSIBILITY_SYNC_STATUS_KEY, value, parseCultureAccessibilitySyncStatus);
+};
+
+export const writeCultureAccessibilitySyncStatusCache = async (
+  status: CultureAccessibilitySyncStatus,
+  cacheOverride?: CultureCacheBinding
+) => writeKvCache(CULTURE_ACCESSIBILITY_SYNC_STATUS_KEY, status, CULTURE_READ_MODEL_TTL_SECONDS, cacheOverride);
 
 export const writeCultureReadModelCache = async (
   cultures: CultureSearchableListItem[],

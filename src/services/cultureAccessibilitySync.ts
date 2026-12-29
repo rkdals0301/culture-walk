@@ -107,6 +107,12 @@ export const hasPendingAccessibilityWork = async (d1: D1Binding, now?: Date) => 
   return !result.results?.length;
 };
 
+/** Only messages written for the source itself are safe to publish. */
+export const describeAccessibilitySyncError = (error: unknown) => {
+  if (!(error instanceof Error)) return 'unknown';
+  return /^(?:TourAPI|Barrier-free) /.test(error.message) ? error.message.slice(0, 200) : error.name;
+};
+
 /** Once a day, links events to the Korea Tourism Organization's barrier-free entries. */
 export const syncCultureAccessibility = async (d1: D1Binding, options: AccessibilitySyncOptions) => {
   const deadlineAt = Date.now() + RUN_DEADLINE_MS;
@@ -146,6 +152,7 @@ export const syncCultureAccessibility = async (d1: D1Binding, options: Accessibi
 
   let pending = 0;
   let failed = 0;
+  let failure: unknown;
   let removed = 0;
   for (const row of rows) {
     const sourceKey = String(row.sourceKey);
@@ -182,26 +189,32 @@ export const syncCultureAccessibility = async (d1: D1Binding, options: Accessibi
     } catch (error) {
       if (error instanceof Error && error.message === INITIALIZE_LOCK_LEASE_LOST_MESSAGE) throw error;
       failed += 1;
+      failure ??= error;
       logEvent('warn', 'culture.accessibility.detail_failed', { sourceKey }, error);
     }
   }
 
+  const matchedEvents = Array.from(matches.values()).filter(match => match.basis === 'event').length;
+  const summary = { places: places.length, matchedEvents, matchedVenues: matches.size - matchedEvents };
   logEvent('info', 'culture.accessibility.completed', {
-    places: places.length,
+    ...summary,
     events: rows.length,
-    matchedEvents: Array.from(matches.values()).filter(match => match.basis === 'event').length,
-    matchedVenues: Array.from(matches.values()).filter(match => match.basis === 'venue').length,
     changed: changed.length,
     removed,
     failed,
     pending,
   });
   // Unfinished work is picked up by the next hourly run instead of the next day.
-  if (failed === 0 && pending === 0) {
+  const complete = failed === 0 && pending === 0;
+  if (complete) {
     await d1
       .prepare('INSERT INTO culture_accessibility_days (day, synced_at) VALUES (?, ?) ON CONFLICT(day) DO NOTHING')
       .bind(toUtcDay(options.now), new Date().toISOString())
       .run();
   }
-  return { changedCultureIds: changed };
+  const reasons = [
+    ...(failed > 0 ? [`상세 ${failed}건 실패: ${describeAccessibilitySyncError(failure)}`] : []),
+    ...(pending > 0 ? [`${pending}건은 다음 수집으로 미룸`] : []),
+  ];
+  return { changedCultureIds: changed, complete, reason: reasons.join(', ') || null, ...summary };
 };
