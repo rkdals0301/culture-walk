@@ -18,13 +18,13 @@ import {
   RECOVERY_SYNC_UTC_HOUR,
   shouldRunScheduledSync,
 } from '@/services/cultureSyncSchedule';
+import { createAdditionalCultureSources } from '@/services/cultureAdditionalSources';
 import { hasPendingAccessibilityWork, syncCultureAccessibility } from '@/services/cultureAccessibilitySync';
 import { hasPendingEnglishWork, syncCultureEnglish } from '@/services/cultureEnglishSync';
 import { syncCultures } from '@/services/cultureSyncService';
 import { inspectCulturePublicReadModelRecovery, recoverCulturePublicReadModels } from '@/services/cultureSyncRecovery';
 import { type CultureSyncRunState, readLatestCultureSyncRun } from '@/services/cultureSyncRunRepository';
 import {
-  CULTURE_INFO_API_BASE_URL,
   INITIALIZE_LOCK_LEASE_LOST_MESSAGE,
   TOUR_API_ACCESSIBILITY_BASE_URL,
   TOUR_API_BASE_URL,
@@ -97,7 +97,7 @@ const runScheduledSync = async (
         beforeEach: () => heartbeat.renew(),
         beforeApply: heartbeat.ensureHeld,
         cache: env.CULTURE_CACHE,
-        cultureInfo: { baseUrl: CULTURE_INFO_API_BASE_URL, serviceKey },
+        additionalSources: createAdditionalCultureSources(env),
       }
     );
     logEvent('info', 'culture.snapshot.completed', {
@@ -134,7 +134,7 @@ const runScheduledDetailRefresh = async (env: RuntimeEnv, ctx: CultureEdgeCacheC
     const result = await refreshStaleCachedTourApiDetails(
       { baseUrl: env.TOUR_API_BASE_URL || TOUR_API_BASE_URL, serviceKey },
       d1,
-      { beforeEach: () => heartbeat.renew(), cultureInfo: { baseUrl: CULTURE_INFO_API_BASE_URL, serviceKey } }
+      { beforeEach: () => heartbeat.renew(), additionalSources: createAdditionalCultureSources(env) }
     );
     logEvent('info', 'culture.detail_refresh.completed', {
       refreshed: result.refreshed,

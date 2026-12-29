@@ -92,14 +92,14 @@ const nextConfig = {
         port: '',
         pathname: '/**',
       },
-      // 문화포털 포스터. src/services/cultureInfoSource.ts의 허용 호스트,
+      // 서울시 문화행사 포스터. src/services/seoulCultureSource.ts의 IMAGE_HOST,
       // src/server/cultureEdgeCache.ts의 IMAGE_SOURCE_HOSTS와 같아야 합니다.
-      ...['www.culture.go.kr', 'culture.go.kr'].map(hostname => ({
+      {
         protocol: 'https',
-        hostname,
+        hostname: 'culture.seoul.go.kr',
         port: '',
         pathname: '/**',
-      })),
+      },
     ],
   },
   async headers() {

@@ -10,7 +10,11 @@ import {
   refreshCulturePublicReadModelsAfterDetailRefresh,
   refreshStaleCachedTourApiDetails,
 } from './cultureSyncDetails';
-import { type CultureInfoSyncStats, syncCultureInfoSource } from './cultureInfoSync';
+import {
+  type AdditionalCultureSource,
+  type AdditionalSourceSyncStats,
+  syncAdditionalCultureSource,
+} from './cultureAdditionalSourceSync';
 import { deduplicateCultureRows, normalizeAndValidateCultureRows } from './cultureSyncNormalize';
 import { reconcileCulturesViaStaging } from './cultureSyncRepository';
 import { completeCultureSyncRun, createCultureSyncRun, failCultureSyncRun } from './cultureSyncRunRepository';
@@ -21,8 +25,8 @@ type SyncCulturesOptions = Pick<RuntimeDeps, 'cache'> & {
   trigger?: string;
   beforeEach?: () => Promise<boolean>;
   beforeApply?: () => Promise<void>;
-  /** 문화포털 공연·전시·교육 정보. 생략하면 TourAPI만 동기화합니다. */
-  cultureInfo?: TourApiConfig;
+  /** TourAPI 다음에 차례로 동기화할 출처. 앞선 출처에 있는 행사는 중복으로 제외합니다. */
+  additionalSources?: readonly AdditionalCultureSource[];
 };
 
 export const syncCultures = async (
@@ -72,9 +76,20 @@ export const syncCultures = async (
       beforeApply: options.beforeApply,
     });
 
-    const cultureInfoStats = options.cultureInfo
-      ? await syncCultureInfoSource(options.cultureInfo, d1, deduplicatedRows, `${stagingRunKey}:cultureinfo`, options)
-      : null;
+    const preferredRows = [...deduplicatedRows];
+    const additionalStats: AdditionalSourceSyncStats[] = [];
+    for (const source of options.additionalSources ?? []) {
+      const synced = await syncAdditionalCultureSource(
+        source,
+        d1,
+        preferredRows,
+        `${stagingRunKey}:${source.name}`,
+        options
+      );
+      if (!synced) continue;
+      preferredRows.push(...synced.rows);
+      additionalStats.push(synced.stats);
+    }
 
     let listReadModelPublished = false;
     let listReadModelRevisions: Record<string, string> = {};
@@ -95,7 +110,7 @@ export const syncCultures = async (
     try {
       const detailRefresh = await refreshStaleCachedTourApiDetails(config, d1, {
         beforeEach: options.beforeEach,
-        cultureInfo: options.cultureInfo,
+        additionalSources: options.additionalSources,
       });
       refreshedCultureIds = detailRefresh.refreshedCultureIds;
       refreshedDetailCount = detailRefresh.refreshed;
@@ -152,8 +167,10 @@ export const syncCultures = async (
       missingRequiredFields: normalization.missingRequiredFieldCount,
     };
 
-    for (const [key, value] of Object.entries(cultureInfoStats ?? {})) {
-      result[key as keyof CultureInfoSyncStats] += value;
+    for (const stats of additionalStats) {
+      for (const [key, value] of Object.entries(stats)) {
+        result[key as keyof AdditionalSourceSyncStats] += value;
+      }
     }
 
     if (runId !== null) {

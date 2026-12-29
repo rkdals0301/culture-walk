@@ -1,6 +1,6 @@
 # 🧭 문화산책 (Culture Walk)
 
-한국관광공사 **TourAPI(공공데이터포털 KorService2)**와 **문화포털 한눈에보는문화정보(한국문화정보원)**의 전국 문화행사·축제·공연·전시·체험 데이터를 수집하여, **카카오 지도(Kakao Maps SDK)** 위에서 위치 기반으로 직관적으로 탐색할 수 있는 반응형 웹 애플리케이션입니다.
+한국관광공사 **TourAPI(공공데이터포털 KorService2)**와 **서울 열린데이터광장 문화행사 정보**의 전국 문화행사·축제·공연·전시·체험 데이터를 수집하여, **카카오 지도(Kakao Maps SDK)** 위에서 위치 기반으로 직관적으로 탐색할 수 있는 반응형 웹 애플리케이션입니다.
 
 Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV를 기반으로 엣지(Edge) 환경에서 초고속 응답과 높은 안정성을 제공하도록 설계되었습니다.
 
@@ -39,7 +39,7 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 
 ### 4. 고신뢰성 데이터 동기화 엔진
 - **스냅샷 기반 격리 동기화**: TourAPI의 `searchFestival2` API로 현재·예정 행사를 수집하여 스테이징(Staging) 테이블에서 검증 후 무중단 반영
-- **공연·전시·교육 보강**: 문화포털 `cultureinfo` API(`period2`, `detail2`)를 별도 스냅샷으로 반영합니다. 출처마다 급감 보호와 종료 처리가 독립적이라 문화포털이 실패해도 TourAPI 동기화는 계속되고, 두 출처에 모두 있는 행사는 TourAPI 쪽만 남깁니다.
+- **공연·전시·교육 보강**: 서울시 문화행사 정보(`culturalEventInfo`)를 별도 스냅샷으로 반영합니다. 출처마다 급감 보호와 종료 처리가 독립적이라 서울 데이터가 실패해도 TourAPI 동기화는 계속되고, 두 출처에 모두 있는 행사는 TourAPI 쪽만 남깁니다.
 - **급감 방지 안전장치**: 수집된 데이터가 기존 활성 행사의 70% 미만으로 급감할 경우 운영 DB 반영을 중단하여 데이터 유실 원천 차단
 - **좌표 및 날짜 보정**:
   - 한국 경위도 범위(위도 33~39.8, 경도 124~132) 밖이거나 위경도가 역전(Swapped)된 데이터 자동 감지 및 보정
@@ -135,10 +135,11 @@ cp .env.example .env.local
 | :--- | :--- | :--- |
 | `TOUR_API_BASE_URL` | 한국관광공사 TourAPI 엔드포인트 | `https://apis.data.go.kr/B551011/KorService2` |
 | `TOUR_API_KEY` | 공공데이터포털 일반 인증키 (Decoding 키 권장) | `YOUR_TOUR_API_KEY` |
+| `SEOUL_OPEN_API_KEY` | [서울 열린데이터광장](https://data.seoul.go.kr/together/mypage/actkeyMain.do) 일반 인증키. 없으면 서울 공연·전시 수집만 건너뜁니다 | `YOUR_SEOUL_OPEN_API_KEY` |
 | `KAKAO_MAP_APP_KEY` | 카카오 개발자 콘솔의 **JavaScript 키** | `YOUR_KAKAO_JAVASCRIPT_KEY` |
 | `SYNC_TOKEN` | 동기화 API(`/api/initialize`) 보호용 비밀 토큰 | `임의의_보안_토큰` |
 
-> `TOUR_API_KEY`는 문화포털 수집에도 쓰입니다. 같은 공공데이터포털 계정에서 [한눈에보는문화정보조회서비스](https://www.data.go.kr/data/15138937/openapi.do) 활용신청이 필요하며, 신청 전에는 TourAPI 행사만 수집됩니다. 무장애 정보도 같은 키로 하루 한 번 수집하며 [무장애 여행 정보](https://www.data.go.kr/data/15101897/openapi.do) 활용신청이 필요합니다.
+> 무장애 정보도 `TOUR_API_KEY`로 하루 한 번 수집하며 [무장애 여행 정보](https://www.data.go.kr/data/15101897/openapi.do) 활용신청이 필요합니다.
 
 #### 선택 환경 변수 (SEO 및 부가 기능)
 | 변수명 | 설명 | 예시 |
@@ -301,6 +302,7 @@ CI는 테스트에 통과한 Worker 빌드를 커밋 SHA와 함께 저장하고,
 4. 프로덕션 시크릿(Secret) 등록:
    ```bash
    npx wrangler secret put TOUR_API_KEY
+   npx wrangler secret put SEOUL_OPEN_API_KEY
    npx wrangler secret put SYNC_TOKEN
    ```
 

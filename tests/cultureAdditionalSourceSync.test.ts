@@ -1,16 +1,18 @@
 import type { CultureCacheBinding } from '@/cache/kv';
 import { queryCultureListFromD1 } from '@/services/cultureListRepository';
+import { createAdditionalCultureSources } from '@/services/cultureAdditionalSources';
 import { syncCultures } from '@/services/cultureSyncService';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
-import { createCultureInfoItemXml, createCultureInfoXml, FUTURE_API_DATE, withFetch } from './helpers/cultureInfo';
+import { createSeoulItem, FUTURE_DATE, seoulErrorResponse, seoulResponse, withFetch } from './helpers/seoulCulture';
 import { createSqliteD1, sqliteTestOptions } from './helpers/sqliteD1';
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 const tourApi = { baseUrl: 'https://apis.data.go.kr/B551011/KorService2', serviceKey: 'key' };
-const cultureInfo = { baseUrl: 'https://apis.data.go.kr/B553457/cultureinfo', serviceKey: 'key' };
+const run = (d1: Parameters<typeof syncCultures>[1], cache?: CultureCacheBinding) =>
+  syncCultures(tourApi, d1, { cache, additionalSources: createAdditionalCultureSources({ SEOUL_OPEN_API_KEY: 'key' }) });
 
 const tourApiResponse = (url: URL) => {
   const date = getKoreaDateStartIso().slice(0, 10).replaceAll('-', '');
@@ -19,7 +21,7 @@ const tourApiResponse = (url: URL) => {
         contentid: String(index + 1),
         title: index === 0 ? '서울 빛초롱축제' : `지역 축제 ${index}`,
         eventstartdate: date,
-        eventenddate: FUTURE_API_DATE,
+        eventenddate: FUTURE_DATE.replaceAll('-', ''),
         mapx: '126.9757',
         mapy: '37.5725',
       }))
@@ -29,34 +31,28 @@ const tourApiResponse = (url: URL) => {
   });
 };
 
-const createHandler = (list: () => string) => (url: URL) => {
-  if (!url.pathname.includes('/cultureinfo/')) return tourApiResponse(url);
-  if (url.pathname.endsWith('/detail2')) {
-    return new Response(
-      createCultureInfoXml([createCultureInfoItemXml(String(url.searchParams.get('seq')), { price: '무료' })])
-    );
-  }
-  return new Response(url.searchParams.get('serviceTp') === 'A' ? list() : createCultureInfoXml([]));
-};
+/** Every date term gets the same list, as overlapping terms do for long-running events. */
+const createHandler = (list: () => Response) => (url: URL) =>
+  url.hostname === 'openapi.seoul.go.kr' ? list() : tourApiResponse(url);
 
 const concerts = (count: number) =>
-  Array.from({ length: count }, (_, index) => createCultureInfoItemXml(String(index + 1), { title: `음악회 ${index}번` }));
+  Array.from({ length: count }, (_, index) => createSeoulItem(String(index + 1), { TITLE: `음악회 ${index}번` }));
 
-test('문화포털 행사가 TourAPI와 함께 공개되고 중복·좌표 없는 행사는 빠진다', sqliteTestOptions, async () => {
+test('서울 문화행사가 TourAPI와 함께 공개되고 중복·좌표 없는 행사는 빠진다', sqliteTestOptions, async () => {
   const { d1, database } = await createSqliteD1();
   const values = new Map<string, unknown>();
   const cache: CultureCacheBinding = {
     get: async key => values.get(key) ?? null,
     put: async (key, value) => void values.set(key, JSON.parse(value)),
   };
-  const list = createCultureInfoXml([
+  const list = [
     ...concerts(6),
-    createCultureInfoItemXml('90', { title: '2026 서울빛초롱축제' }),
-    createCultureInfoItemXml('91', { title: '온라인 전시', gpsX: '', gpsY: '' }),
-  ]);
+    createSeoulItem('90', { TITLE: '2026 서울빛초롱축제' }),
+    createSeoulItem('91', { TITLE: '온라인 전시', LOT: '', LAT: '' }),
+  ];
 
-  await withFetch(createHandler(() => list), async () => {
-    const result = await syncCultures(tourApi, d1, { cache, cultureInfo });
+  await withFetch(createHandler(() => seoulResponse(list)), async () => {
+    const result = await run(d1, cache);
     assert.equal(result.fetched, 13);
     assert.equal(result.inserted, 11);
   });
@@ -71,30 +67,30 @@ test('문화포털 행사가 TourAPI와 함께 공개되고 중복·좌표 없�
   database.close();
 });
 
-test('문화포털이 실패하거나 급감해도 기존 행사와 TourAPI 동기화는 유지된다', sqliteTestOptions, async () => {
+test('서울 문화행사가 실패하거나 급감해도 기존 행사와 TourAPI 동기화는 유지된다', sqliteTestOptions, async () => {
   const { d1, database } = await createSqliteD1();
   const activeCount = () =>
     database
-      .prepare("SELECT COUNT(*) AS count FROM cultures WHERE is_active = 1 AND missing_snapshot_count = 0 AND source_key LIKE 'cultureinfo:%'")
+      .prepare("SELECT COUNT(*) AS count FROM cultures WHERE is_active = 1 AND missing_snapshot_count = 0 AND source_key LIKE 'seoul:%'")
       .get()?.count;
-  let list = createCultureInfoXml(concerts(10));
+  let list = () => seoulResponse(concerts(10));
 
-  await withFetch(createHandler(() => list), async () => {
-    await syncCultures(tourApi, d1, { cultureInfo });
+  await withFetch(createHandler(() => list()), async () => {
+    await run(d1);
     assert.equal(activeCount(), 10);
 
-    list = '<OpenAPI_ServiceResponse><returnReasonCode>30</returnReasonCode></OpenAPI_ServiceResponse>';
-    assert.equal((await syncCultures(tourApi, d1, { cultureInfo })).fetched, 5);
+    list = () => seoulErrorResponse('INFO-100');
+    assert.equal((await run(d1)).fetched, 5);
     assert.equal(activeCount(), 10);
 
-    list = createCultureInfoXml(concerts(5));
-    await syncCultures(tourApi, d1, { cultureInfo });
+    list = () => seoulResponse(concerts(5));
+    await run(d1);
     assert.equal(activeCount(), 10);
 
     // A normal change retires only the source's own missing rows, after two misses.
-    list = createCultureInfoXml(concerts(9));
-    await syncCultures(tourApi, d1, { cultureInfo });
-    await syncCultures(tourApi, d1, { cultureInfo });
+    list = () => seoulResponse(concerts(9));
+    await run(d1);
+    await run(d1);
     assert.equal(activeCount(), 9);
   });
 

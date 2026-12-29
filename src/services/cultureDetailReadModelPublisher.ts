@@ -35,8 +35,8 @@ export const publishCurrentCultureDetailReadModels = async (
   if (!cache) return { attempted: 0, published: 0 };
 
   // Every candidate costs a KV read. TourAPI rows are few enough to publish
-  // eagerly; the much larger 문화포털 set is published only when its detail
-  // changed and is otherwise served by the on-demand D1 read-through.
+  // eagerly; the much larger additional sources are published only when a detail
+  // changed and are otherwise served by the on-demand D1 read-through.
   const result = await d1
     .prepare(
       `SELECT ${CULTURE_CONTENT_SELECT}, ${CULTURE_DETAIL_SELECT}, ${CULTURE_ENGLISH_SUMMARY_SELECT},
