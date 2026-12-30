@@ -19,9 +19,6 @@
       }
     }
   ],
-  "triggers": {
-    "crons": ["10 0,1 * * *", "17 * * * *"]
-  },
   "observability": {
     "enabled": true,
     "redact_query_string": true,

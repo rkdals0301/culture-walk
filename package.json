@@ -23,6 +23,7 @@
     "db:migrations:changes": "node scripts/check-migration-changes.mjs",
     "db:seed:local": "node scripts/seed-local-sample.mjs",
     "db:seed:local:from-production": "node scripts/seed-local-sample.mjs --from-production --reset-local",
+    "sync:daily": "tsx scripts/sync-daily.ts",
     "test": "tsx --import ./tests/helpers/logToStderr.mjs --test tests/**/*.test.ts",
     "security:audit": "node scripts/check-dependency-security.mjs",
     "security:worker": "node scripts/check-dependency-security.mjs --worker",

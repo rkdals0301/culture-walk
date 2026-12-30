@@ -8,9 +8,10 @@ import {
   withSitemapEdgeCache,
   withStaticAssetEdgeCache,
 } from './src/server/cultureEdgeCache';
-import { runCultureScheduledEvent } from './src/server/cultureScheduledJobs';
 import { withWorkerResponseTiming } from './src/server/serverTiming';
 
+// Pure read-only serving Worker: scheduled public-data collection runs in
+// GitHub Actions (.github/workflows/sync.yml) instead of Worker crons.
 const worker = {
   async fetch(request, env, ctx) {
     const startedAt = performance.now();
@@ -31,9 +32,6 @@ const worker = {
 
     const cacheableResponse = withOptimizedImageEdgeCache(request, response);
     return withCulturePageEdgeCache(request, withStaticAssetEdgeCache(request, cacheableResponse));
-  },
-  async scheduled(event, env, ctx) {
-    await runCultureScheduledEvent(event, env, ctx);
   },
 };
 

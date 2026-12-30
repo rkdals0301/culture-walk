@@ -331,7 +331,7 @@ test('worker entrypoint delegates scheduled and edge-cache behavior to typed ser
     readProjectFile('../src/server/cultureScheduledJobs.ts'),
   ]);
 
-  assert.match(worker, /runCultureScheduledEvent/);
+  assert.doesNotMatch(worker, /scheduled\s*\(/);
   assert.match(worker, /purgeCultureEdgeCache/);
   assert.match(worker, /withSitemapEdgeCache/);
   assert.doesNotMatch(worker, /refreshStaleCachedTourApiDetails|acquireInitializeLock|hasD1DailyRowWriteLimitError/);
