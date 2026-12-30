@@ -145,7 +145,7 @@ export const createDaeguCultureSource = (config: TourApiConfig): AdditionalCultu
     minRows: 1,
     fetchRows: async d1 => {
       const items = await readItems();
-      const [venues, firstSeenDays] = [await fetchVenues(config, d1), await readFirstSeenDays(d1)];
+      const [venues, firstSeenDays] = [await fetchVenues(config, d1, '4'), await readFirstSeenDays(d1)];
       const locate = createVenueLocator(venues, REGION);
       const today = `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`;
       const unlocated: string[] = [];

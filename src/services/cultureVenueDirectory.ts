@@ -33,7 +33,7 @@ type TourPlaceItem = { title?: string; addr1?: string; mapx?: string; mapy?: str
  * Venues with a position we are allowed to store. Map services forbid keeping
  * their geocoding results, so public data has to supply the coordinates.
  */
-export const fetchVenues = async (config: TourApiConfig, d1: D1Binding): Promise<Venue[]> => {
+export const fetchVenues = async (config: TourApiConfig, d1: D1Binding, areaCode?: string): Promise<Venue[]> => {
   const deadlineAt = Date.now() + DEADLINE_MS;
   const venues: Venue[] = [];
   for (const contentTypeId of CONTENT_TYPE_IDS) {
@@ -43,7 +43,7 @@ export const fetchVenues = async (config: TourApiConfig, d1: D1Binding): Promise
       const page = await fetchTourApiPage<TourPlaceItem>(
         config,
         'areaBasedList2',
-        { contentTypeId, arrange: 'A', numOfRows: PAGE_SIZE, pageNo },
+        { contentTypeId, ...(areaCode ? { areaCode } : {}), arrange: 'A', numOfRows: PAGE_SIZE, pageNo },
         1,
         { deadlineAt }
       );

@@ -98,6 +98,18 @@ const createCleanupStatements = (d1: D1Binding): D1Statement[] => [
     `DELETE FROM cultures
      WHERE is_active = 0 AND datetime(deactivated_at) < datetime('now', '-${INACTIVE_RETENTION_DAYS} days')`
   ),
+  d1.prepare(
+    `DELETE FROM culture_tour_api_details
+     WHERE source_key NOT IN (SELECT source_key FROM cultures WHERE source_key IS NOT NULL)`
+  ),
+  d1.prepare(
+    `DELETE FROM culture_translations
+     WHERE source_key NOT IN (SELECT source_key FROM cultures WHERE source_key IS NOT NULL)`
+  ),
+  d1.prepare(
+    `DELETE FROM culture_accessibility
+     WHERE source_key NOT IN (SELECT source_key FROM cultures WHERE source_key IS NOT NULL)`
+  ),
 ];
 
 /**

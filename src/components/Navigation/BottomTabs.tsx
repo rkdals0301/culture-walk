@@ -26,6 +26,7 @@ const BottomTabs = ({ active }: BottomTabsProps) => {
     >
       <Link
         href={href('/')}
+        prefetch={false}
         aria-current={active === 'feed' ? 'page' : undefined}
         className={clsx(TAB_CLASS_NAME, active === 'feed' ? ACTIVE_CLASS_NAME : IDLE_CLASS_NAME)}
       >
@@ -40,6 +41,7 @@ const BottomTabs = ({ active }: BottomTabsProps) => {
       )}
       <Link
         href={href('/saved')}
+        prefetch={false}
         aria-current={active === 'saved' ? 'page' : undefined}
         className={clsx(TAB_CLASS_NAME, active === 'saved' ? ACTIVE_CLASS_NAME : IDLE_CLASS_NAME)}
       >

@@ -42,6 +42,7 @@ export const MapDetailFallback = ({ culture }: { culture: FormattedCultureDetail
         <div className='mb-4 flex items-center justify-between'>
           <Link
             href={href('/map')}
+            prefetch={false}
             className='inline-flex items-center gap-1.5 text-sm font-bold text-[var(--color-brand-primary)] transition hover:opacity-80'
           >
             <ArrowBackIcon className='size-3.5' />
@@ -49,6 +50,7 @@ export const MapDetailFallback = ({ culture }: { culture: FormattedCultureDetail
           </Link>
           <Link
             href={href(`/cultures/${culture.id}`)}
+            prefetch={false}
             className='inline-flex items-center gap-1 text-sm font-bold text-[var(--color-brand-primary)] transition hover:opacity-80'
           >
             {t('전체 상세 보기', 'Full details')}

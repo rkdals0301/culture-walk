@@ -51,7 +51,7 @@ const HASHED_STATIC_ASSET_CACHE_HEADERS = {
 
 const OPTIMIZED_IMAGE_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=86400',
-  'Cloudflare-CDN-Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000',
+  'Cloudflare-CDN-Cache-Control': 'public, max-age=604800, stale-while-revalidate=604800, stale-if-error=2592000',
 } as const;
 
 const isNextFlightRequest = (request: Request, url: URL) =>
@@ -166,9 +166,15 @@ export const withOriginalImageFallback = async (request: Request, getResponse: (
   }
   return new Response(null, {
     status: 302,
-    // Workers Assets answers 403 on this path without an image or plain text type
-    // when the browser does not send Sec-Fetch-Dest.
-    headers: { Location: source.href, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain' },
+    // Cache fallback redirects for an hour so quota exhaustion does not wake
+    // the Worker on every repeat poster request. Workers Assets answers 403
+    // on this path without an image or plain text type when Sec-Fetch-Dest is absent.
+    headers: {
+      Location: source.href,
+      'Cache-Control': 'public, max-age=3600',
+      'Cloudflare-CDN-Cache-Control': 'public, max-age=3600',
+      'Content-Type': 'text/plain',
+    },
   });
 };
 

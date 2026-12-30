@@ -8,8 +8,8 @@ test('existing migrations satisfy the guarded sequence including the historical 
   const names = await readdir(new URL('../db/migrations/', import.meta.url));
   const result = validateMigrationNames(names);
 
-  assert.equal(result.latestPrefix, '0010');
-  assert.ok(result.migrationCount >= 11);
+  assert.equal(result.latestPrefix, '0011');
+  assert.ok(result.migrationCount >= 12);
 });
 
 test('future duplicate migration prefixes are rejected', () => {

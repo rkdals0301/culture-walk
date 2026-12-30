@@ -77,7 +77,9 @@ const runScheduledSync = async (
   const candidate = await readLatestCultureSyncRun(d1);
   const hasNewSource = await hasUncollectedSource(env);
   if (candidate && !hasNewSource && !needsSourceSync(candidate, maxAgeHours)) {
-    const status = await inspectCulturePublicReadModelRecovery(d1, env.CULTURE_CACHE, candidate);
+    const status = await inspectCulturePublicReadModelRecovery(d1, env.CULTURE_CACHE, candidate, {
+      lightweight: trigger === 'cron-maintenance',
+    });
     if (!status.needsReadModelRepair && !status.needsSyncHealthRepair) {
       logEvent('info', 'culture.snapshot.skipped', { trigger, reason: 'fresh-sync', runId: candidate.id });
       return;
@@ -131,7 +133,7 @@ const runScheduledSync = async (
 };
 
 // Purging by event stays useful for small changes. Beyond this, all details are purged with one tag.
-const MAX_PURGED_DETAIL_TAGS = 25;
+const MAX_PURGED_DETAIL_TAGS = 100;
 
 /** Every hourly step only stores its changes; the public list is rebuilt once for all of them. */
 const publishScheduledChanges = async (
@@ -151,15 +153,14 @@ const publishScheduledChanges = async (
     // The next hourly run compares the list with D1 and repairs it.
     logEvent('warn', 'culture.scheduled_changes.publish_failed', { changed: changedCultureIds.size }, error);
   }
+  // Hourly enrichment (detail/translation/accessibility) only purges the changed
+  // detail pages so list/feed/viewport/sitemap edge caches stay warm until the
+  // daily snapshot or 6h edge TTL expiry.
   await purgeCultureEdgeCache(
     ctx,
-    [
-      CULTURE_EDGE_CACHE_TAGS.list,
-      CULTURE_EDGE_CACHE_TAGS.sitemap,
-      ...(changedCultureIds.size > MAX_PURGED_DETAIL_TAGS
-        ? [CULTURE_EDGE_CACHE_TAGS.detail]
-        : Array.from(changedCultureIds, getCultureDetailEdgeCacheTag)),
-    ],
+    changedCultureIds.size > MAX_PURGED_DETAIL_TAGS
+      ? [CULTURE_EDGE_CACHE_TAGS.detail]
+      : Array.from(changedCultureIds, getCultureDetailEdgeCacheTag),
     'scheduled-changes'
   );
 };

@@ -11,7 +11,10 @@ export const getD1Binding = (env: WorkerEnv) => {
   return env.DB ?? null;
 };
 
+const ensuredLockTables = new WeakSet<object>();
+
 const ensureInitializeLockTable = async (d1: D1Binding) => {
+  if (ensuredLockTables.has(d1)) return;
   await d1
     .prepare(
       `CREATE TABLE IF NOT EXISTS ${INITIALIZE_LOCK_TABLE} (
@@ -22,6 +25,7 @@ const ensureInitializeLockTable = async (d1: D1Binding) => {
       )`
     )
     .run();
+  ensuredLockTables.add(d1);
 };
 
 export const acquireInitializeLock = async (env: WorkerEnv) => {
@@ -98,6 +102,8 @@ const LOCK_HEARTBEAT_INTERVAL_MS = Math.max(
   Math.floor((INITIALIZE_LOCK_TTL_MINUTES * 60 * 1000) / 3)
 );
 
+const MIN_LOCK_RENEW_THROTTLE_MS = 5 * 60 * 1000;
+
 export const startInitializeLockHeartbeat = (
   env: WorkerEnv,
   ownerToken: string,
@@ -105,14 +111,19 @@ export const startInitializeLockHeartbeat = (
 ) => {
   let leaseLost = false;
   let renewal: Promise<boolean> | null = null;
+  let lastRenewedAt = 0;
 
-  const renew = async () => {
+  const renew = async (force = false) => {
     if (leaseLost) return false;
+    if (!force && lastRenewedAt > 0 && Date.now() - lastRenewedAt < MIN_LOCK_RENEW_THROTTLE_MS) {
+      return true;
+    }
     if (renewal) return renewal;
 
     renewal = renewInitializeLock(env, ownerToken)
       .then(renewed => {
         if (!renewed) leaseLost = true;
+        else lastRenewedAt = Date.now();
         return renewed;
       })
       .catch(error => {
@@ -128,17 +139,17 @@ export const startInitializeLockHeartbeat = (
   };
 
   const ensureHeld = async () => {
-    if (!(await renew())) {
+    if (!(await renew(true))) {
       throw new Error(INITIALIZE_LOCK_LEASE_LOST_MESSAGE);
     }
   };
 
   const timer = setInterval(() => {
-    void renew();
+    void renew(true);
   }, Math.max(1, intervalMs));
 
   return {
-    renew,
+    renew: () => renew(false),
     ensureHeld,
     stop: async () => {
       clearInterval(timer);

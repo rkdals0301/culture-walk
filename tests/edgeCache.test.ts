@@ -49,8 +49,8 @@ test('no public copy made before midnight in Korea is served after it', () => {
 
   // The stored list that sent visitors to ended events was made at 23:38.
   assert.equal(at('2026-12-29T14:38:00Z'), 'public, max-age=1320, stale-while-revalidate=0, stale-if-error=86400');
-  assert.equal(at('2026-12-29T12:00:00Z'), 'public, max-age=3600, stale-while-revalidate=7200, stale-if-error=86400');
-  assert.equal(at('2026-12-29T15:00:00Z'), 'public, max-age=3600, stale-while-revalidate=21600, stale-if-error=86400');
+  assert.equal(at('2026-12-29T12:00:00Z'), 'public, max-age=10800, stale-while-revalidate=0, stale-if-error=86400');
+  assert.equal(at('2026-12-29T15:00:00Z'), 'public, max-age=21600, stale-while-revalidate=43200, stale-if-error=86400');
 
   const lastSeconds = createPublicEdgeCacheHeaders({
     ...CULTURE_CACHE_POLICY.feed,
@@ -61,7 +61,7 @@ test('no public copy made before midnight in Korea is served after it', () => {
   const sitemap = withSitemapEdgeCache(new Response('<urlset></urlset>'));
   assert.equal(
     sitemap.headers.get('Cloudflare-CDN-Cache-Control'),
-    'public, max-age=3600, stale-while-revalidate=39600, stale-if-error=86400'
+    'public, max-age=21600, stale-while-revalidate=21600, stale-if-error=86400'
   );
 });
 
@@ -83,7 +83,7 @@ test('home and map document responses use a short browser and longer edge policy
     assert.equal(cached.headers.get('Cache-Control'), 'public, max-age=60');
     assert.equal(
       cached.headers.get('Cloudflare-CDN-Cache-Control'),
-      'public, max-age=3600, stale-while-revalidate=21600, stale-if-error=86400'
+      'public, max-age=21600, stale-while-revalidate=21600, stale-if-error=86400'
     );
     assert.equal(cached.headers.get('Cache-Tag'), 'culture-public-data,culture-list');
     assert.equal(await cached.text(), '<html><body>culture walk</body></html>');
@@ -106,16 +106,16 @@ test('culture and map detail documents use per-culture cache tags', async () => 
     );
     assert.equal(
       cached.headers.get('Cloudflare-CDN-Cache-Control'),
-      'public, max-age=3600, stale-while-revalidate=21600, stale-if-error=86400'
+      'public, max-age=21600, stale-while-revalidate=21600, stale-if-error=86400'
     );
   }
 });
 
 test('public culture cache policy keeps expensive KV-backed routes warm at the edge', () => {
-  assert.equal(CULTURE_CACHE_POLICY.list.edgeMaxAgeSeconds, 3600);
-  assert.equal(CULTURE_CACHE_POLICY.feed.edgeMaxAgeSeconds, 3600);
-  assert.equal(CULTURE_CACHE_POLICY.detail.edgeMaxAgeSeconds, 3600);
-  assert.equal(CULTURE_CACHE_POLICY.viewport.edgeMaxAgeSeconds, 1800);
+  assert.equal(CULTURE_CACHE_POLICY.list.edgeMaxAgeSeconds, 21600);
+  assert.equal(CULTURE_CACHE_POLICY.feed.edgeMaxAgeSeconds, 21600);
+  assert.equal(CULTURE_CACHE_POLICY.detail.edgeMaxAgeSeconds, 21600);
+  assert.equal(CULTURE_CACHE_POLICY.viewport.edgeMaxAgeSeconds, 7200);
   assert.ok(CULTURE_CACHE_POLICY.feed.edgeMaxAgeSeconds > CULTURE_CACHE_POLICY.feed.browserMaxAgeSeconds);
   assert.ok(CULTURE_CACHE_POLICY.detail.edgeMaxAgeSeconds > CULTURE_CACHE_POLICY.detail.browserMaxAgeSeconds);
 });
@@ -152,7 +152,7 @@ test('optimized Next images use a bounded browser and stale-tolerant edge policy
   assert.equal(cached.headers.get('Cache-Control'), 'public, max-age=86400');
   assert.equal(
     cached.headers.get('Cloudflare-CDN-Cache-Control'),
-    'public, max-age=86400, stale-while-revalidate=604800, stale-if-error=2592000'
+    'public, max-age=604800, stale-while-revalidate=604800, stale-if-error=2592000'
   );
   assert.equal(await cached.text(), 'image-bytes');
 });
@@ -185,7 +185,8 @@ test('a failed image resize falls back to the original poster on known hosts onl
     const fallback = await withOriginalImageFallback(request(poster), run);
     assert.equal(fallback.status, 302);
     assert.equal(fallback.headers.get('Location'), poster);
-    assert.equal(fallback.headers.get('Cache-Control'), 'no-store');
+    assert.equal(fallback.headers.get('Cache-Control'), 'public, max-age=3600');
+    assert.equal(fallback.headers.get('Cloudflare-CDN-Cache-Control'), 'public, max-age=3600');
     assert.equal(fallback.headers.get('Content-Type'), 'text/plain');
   }
   for (const source of ['https://example.com/a.jpg', 'http://tong.visitkorea.or.kr/a.jpg', '/a.jpg', '']) {

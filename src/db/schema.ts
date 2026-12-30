@@ -42,10 +42,8 @@ export const cultures = sqliteTable(
   },
   table => ({
     sourceKeyIdx: uniqueIndex('cultures_source_key_idx').on(table.sourceKey),
-    startDateIdx: index('cultures_start_date_idx').on(table.startDate),
-    endDateIdx: index('cultures_end_date_idx').on(table.endDate),
+    activeSourceKeyIdx: index('cultures_active_source_key_idx').on(table.isActive, table.sourceKey),
     activeEndDateIdx: index('cultures_active_end_date_idx').on(table.isActive, table.endDate),
-    mapViewportIdx: index('cultures_map_viewport_idx').on(table.isActive, table.endDate, table.lat, table.lng),
     detailRefreshIdx: index('cultures_detail_refresh_idx').on(table.isActive, table.detailRefreshPriority, table.detailRefreshRequestedAt),
   })
 );
@@ -67,10 +65,7 @@ export const cultureSyncRuns = sqliteTable(
     errorMessage: text('error_message'),
     startedAt: text('started_at').notNull().default(sql`CURRENT_TIMESTAMP`),
     completedAt: text('completed_at'),
-  },
-  table => ({
-    startedAtIdx: index('culture_sync_runs_started_at_idx').on(table.startedAt),
-  })
+  }
 );
 
 export const cultureTourApiDetails = sqliteTable('culture_tour_api_details', {

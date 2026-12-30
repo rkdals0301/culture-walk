@@ -10,7 +10,7 @@ const CULTURE_SYNC_HEALTH_KEY = 'cultures:sync-health:v1';
 const CULTURE_ACCESSIBILITY_SYNC_STATUS_KEY = 'cultures:accessibility-sync:v1';
 const CULTURE_SOURCE_SYNC_STATUS_KEY = 'cultures:source-sync:v1';
 const CULTURE_READ_MODEL_TTL_SECONDS = 60 * 60 * 24 * 14;
-const CULTURE_READ_MODEL_MEMORY_TTL_MS = 60 * 1000;
+const CULTURE_READ_MODEL_MEMORY_TTL_MS = 10 * 60 * 1000;
 const UTF8_ENCODER = new TextEncoder();
 export interface CultureReadModel {
   cachedAt: string;

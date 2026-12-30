@@ -87,7 +87,7 @@ const SavedCulturesView = () => {
                   )}
                 </p>
                 <PosterNoticeActions>
-                  <Link href={href('/')} className={POSTER_NOTICE_ACTION}>
+                  <Link href={href('/')} prefetch={false} className={POSTER_NOTICE_ACTION}>
                     {t('행사 둘러보기', 'Browse events')}
                   </Link>
                 </PosterNoticeActions>

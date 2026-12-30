@@ -170,7 +170,7 @@ test('detail refresh reports only successfully refreshed culture ids for precise
   }
 });
 
-test('detail cron republishes the shared list and purges list plus changed detail cache tags', async () => {
+test('detail cron republishes the shared list and purges changed detail cache tags without wiping list', async () => {
   const scheduledJobs = await readFile(
     fileURLToPath(new URL('../src/server/cultureScheduledJobs.ts', import.meta.url)),
     'utf8'
@@ -178,6 +178,6 @@ test('detail cron republishes the shared list and purges list plus changed detai
 
   assert.match(scheduledJobs, /refreshedCultureIds/);
   assert.match(scheduledJobs, /refreshCultureListSnapshotCache/);
-  assert.match(scheduledJobs, /CULTURE_EDGE_CACHE_TAGS\.list/);
+  assert.match(scheduledJobs, /CULTURE_EDGE_CACHE_TAGS\.detail/);
   assert.match(scheduledJobs, /getCultureDetailEdgeCacheTag/);
 });
