@@ -2,8 +2,13 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "culture-walk",
   "main": "worker.js",
+  "workers_dev": false,
+  "preview_urls": false,
   "compatibility_date": "2026-03-30",
   "compatibility_flags": ["nodejs_compat"],
+  "limits": {
+    "cpu_ms": 30000
+  },
   "ratelimits": [
     {
       "name": "CLIENT_TELEMETRY_RATE_LIMITER",
@@ -19,7 +24,18 @@
   },
   "observability": {
     "enabled": true,
-    "redact_query_string": true
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 0.1,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 0,
+      "persist": false
+    }
   },
   "cache": {
     "enabled": true,
@@ -52,7 +68,6 @@
     {
       "binding": "CULTURE_CACHE",
       "id": "5a421575aa4b4466bc15c461152e2b04",
-      "preview_id": "f6a1c4e81a104f8aaeb83e4097d6b1bb",
       // Local development uses the local KV emulator. Production deployments
       // still use the namespace identified by `id`.
       "remote": false
