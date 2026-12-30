@@ -257,7 +257,7 @@ CI는 테스트에 통과한 Worker 빌드를 커밋 SHA와 함께 저장하고,
 ### 2. 문화행사 피드 조회 (`GET /api/cultures/feed`)
 - 전체 동기화에서 생성한 KV read model에 검색·카테고리·지역·무료 조건을 적용하고 20건 단위 커서 페이지네이션으로 반환합니다.
 - 요청별 page cache를 KV에 쓰지 않고 HTTP shared cache와 Worker 계산을 사용합니다. KV read model이 없을 때만 D1에서 현재 목록을 1회 read-through하고 KV를 다시 채우며, 동일 Worker 인스턴스의 동시 cold miss는 하나의 in-flight rebuild를 공유합니다.
-- 브라우저에는 짧은 TTL을 제공하고 Workers Cache에는 별도의 긴 Edge TTL과 `stale-while-revalidate`/`stale-if-error`를 적용합니다. snapshot 갱신 직후 관련 cache tag를 purge해 오래된 목록 응답을 즉시 제거합니다.
+- 브라우저에는 짧은 TTL을 제공하고 Workers Cache에는 별도의 긴 Edge TTL과 `stale-while-revalidate`/`stale-if-error`를 적용합니다. snapshot 갱신 직후 관련 cache tag를 purge해 오래된 목록 응답을 즉시 제거합니다. 자정(KST)이 지나면 끝난 행사가 목록에서 빠지므로, 모든 공개 응답의 Edge 보관 시간은 다음 자정을 넘지 않습니다. 원본 오류 때만 이전 사본을 쓸 수 있습니다.
 - 응답의 `Server-Timing` 헤더에 read model 조회, feed 계산, 전체 처리 시간을 노출하여 cold/MISS 병목을 운영에서 구분할 수 있습니다.
 
 ### 3. 지도 뷰포트 조회 (`GET /api/cultures/viewport`)

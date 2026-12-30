@@ -29,6 +29,12 @@ export const CULTURE_CACHE_POLICY = {
     staleWhileRevalidateSeconds: 60 * 60 * 2,
     staleIfErrorSeconds: 60 * 60 * 6,
   },
+  sitemap: {
+    browserMaxAgeSeconds: 60 * 5,
+    edgeMaxAgeSeconds: 60 * 60,
+    staleWhileRevalidateSeconds: 60 * 60 * 24,
+    staleIfErrorSeconds: 60 * 60 * 24,
+  },
   detail: {
     browserMaxAgeSeconds: 60,
     edgeMaxAgeSeconds: 60 * 60,

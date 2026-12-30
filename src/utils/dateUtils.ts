@@ -28,6 +28,9 @@ export const getKoreaDayTimestamp = (date: Date) => {
 
 export { DAY_MILLISECONDS };
 
+export const getSecondsUntilKoreaMidnight = (now = new Date()) =>
+  Math.ceil((DAY_MILLISECONDS - ((now.getTime() + KOREA_TIME_OFFSET_MILLISECONDS) % DAY_MILLISECONDS)) / 1000);
+
 export const getKoreaDateStartIso = (now = new Date()) => {
   const koreaTime = new Date(now.getTime() + KOREA_TIME_OFFSET_MILLISECONDS);
   return new Date(
