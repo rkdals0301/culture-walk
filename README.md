@@ -114,9 +114,9 @@ culture-walk/
 ## 🚀 로컬 개발 환경 구축 (Getting Started)
 
 ### 1. 요구 사항
-- **Node.js**: `v22.13.0` 이상의 22.x 또는 `v24.0.0` 이상
+- **Node.js**: `v22.13.0` 이상의 22.x 또는 `v24.0.0` 이상. Cloudflare 빌드와 배포(wrangler)는 `v22.19.0` 이상이 필요합니다
 - **npm**: `v10.0.0` 이상
-- **Windows 개발자**: 일반 Next.js 개발/테스트는 Windows에서 지원합니다. `cf:build`는 Docker의 Linux 엔진이 실행 중이면 전용 Linux 볼륨에서 의존성 설치와 빌드를 수행하고 검증된 Worker 결과만 가져옵니다. 의존성과 Next.js 빌드 캐시는 다음 빌드에 재사용합니다. Docker가 없으면 네이티브 Windows의 best-effort 경로를 사용하며, `CULTURE_BUILD_BACKEND=native` 또는 `docker`로 명시할 수도 있습니다. 실제 CI/CD는 기존 Ubuntu runner에서 직접 빌드합니다.
+- **Windows 개발자**: 일반 Next.js 개발/테스트는 Windows에서 지원합니다. `cf:build`는 Docker의 Linux 엔진이 실행 중이면 전용 Linux 볼륨에서 의존성 설치와 빌드를 수행하고 검증된 Worker 결과만 가져옵니다. 의존성과 Next.js 빌드 캐시는 다음 빌드에 재사용합니다. Docker가 없으면 네이티브 Windows의 best-effort 경로를 사용하며, `CULTURE_BUILD_BACKEND=native` 또는 `docker`로 명시할 수도 있습니다. GitHub Actions의 Ubuntu runner는 검사와 Next.js 빌드만 실행하고, 배포용 Worker 빌드는 `npm run deploy`를 실행하는 PC에서 만듭니다.
 
 ### 2. 의존성 설치
 ```bash
@@ -196,7 +196,9 @@ npm run dev
 | `npm run dev` | 로컬 개발 서버 실행 (`next dev --webpack`) |
 | `npm run build` | 프로덕션 Next.js 빌드 (`next build --webpack`) |
 | `npm run start` | 빌드된 Next.js 서버 실행 |
-| `npm test` | 전체 테스트 스위트 실행 (`tsx --test tests/**/*.test.ts`) |
+| `npm run check` | CI와 같은 검사: `check:source` 다음에 `build` |
+| `npm run check:source` | 타입 정의 생성, lint, 타입 검사, 전체 테스트 |
+| `npm test` | 전체 테스트 스위트 실행 (`tsx --test tests/**/*.test.ts`, 테스트 중 앱 로그는 stderr로 분리) |
 | `npm run security:audit` | 의존성 보안 검사. 검토된 개발 전용 예외를 제외한 중간 이상 취약점과 검사 실패는 CI/CD 차단 |
 | `npm run security:worker` | 검토 예외 패키지가 Worker 빌드에 포함되면 CI/CD 차단 |
 | `npm run test:changed` | 변경과 연결된 단위 테스트만 실행. 공통 설정이나 추적할 수 없는 변경은 전체 테스트로 전환 |
@@ -212,12 +214,13 @@ npm run dev
 | `npm run db:migrate:remote` | 원격 Cloudflare D1 프로덕션 DB에 마이그레이션 적용 |
 | `npm run cf:build` | Windows에서는 가능한 경우 Linux 볼륨으로, Linux CI에서는 직접 Cloudflare Workers 빌드 |
 | `npm run preview` | OpenNext 빌드 후 Wrangler 로컬 에뮬레이터 실행 |
-| `npm run deploy` | 플랫폼 preflight 후 OpenNext 빌드 및 Cloudflare Workers 프로덕션 배포 |
-| `npm run deploy:verified` | CI/CD 전용: 성공한 CI에서 받은 동일 커밋의 Worker 빌드를 재빌드 없이 배포 |
+| `npm run deploy` | 최신 main 확인, 검사, 빌드, D1 마이그레이션, 업로드, 운영 확인까지 실행 |
+| `npm run deploy:verified` | 이미 만든 Worker 빌드를 재빌드 없이 업로드 (`deploy`가 내부에서 사용) |
 | `npm run cf:typegen` | Cloudflare Worker 환경변수/바인딩 타입 정의 갱신 |
 
 개발 중에는 `npm run test:changed`로 현재 작업 변경과 관련된 단위 테스트만 실행합니다.
-커밋 전에는 전체 테스트를 실행하며 CI에서도 항상 전체 테스트와 브라우저 검증을 유지합니다.
+커밋 전에는 `npm run check`를 실행합니다. CI도 같은 명령을 실행하며, 브라우저 검증(`npm run test:e2e`)은
+CI와 배포에 포함되지 않으므로 화면을 바꿨다면 직접 실행합니다.
 검사 대상만 확인하려면 `npm run test:changed -- --list`, 다른 기준 커밋과 비교하려면
 `npm run test:changed -- --base origin/main`을 사용합니다. Windows PowerShell에서 옵션을
 전달할 때는 `npm.cmd run test:changed -- --list`처럼 `npm.cmd`를 사용합니다.
@@ -229,8 +232,6 @@ E2E 목록 확인은 `npm.cmd run test:e2e -- --list`로 빌드·DB 준비 없�
 명령이며, 매번 로컬 D1/KV를 초기화합니다. API 응답 계약 3개는 브라우저를 열지 않는
 `api-contracts` 프로젝트에서 한 번씩 검사하고, 사용자 화면은 기존 브라우저·화면 크기별
 검사를 유지합니다.
-CI는 테스트에 통과한 Worker 빌드를 커밋 SHA와 함께 저장하고, CD는 같은 CI 실행에서
-받은 빌드의 SHA를 확인한 뒤 재빌드 없이 배포합니다.
 
 보안 예외는 `security/dependency-audit-policy.json`에 보안 권고 URL, 패키지·버전,
 개발 전용 범위, 검토 사유와 만료일을 명시합니다. 현재 예외는 패치가 없는
@@ -311,23 +312,23 @@ CI는 테스트에 통과한 Worker 빌드를 커밋 SHA와 함께 저장하고,
    ```
 
 ### 2. 애플리케이션 배포
+자동 배포는 없습니다. 변경을 main에 병합·push한 뒤, 최신 main을 받은 PC에서 실행합니다.
+
 ```bash
+git pull
 npm run deploy
 ```
 
-GitHub Actions에서는 `main`에 대한 CI가 성공하면 `.github/workflows/cd.yml`이 다음 순서로 실행됩니다.
+`npm run deploy`는 다음 순서로 실행하며, 어느 단계든 실패하면 멈춥니다.
 
-1. `production-migrations` 환경 승인을 거친 뒤 원격 D1 마이그레이션 적용
-2. `production` 환경에서 Cloudflare Worker 배포
-3. `/api/health`, feed/detail, map, sitemap production smoke gate 실행
+1. 커밋하지 않은 변경이 없고 현재 커밋이 `origin/main`과 같은지 확인
+2. `check:source` (타입 정의, lint, 타입 검사, 테스트)
+3. `cf:build` (Worker 빌드, Docker 없이 네이티브)
+4. 원격 D1 마이그레이션 적용 (터미널에서는 적용 전에 확인을 묻습니다)
+5. Cloudflare Workers에 업로드
+6. 운영 도메인 확인 (`smoke:production`). 실패하면 원인을 보고, 필요하면 `npx wrangler rollback`으로 되돌립니다.
 
-자동 CD를 사용하려면 저장소 또는 해당 GitHub Environment에 다음 값을 설정합니다.
-
-- `CLOUDFLARE_ACCOUNT_ID`
-- `CLOUDFLARE_API_TOKEN` (Workers 배포 및 D1 마이그레이션 권한)
-- `KAKAO_MAP_APP_KEY` (`wrangler.jsonc`의 Worker 공개 변수; Kakao 개발자 콘솔에서 운영 도메인을 허용 목록으로 제한)
-
-`production-migrations`에는 required reviewer를 설정해 스키마 변경을 별도 승인 단계로 유지하는 것을 권장합니다. `TOUR_API_KEY`와 `SYNC_TOKEN`은 배포 로그에 노출되지 않도록 기존처럼 Cloudflare Worker secret으로 관리합니다.
+배포하는 PC에는 `npx wrangler login`이 되어 있어야 합니다. `TOUR_API_KEY`와 `SYNC_TOKEN` 같은 값은 Cloudflare Worker secret으로 관리합니다.
 
 ### 3. 백그라운드 Cron 트리거 (`wrangler.jsonc`, `worker.js`)
 Cloudflare Worker 진입점(`worker.js`)에 의해 다음 스케줄 작업이 자동으로 수행됩니다:
