@@ -17,18 +17,16 @@
     --radius-control: 0.625rem;
     --radius-panel: 1rem;
     --space-section: clamp(1.5rem, 3vw, 2.5rem);
-    --color-paper: #fcfaf6;
-    --color-ink: #191613;
-    --color-bg-primary: var(--color-paper);
+    --color-bg-primary: #fcfaf6;
     --color-bg-secondary: #f2f2f2;
     --color-bg-tertiary: #e4e4e4;
-    --color-surface-primary: var(--color-paper);
+    --color-surface-primary: #fcfaf6;
     --color-surface-secondary: #ffffff;
     --color-surface-elevated: #ffffff;
     --color-surface-overlay: #ffffff;
     --color-surface-chip: #efede8;
 
-    --color-text-primary: var(--color-ink);
+    --color-text-primary: #191613;
     --color-text-secondary: #454545;
     --color-text-tertiary: #616161;
     --color-text-disabled: #595959;
@@ -44,7 +42,7 @@
     --color-divider: #d4d4d4;
     --color-detail-divider: #d4d4d4;
 
-    --color-brand-primary: var(--color-ink);
+    --color-brand-primary: #191613;
     --color-brand-hover: #333333;
     --color-brand-active: #4d4d4d;
     --color-brand-subtle: #ebebeb;

@@ -61,7 +61,7 @@ const FeedResults = ({
       )}
       <h2 id='feed-results-title' className='walk-section-title'>
         {isFiltered ? t('검색 결과', 'Results') : t('문화행사 둘러보기', 'Explore events')}
-        <span aria-live='polite'>{!isInitialLoading && !Boolean(error) && totalCount.toLocaleString()}</span>
+        <span aria-live='polite' aria-atomic='true'>{!isInitialLoading && !Boolean(error) && totalCount.toLocaleString()}</span>
       </h2>
 
       {isInitialLoading && <FeedSkeleton count={20} />}
@@ -119,14 +119,14 @@ const FeedResults = ({
 
       {!isInitialLoading && cultures.length > 0 && (
         <div className='feed-results-enter poster-wall'>
-          {(featured ? cultures.slice(1) : cultures).map((culture, index) => (
+          {cultures.map((culture, index) => featured && index === 0 ? null : (
             <FeedCultureCard
               key={culture.id}
               culture={culture}
               currentLocation={currentLocation}
               onOpenCulture={onOpenCulture}
               isAboveFold={index < 2}
-              isLcpCandidate={!featured && index === 0}
+              isLcpCandidate={index === 0}
             />
           ))}
         </div>

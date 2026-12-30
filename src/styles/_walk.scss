@@ -140,7 +140,7 @@
   span { color: var(--color-accent-text); font-size: .78em; font-variant-numeric: tabular-nums; }
 }
 .walk-art, .feed-tools > button, .feed-tools > [role=group], .feed-tools > [role=group] button, .feed-tools > a,
-.map-controls-safe .surface-panel, form[role=search] {
+.map-controls-safe .surface-panel, .map-controls-safe button, form[role=search] {
   border-radius: var(--radius-control);
 }
 .walk-action {
