@@ -280,7 +280,7 @@ export interface CultureDisplayFields {
   displayPlace: string;
   displayPrice: string;
   /** Korean title and place, kept when the English text replaced them. */
-  original?: { title: string; place: string };
+  original?: { title: string; place: string; placeInformation?: string };
 }
 
 export type FormattedCultureListItem = CultureListItemDto & CultureDisplayFields;

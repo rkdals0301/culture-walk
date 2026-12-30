@@ -136,3 +136,12 @@ test('staging values stay aligned with staging columns', () => {
   assert.equal(values[CULTURE_CONTENT_COLUMNS.indexOf('source_key')], 'tourapi:123');
   assert.equal(values[CULTURE_CONTENT_COLUMNS.indexOf('title')], '컬럼 정렬 테스트');
 });
+
+test('운영 시간·휴관 공지는 행사에서 빼고 연장 운영을 언급한 행사는 남긴다', () => {
+  const titles = ['[서울로봇인공지능과학관] 연장 운영 안내', '임시 휴관 알림', '연장 운영 기념 특별전', '겨울 음악회', '박물관 야간 연장 운영', '전시 안내'];
+  const rows = titles.map((title, index) => createRow({ sourceKey: `tourapi:${index + 1}`, title, lat: 37.5665, lng: 126.978 }));
+  const result = normalizeAndValidateCultureRows(rows, new Date('2026-07-10T00:00:00.000Z'), {
+    minValidCoordinateCount: 1,
+  });
+  assert.deepEqual(result.rows.map(row => row.title), titles.slice(2));
+});

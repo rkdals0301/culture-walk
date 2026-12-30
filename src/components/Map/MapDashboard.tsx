@@ -82,7 +82,7 @@ const MapDashboard = ({
     setIsMobileFiltersOpen,
     setIsMobileSheetVisible,
     visibleCultures,
-  } = useMapDashboardController({ listRequest, viewportCultures });
+  } = useMapDashboardController({ listRequest, viewportCultures, isClustered });
 
   const model: MapDashboardViewModel = {
     filters: {

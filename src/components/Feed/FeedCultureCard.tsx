@@ -1,6 +1,5 @@
 'use client';
 
-import { WalkMark } from '@/components/Common/WalkMark';
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
 import SaveCultureButton from '@/components/Common/SaveCultureButton';
 import { formatClassification, formatRegionName } from '@/i18n/koreanNames';
@@ -22,7 +21,6 @@ interface FeedCultureCardProps {
   culture: FormattedCultureListItem;
   currentLocation?: GeoPoint | null;
   onOpenCulture: (culture: FormattedCultureListItem) => void;
-  featured?: boolean;
   ticket?: boolean;
   isAboveFold?: boolean;
   isLcpCandidate?: boolean;
@@ -36,7 +34,6 @@ const FeedCultureCard = ({
   culture,
   currentLocation = null,
   onOpenCulture,
-  featured = false,
   ticket = false,
   isAboveFold = false,
   isLcpCandidate = false,
@@ -83,7 +80,7 @@ const FeedCultureCard = ({
     .join(' ');
 
   return (
-    <article className={clsx('feed-card relative flex flex-col', featured && 'walk-feature', ticket && 'walk-ticket', isAboveFold && 'feed-card-above-fold')}>
+    <article className={clsx('feed-card relative flex flex-col', ticket && 'walk-ticket', isAboveFold && 'feed-card-above-fold')}>
       <Link
         href={href(`/cultures/${culture.id}`)}
         prefetch={false}
@@ -98,7 +95,7 @@ const FeedCultureCard = ({
               alt=''
               aria-hidden='true'
               fill
-              sizes={ticket ? '112px' : featured ? '(min-width: 768px) 240px, 145px' : FEED_IMAGE_SIZES}
+              sizes={ticket ? '112px' : FEED_IMAGE_SIZES}
               quality={FEED_IMAGE_QUALITY}
               loading={isAboveFold ? 'eager' : 'lazy'}
               fetchPriority={isLcpCandidate ? 'high' : 'auto'}
@@ -116,7 +113,6 @@ const FeedCultureCard = ({
         </div>
 
         <div className='walk-caption pt-2.5'>
-          {featured && <span className='walk-pick'><WalkMark />{t('산책 추천', 'Our pick')}</span>}
           <h3 className='line-clamp-2 text-[0.9375rem] font-bold leading-snug text-[var(--color-text-primary)] underline-offset-4 group-hover:underline sm:text-base'>
             {culture.title}
           </h3>
@@ -133,7 +129,6 @@ const FeedCultureCard = ({
               {priceLabel && <span className='shrink-0 font-bold text-[var(--color-text-primary)]'>{priceLabel}</span>}
             </span>
           </p>
-          {featured && <span className="walk-more">{t("행사 보기", "View event")} ↗</span>}
         </div>
       </Link>
       {/* Mirrors the poster box so the button stays outside the link. */}

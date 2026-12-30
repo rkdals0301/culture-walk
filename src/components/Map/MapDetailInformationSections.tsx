@@ -4,7 +4,12 @@ import AccessibilityInfo from '@/components/CultureDetail/AccessibilityInfo';
 import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
 import type { CultureAdditionalInformation } from '@/types/culture';
-import { formatCultureDetailText, hasMeaningfulCultureValue } from '@/utils/cultureUtils';
+import {
+  formatCultureDetailText,
+  hasMeaningfulCultureValue,
+  isStreetAddress,
+  splitTextLinks,
+} from '@/utils/cultureUtils';
 
 import { ChevronDown } from 'lucide-react';
 
@@ -22,9 +27,13 @@ export const MapDetailInformationSections = ({
   visibleAdditionalInformation,
 }: MapDetailInformationSectionsProps) => {
   const { t } = useI18n();
+  // A street address is already shown as the address of the event.
+  const placeGuide = isStreetAddress(culture.original?.placeInformation ?? culture.placeInformation)
+    ? ''
+    : culture.placeInformation;
   const hasUsageInformation = [
     culture.bookingPlace,
-    culture.placeInformation,
+    placeGuide,
     culture.festivalGrade,
     culture.discountInformation,
   ].some(hasMeaningfulCultureValue);
@@ -62,13 +71,27 @@ export const MapDetailInformationSections = ({
             {hasMeaningfulCultureValue(culture.bookingPlace) && (
               <div className='grid grid-cols-[3.8rem_1fr] gap-3'>
                 <dt className='font-semibold text-[var(--color-text-primary)]'>{t('예매처', 'Tickets')}</dt>
-                <dd className='whitespace-pre-line break-words'>{formatCultureDetailText(culture.bookingPlace)}</dd>
+                <dd className='whitespace-pre-line break-words'>{splitTextLinks(formatCultureDetailText(culture.bookingPlace)).map((segment, index) =>
+                  segment.type === 'link' ? (
+                    <a
+                      key={`${segment.value}-${index}`}
+                      href={segment.value}
+                      target='_blank'
+                      rel='noreferrer'
+                      className='inline-flex min-h-11 items-center font-bold text-[var(--color-accent-text)] underline underline-offset-4'
+                    >
+                      {t('예매 페이지 열기', 'Open ticket page')}
+                    </a>
+                  ) : (
+                    <span key={`${segment.value}-${index}`} className='mr-2'>{segment.value}</span>
+                  )
+                )}</dd>
               </div>
             )}
-            {hasMeaningfulCultureValue(culture.placeInformation) && (
+            {hasMeaningfulCultureValue(placeGuide) && (
               <div className='grid grid-cols-[3.8rem_1fr] gap-3'>
                 <dt className='font-semibold text-[var(--color-text-primary)]'>{t('장소 안내', 'Getting around')}</dt>
-                <dd className='whitespace-pre-line break-words'>{formatCultureDetailText(culture.placeInformation)}</dd>
+                <dd className='whitespace-pre-line break-words'>{formatCultureDetailText(placeGuide)}</dd>
               </div>
             )}
             {hasMeaningfulCultureValue(culture.festivalGrade) && (

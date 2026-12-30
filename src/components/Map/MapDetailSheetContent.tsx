@@ -34,7 +34,7 @@ export const MapDetailFallback = ({ culture }: { culture: FormattedCultureDetail
   const hasExternalLinks = Boolean(culture.homepageAddress || culture.homepageDetailAddress);
 
   return (
-    <article className='bottom-sheet-panel surface-panel pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] md:inset-x-auto md:left-auto md:right-6 md:w-[420px] lg:h-auto min-[1280px]:left-[var(--map-sidebar-width)] min-[1280px]:right-auto min-[1280px]:h-[calc(100dvh-72px)] min-[1280px]:w-[480px] min-[1280px]:border-b-0 min-[1280px]:border-l-0 min-[1280px]:border-t-0'>
+    <article className='walk-rounded bottom-sheet-panel surface-panel pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] md:inset-x-auto md:left-auto md:right-6 md:w-[420px] lg:h-auto min-[1280px]:left-[var(--map-sidebar-width)] min-[1280px]:right-auto min-[1280px]:h-[calc(100dvh-72px)] min-[1280px]:w-[480px] min-[1280px]:border-b-0 min-[1280px]:border-l-0 min-[1280px]:border-t-0'>
       <div className='flex shrink-0 items-center justify-center pb-1 pt-2 lg:hidden' aria-hidden='true'>
         <div className='bg-[var(--color-text-tertiary)]/35 h-1.5 w-10 rounded-full' />
       </div>

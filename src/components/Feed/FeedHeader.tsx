@@ -71,7 +71,7 @@ const FeedHeader = ({
       value={period}
       options={CULTURE_PERIOD_OPTIONS.map(({ key, label, labelEn }) => ({
         value: key,
-        label: key === 'all' ? t('앞으로', 'Any date') : t(label, labelEn),
+        label: key === 'all' ? t('모든 날짜', 'Any date') : t(label, labelEn),
       }))}
       onChange={value => {
         if (isCulturePeriodKey(value)) onSelectPeriod(value);

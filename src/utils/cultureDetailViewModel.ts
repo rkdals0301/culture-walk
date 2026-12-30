@@ -7,6 +7,7 @@ import {
   getUniqueCultureAdditionalInformation,
   hasMeaningfulCultureValue,
   isCultureProgramRedundant,
+  isStreetAddress,
   normalizeCultureContent,
   splitCultureContact,
 } from '@/utils/cultureUtils';
@@ -24,7 +25,12 @@ export const getCultureDetailViewModel = (culture: FormattedCultureDetail, local
   const venueName = hasMeaningfulCultureValue(culture.place)
     ? normalizeCultureContent(culture.place)
     : normalizeCultureContent(culture.guName);
-  const address = hasMeaningfulCultureValue(culture.address) ? normalizeCultureContent(culture.address) : '';
+  const guide = hasMeaningfulCultureValue(culture.placeInformation) ? culture.placeInformation : '';
+  const registeredGuide = normalizeCultureContent(culture.original?.placeInformation ?? culture.placeInformation);
+  const registeredAddress = hasMeaningfulCultureValue(culture.address) ? normalizeCultureContent(culture.address) : '';
+  // Performance sources register the street address as the venue guide.
+  const guideIsAddress = isStreetAddress(registeredGuide);
+  const address = guideIsAddress ? registeredGuide : isStreetAddress(registeredAddress) ? registeredAddress : '';
   const fullAddress = address || venueName;
 
   return {
@@ -35,6 +41,7 @@ export const getCultureDetailViewModel = (culture: FormattedCultureDetail, local
     address,
     fullAddress,
     hasSeparateAddress: Boolean(address) && address !== normalizeCultureContent(culture.place),
+    placeGuide: guideIsAddress ? '' : guide,
     displayFee: hasMeaningfulCultureValue(culture.useFee)
       ? formatCultureDetailText(culture.useFee)
       : hasMeaningfulCultureValue(culture.displayPrice)

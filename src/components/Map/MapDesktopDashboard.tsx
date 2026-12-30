@@ -71,7 +71,7 @@ const MapDesktopDashboard = ({
     return (
       <aside
         data-keeps-detail-open
-        className='pointer-events-auto absolute left-4 top-[calc(var(--map-header-height)+1rem)] z-30 hidden w-[420px] max-w-[calc(100vw-2rem)] flex-col gap-2.5 border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] p-3.5 transition-all duration-200 md:flex'
+        className='walk-rounded pointer-events-auto absolute left-4 top-[calc(var(--map-header-height)+1rem)] z-30 hidden w-[420px] max-w-[calc(100vw-2rem)] flex-col gap-2.5 rounded-[var(--radius-panel)] border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] p-3.5 transition-all duration-200 md:flex'
         aria-label={t('문화행사 빠른 검색', 'Quick event search')}
       >
         <div className='flex items-center gap-2'>
@@ -87,7 +87,7 @@ const MapDesktopDashboard = ({
             <List aria-hidden='true' className='size-4' />
             <span>{t('목록', 'List')}</span>
             <span className='bg-black/20 px-1.5 py-0.5 text-sm font-bold dark:bg-white/20'>
-              {viewportCount.toLocaleString()}
+              {(isClustered ? totalCount : viewportCount).toLocaleString()}
             </span>
           </button>
         </div>
@@ -118,7 +118,6 @@ const MapDesktopDashboard = ({
               isLocating={isLocating}
               onToggle={handleLocationToggle}
               size='sm'
-              compact
             />
           </div>
           {hasActiveFilters && (
@@ -139,7 +138,7 @@ const MapDesktopDashboard = ({
   return (
     <aside
       data-keeps-detail-open
-      className='pointer-events-auto absolute bottom-4 left-4 top-[calc(var(--map-header-height)+1rem)] z-30 hidden w-[420px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] transition-all duration-300 md:flex'
+      className='walk-rounded pointer-events-auto absolute bottom-4 left-4 top-[calc(var(--map-header-height)+1rem)] z-30 hidden w-[420px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[var(--radius-panel)] border border-[var(--color-border-primary)] bg-[var(--color-surface-primary)] transition-all duration-300 md:flex'
       aria-label={t('문화행사 탐색 패널', 'Event browser')}
     >
       <div className='shrink-0 border-b border-[var(--color-border-primary)] p-4'>
@@ -149,7 +148,7 @@ const MapDesktopDashboard = ({
               {t('행사 목록', 'Events')}
             </h2>
             <span className='bg-[var(--color-surface-chip)] px-2.5 py-0.5 text-sm font-bold text-[var(--color-brand-primary)]'>
-              {viewportCount.toLocaleString()}
+              {(isClustered ? totalCount : viewportCount).toLocaleString()}
               {t('개', '')}
             </span>
           </div>
@@ -194,7 +193,6 @@ const MapDesktopDashboard = ({
               isActive={Boolean(currentLocation)}
               isLocating={isLocating}
               onToggle={handleLocationToggle}
-              compact
               size='sm'
             />
           </div>

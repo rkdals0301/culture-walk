@@ -86,7 +86,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
   return (
     <>
       <div
-        className='group relative mx-auto rounded-xl aspect-[1/1.41] w-full max-w-md select-none overflow-hidden bg-[var(--color-surface-chip)] lg:max-w-none'
+        className='group relative mx-auto rounded-[var(--radius-panel)] aspect-[1/1.41] w-full max-w-md select-none overflow-hidden bg-[var(--color-surface-chip)] lg:max-w-none'
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -144,7 +144,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 handlePrevImage();
               }}
               aria-label={t('이전 사진 보기', 'Previous photo')}
-              className='absolute left-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
+              className='absolute left-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <ChevronLeft className='size-4' strokeWidth={1.8} />
             </button>
@@ -155,7 +155,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 handleNextImage();
               }}
               aria-label={t('다음 사진 보기', 'Next photo')}
-              className='absolute right-0 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
+              className='absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
             >
               <ChevronRight className='size-4' strokeWidth={1.8} />
             </button>

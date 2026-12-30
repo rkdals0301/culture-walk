@@ -5,12 +5,16 @@ import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureListItem } from '@/types/culture';
 import type { GeoPoint } from '@/utils/geo';
 
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
+
+import { X } from 'lucide-react';
 
 import FeedCultureCard from './FeedCultureCard';
 import FeedSkeleton from './FeedSkeleton';
 
 interface FeedResultsProps {
+  appliedFilters: Array<{ key: string; label: string; onRemove: () => void }>;
+  sortControl: ReactNode;
   totalCount: number;
   cultures: FormattedCultureListItem[];
   currentLocation?: GeoPoint | null;
@@ -30,6 +34,8 @@ interface FeedResultsProps {
 }
 
 const FeedResults = ({
+  appliedFilters,
+  sortControl,
   totalCount,
   cultures,
   currentLocation,
@@ -48,21 +54,35 @@ const FeedResults = ({
   onRetryLoadMore,
 }: FeedResultsProps) => {
   const { t } = useI18n();
-  // Promote a real poster once, without changing the ordering of filtered results.
-  const featured = !isFiltered && !isInitialLoading && cultures.length >= 4 &&
-    cultures[0].mainImage && !cultures[0].mainImage.includes('/assets/images/logo') ? cultures[0] : null;
   return (
     <section
       className='explore-frame pb-10 pt-2 sm:pt-4 lg:pt-5'
       aria-labelledby='feed-results-title'
     >
-      {featured && (
-        <FeedCultureCard culture={featured} onOpenCulture={onOpenCulture} isAboveFold isLcpCandidate featured />
+      {appliedFilters.length > 0 && (
+        <ul className='walk-rounded mb-3 flex flex-wrap gap-2' aria-label={t('적용한 필터', 'Applied filters')}>
+          {appliedFilters.map(({ key, label, onRemove }) => (
+            <li key={key}>
+              <button
+                type='button'
+                onClick={onRemove}
+                aria-label={t(`${label} 필터 해제`, `Remove ${label} filter`)}
+                className='inline-flex min-h-11 items-center gap-1.5 bg-[var(--color-accent-subtle)] px-3 text-sm font-bold text-[var(--color-accent-text)]'
+              >
+                {label}
+                <X aria-hidden='true' className='size-4' strokeWidth={2.4} />
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-      <h2 id='feed-results-title' className='walk-section-title'>
-        {isFiltered ? t('검색 결과', 'Results') : t('문화행사 둘러보기', 'Explore events')}
-        <span aria-live='polite' aria-atomic='true'>{!isInitialLoading && !Boolean(error) && totalCount.toLocaleString()}</span>
-      </h2>
+      <div className='walk-rounded mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+        <h2 id='feed-results-title' className='walk-section-title'>
+          {isFiltered ? t('검색 결과', 'Results') : t('문화행사 둘러보기', 'Explore events')}
+          <span aria-live='polite' aria-atomic='true'>{!isInitialLoading && !Boolean(error) && totalCount.toLocaleString()}</span>
+        </h2>
+        <div className='ml-auto'>{sortControl}</div>
+      </div>
 
       {isInitialLoading && <FeedSkeleton count={20} />}
 
@@ -119,7 +139,7 @@ const FeedResults = ({
 
       {!isInitialLoading && cultures.length > 0 && (
         <div className='feed-results-enter poster-wall'>
-          {cultures.map((culture, index) => featured && index === 0 ? null : (
+          {cultures.map((culture, index) => (
             <FeedCultureCard
               key={culture.id}
               culture={culture}

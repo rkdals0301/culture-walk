@@ -48,7 +48,7 @@ const MapResultSummary = ({
                 : t(`현재 영역 ${visibleCount.toLocaleString()}개`, `${visibleCount.toLocaleString()} in this area`)}
           </strong>
         </div>
-        <span className='shrink-0 bg-[var(--color-surface-chip)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-secondary)]'>
+        <span className='shrink-0 rounded-[var(--radius-control)] bg-[var(--color-surface-chip)] px-2.5 py-1 text-xs font-semibold text-[var(--color-text-secondary)]'>
           {isLoading
             ? t('확인 중', 'Checking')
             : t(`전체 조건 ${totalCount.toLocaleString()}개`, `${totalCount.toLocaleString()} in total`)}
@@ -66,7 +66,7 @@ const MapResultSummary = ({
             {isLoading
               ? t('행사 정보를 확인하고 있습니다.', 'Checking events.')
               : isClustered
-                ? t('지도를 확대하면 행사 목록을 표시합니다.', 'Zoom in to see the event list.')
+                ? t('전체 지역 목록을 보는 중입니다.', 'Listing events from every area.')
                 : contextLabel}
           </span>
         </p>

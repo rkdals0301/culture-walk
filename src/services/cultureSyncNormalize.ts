@@ -92,6 +92,10 @@ const hasPlausibleDates = (row: NewCultureRow, currentYear: number) => {
   );
 };
 
+// Sources also register opening-hour and closure notices. Only titles that end as a notice are skipped,
+// so an event that merely mentions extended hours stays.
+const VENUE_NOTICE_PATTERN = /(연장\s*운영|휴관|휴무|운영\s*시간\s*변경)\s*(안내|알림)\s*$/;
+
 export const normalizeAndValidateCultureRows = (
   rows: NewCultureRow[],
   now = new Date(),
@@ -116,6 +120,8 @@ export const normalizeAndValidateCultureRows = (
       missingRequiredFieldCount += 1;
       continue;
     }
+
+    if (VENUE_NOTICE_PATTERN.test(row.title ?? '')) continue;
 
     if (!hasPlausibleDates(row, now.getUTCFullYear())) {
       invalidDateCount += 1;

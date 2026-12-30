@@ -133,7 +133,6 @@
   display: flex;
   align-items: baseline;
   gap: .625rem;
-  margin-bottom: 1rem;
   font-size: clamp(1.25rem, 2.1vw, 1.875rem);
   font-weight: 800;
   letter-spacing: -.04em;
@@ -141,6 +140,9 @@
 }
 .walk-art, .feed-tools > button, .feed-tools > [role=group], .feed-tools > [role=group] button, .feed-tools > a,
 .map-controls-safe .surface-panel, .map-controls-safe button, form[role=search] {
+  border-radius: var(--radius-control);
+}
+.walk-rounded :is(button, input, summary, a[target='_blank'], [role='group']) {
   border-radius: var(--radius-control);
 }
 .walk-action {
@@ -156,9 +158,8 @@
   border-radius: var(--radius-panel);
   .walk-mark { font-size: 2rem; }
 }
-.walk-feature, .walk-ticket {
+.walk-ticket {
   border-radius: var(--radius-panel);
-  background: var(--color-accent-subtle);
   contain-intrinsic-size: auto 10rem;
   .walk-card-link { flex-direction: row; align-items: center; border-radius: inherit; height: 100%; }
   .walk-caption { padding: 1rem; min-width: 0; flex: 1; }
@@ -177,20 +178,6 @@
   gap: 1rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
 }
-.walk-feature {
-  margin-bottom: var(--space-section);
-  .walk-art { order: 2; width: min(38%, 15rem); margin: .75rem; margin-left: 0; }
-  .walk-caption { padding: clamp(.875rem, 3vw, 3rem); }
-  h3 { font-size: clamp(1.125rem, 3vw, 2.625rem); letter-spacing: -.04em; line-height: 1.25; }
-  p { margin-top: .6rem; font-size: clamp(.8125rem, 1.4vw, 1rem); color: var(--color-text-primary); }
-  .walk-pick { display: flex; gap: .4rem; align-items: center; font-size: .875rem; margin-bottom: .75rem; font-weight: 750; }
-  .walk-more { display: none; }
-  @media (min-width: 768px) {
-    .walk-art { margin: 1rem 10% 1rem 0; width: clamp(10rem, 17vw, 14rem); box-shadow: 0 .5rem 1.25rem #2912001a; }
-    .walk-more { display: inline-flex; margin-top: 1.5rem; border-radius: var(--radius-control); padding: .75rem 1.25rem; background: var(--color-brand-primary); color: var(--color-brand-on-primary); font-weight: 700; }
-  }
-}
-
 .map-quick-search {
   margin: calc(.25rem + env(safe-area-inset-top, 0px)) 5rem 0 max(.75rem, env(safe-area-inset-left, 0px));
   form { box-shadow: 0 2px 8px #17120d1a; }

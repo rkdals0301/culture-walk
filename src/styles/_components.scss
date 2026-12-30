@@ -157,55 +157,19 @@
   z-index: 1;
 }
 
+/* One line of quick conditions. It scrolls sideways instead of wrapping on narrow screens. */
 @media (max-width: 639px) {
   .feed-tools {
+    flex-wrap: nowrap;
     gap: 0.375rem;
+    overflow-x: auto;
+    scrollbar-width: none;
 
-    [role='group'], [data-action='free'] {
-      flex: 1 0 auto;
-      justify-content: center;
-    }
-
-    button {
-      min-width: 2.75rem;
-      padding-inline: 0.25rem;
-      flex-grow: 1;
-    }
-
-    [data-action='reset'], [data-action='location'] {
-      flex: 0 0 2.75rem;
-      justify-content: center;
-
-      span { display: none; }
-      svg { width: 1.125rem; height: 1.125rem; }
-    }
-
-    [data-action='reset'] { background: var(--color-surface-chip); }
+    > * { flex: none; }
+    [data-action='free'] svg, [data-action='location'] svg { display: none; }
   }
-}
 
-@media (max-width: 419px) {
-  .feed-tools {
-    gap: 0.25rem;
-
-    display: grid;
-    grid-template-columns: minmax(5.5rem, 2fr) minmax(2.75rem, 1fr) 2.75rem;
-    grid-auto-flow: column;
-    grid-auto-columns: 2.75rem;
-
-    button {
-      padding-inline: 0.125rem;
-      font-size: 0.8125rem;
-      white-space: normal;
-      line-height: 1.15;
-    }
-
-    [role='group'] button {
-      flex-shrink: 1;
-    }
-
-    [role='group'] svg, [data-action='free'] svg { display: none; }
-  }
+  .feed-tools::-webkit-scrollbar { display: none; }
 }
 
 .poster-wall {

@@ -25,7 +25,7 @@ interface CultureDetailViewProps {
 }
 
 const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const detail = useMemo(() => getCultureDetailViewModel(culture, locale), [culture, locale]);
   const { imageList } = detail;
 
@@ -36,7 +36,7 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
   return (
     <div
       id='culture-detail-scroll-container'
-      className='relative h-full overflow-y-auto bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] transition-colors selection:bg-[var(--color-brand-subtle)] selection:text-[var(--color-brand-primary)]'
+      className='walk-rounded relative h-full overflow-y-auto bg-[var(--color-bg-primary)] text-[var(--color-text-primary)] transition-colors selection:bg-[var(--color-brand-subtle)] selection:text-[var(--color-brand-primary)]'
     >
       <CultureDetailHeader culture={culture} />
 
@@ -53,8 +53,8 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
                 <span
                   className={
                     dday.variant === 'urgent'
-                      ? 'bg-[var(--color-brand-primary)] px-2.5 py-1.5 leading-tight text-[var(--color-brand-on-primary)]'
-                      : 'bg-[var(--color-surface-chip)] px-2.5 py-1.5 leading-tight'
+                      ? 'rounded-[var(--radius-control)] bg-[var(--color-accent-subtle)] px-2.5 py-1.5 leading-tight text-[var(--color-accent-text)]'
+                      : 'rounded-[var(--radius-control)] bg-[var(--color-surface-chip)] px-2.5 py-1.5 leading-tight'
                   }
                 >
                   {dday.text}
@@ -62,6 +62,14 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
               )}
               {culture.guName && <span className='px-1'>{formatRegionName(culture.guName, locale)}</span>}
             </div>
+            <dl className='mt-3 grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-sm lg:hidden' data-detail-summary>
+              <dt className='text-[var(--color-text-secondary)]'>{t('일정', 'Dates')}</dt>
+              <dd className='min-w-0 font-bold'>{culture.displayDate}</dd>
+              <dt className='text-[var(--color-text-secondary)]'>{t('장소', 'Venue')}</dt>
+              <dd className='min-w-0 truncate font-bold'>{detail.venueName || t('장소 정보 없음', 'No venue information')}</dd>
+              <dt className='text-[var(--color-text-secondary)]'>{t('관람료', 'Price')}</dt>
+              <dd className='line-clamp-2 min-w-0 font-bold'>{detail.displayFee}</dd>
+            </dl>
           </div>
 
           <div className='lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top,0px))] lg:col-start-1 lg:row-span-2 lg:row-start-1'>

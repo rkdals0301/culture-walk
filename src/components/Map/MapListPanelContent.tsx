@@ -2,6 +2,7 @@
 
 import CultureList from '@/components/Header/CultureList';
 import CultureListLoading from '@/components/Header/CultureListLoading';
+import MapClusteredList from '@/components/Map/MapClusteredList';
 import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureListItem } from '@/types/culture';
 import type { GeoPoint } from '@/utils/geo';
@@ -75,21 +76,7 @@ const MapListPanelContent = ({
     );
   }
 
-  if (isClustered) {
-    return (
-      <div className='flex h-full flex-col items-center justify-center px-6 text-center'>
-        <p className='text-base font-semibold'>
-          {t('행사 밀집 지역을 표시하고 있습니다.', 'The map is showing groups of events.')}
-        </p>
-        <p className='mt-2 max-w-xs text-sm leading-6 text-[var(--color-text-secondary)]'>
-          {t(
-            '지도에서 원하는 지역을 눌러 확대하면 해당 지역의 행사 목록을 확인할 수 있습니다.',
-            'Tap an area on the map to zoom in and see its events.'
-          )}
-        </p>
-      </div>
-    );
-  }
+  if (isClustered) return <MapClusteredList onItemClick={onItemClick} />;
 
   if (cultures.length === 0) {
     return (
