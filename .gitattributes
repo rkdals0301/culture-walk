@@ -1,0 +1,2 @@
+# Preserve exact byte integrity (SRI hashes) for vendored browser assets across OS line-ending settings.
+public/vendor/** -text
