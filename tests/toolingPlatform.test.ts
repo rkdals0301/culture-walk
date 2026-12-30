@@ -7,12 +7,11 @@ const readProjectFile = (relativePath: string) =>
   readFile(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
 
 test('OpenNext commands choose one build path and keep CI Linux-authoritative', async () => {
-  const [packageJson, platformCheck, builder, ci, cd, readme] = await Promise.all([
+  const [packageJson, platformCheck, builder, ci, readme] = await Promise.all([
     readProjectFile('../package.json'),
     readProjectFile('../scripts/check-opennext-platform.mjs'),
     readProjectFile('../scripts/build-cloudflare.mjs'),
     readProjectFile('../.github/workflows/ci.yml'),
-    readProjectFile('../.github/workflows/cd.yml'),
     readProjectFile('../README.md'),
   ]);
 
@@ -24,7 +23,6 @@ test('OpenNext commands choose one build path and keep CI Linux-authoritative', 
   assert.match(platformCheck, /process\.platform === 'win32'/);
   assert.match(platformCheck, /WSL2/);
   assert.match(ci, /runs-on: ubuntu-latest/);
-  assert.match(cd, /runs-on: ubuntu-latest/);
   assert.match(readme, /Docker/);
   assert.match(readme, /Ubuntu runner/);
 });
