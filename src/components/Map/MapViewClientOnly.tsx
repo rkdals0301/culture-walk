@@ -4,7 +4,6 @@ import MapView from '@/components/Map/MapView';
 import type { CultureMapCluster, CultureMapViewport, FormattedCultureListItem } from '@/types/culture';
 
 interface MapViewClientOnlyProps {
-  kakaoMapAppKey?: string | null;
   visibleClusters: CultureMapCluster[];
   isClustered: boolean;
   visibleCultures: FormattedCultureListItem[];
@@ -16,7 +15,6 @@ interface MapViewClientOnlyProps {
 }
 
 const MapViewClientOnly = ({
-  kakaoMapAppKey,
   visibleClusters,
   isClustered,
   visibleCultures,
@@ -28,7 +26,6 @@ const MapViewClientOnly = ({
 }: MapViewClientOnlyProps) => {
   return (
     <MapView
-      kakaoMapAppKey={kakaoMapAppKey}
       visibleClusters={visibleClusters}
       isClustered={isClustered}
       visibleCultures={visibleCultures}

@@ -23,7 +23,7 @@ test('운영 WebKit에서 피드와 상세 탐색이 동작한다', async ({ pag
 test('운영 WebKit에서 지도 핵심 화면이 동작한다', async ({ page }) => {
   const response = await gotoHydrated(page, '/map');
   const csp = response?.headers()['content-security-policy'] ?? '';
-  expect(csp).toContain('https://dapi.kakao.com');
-  expect(csp).toContain('https://*.kakaocdn.net');
+  expect(csp).toContain('https://tiles.openfreemap.org');
+  expect(csp).not.toContain('https://dapi.kakao.com');
   await expect(page.getByRole('region', { name: '전국 문화행사 지도' })).toBeVisible();
 });

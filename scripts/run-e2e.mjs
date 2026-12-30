@@ -7,7 +7,6 @@ import { writeFile } from 'node:fs/promises';
 import { createE2EBuildFingerprint, canReuseE2EBuild } from './e2e-build-cache.mjs';
 import { parseE2EArguments } from './e2e-run-options.mjs';
 
-const dummyKakaoMapsKey = '00000000000000000000000000000000';
 const npmCliPath = process.env.npm_execpath || path.resolve(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
 
 const run = (args, env = process.env) =>
@@ -35,7 +34,6 @@ const main = async () => {
   const playwrightCli = createRequire(import.meta.url).resolve('@playwright/test/cli');
   const buildEnv = {
     ...process.env,
-    KAKAO_MAP_APP_KEY: process.env.KAKAO_MAP_APP_KEY || dummyKakaoMapsKey,
   };
 
   // Listing tests needs neither a Worker build nor a fixture database.

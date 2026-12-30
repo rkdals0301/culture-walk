@@ -101,9 +101,14 @@ test('brand text and controls meet AA contrast in both themes', async () => {
   }
 });
 
-test('dark mode tones down only the map canvas', async () => {
-  const [styles, mapView] = await Promise.all([readThemeStyles(), readFile(mapViewPath, 'utf8')]);
+test('dark mode uses native dark map style instead of dimming the map canvas with CSS filters', async () => {
+  const [styles, mapView, mapInstanceHook] = await Promise.all([
+    readThemeStyles(),
+    readFile(mapViewPath, 'utf8'),
+    readFile(fileURLToPath(new URL('../src/hooks/useMapLibreInstance.ts', import.meta.url)), 'utf8'),
+  ]);
 
   assert.match(mapView, /className='map-canvas size-full'/);
-  assert.match(styles, /\.dark \.map-canvas\s*\{[\s\S]*?filter:\s*brightness\(0\.82\) saturate\(0\.88\);/);
+  assert.doesNotMatch(styles, /\.dark \.map-canvas\s*\{[\s\S]*?filter:/);
+  assert.match(mapInstanceHook, /getOpenFreeMapStyleUrl/);
 });

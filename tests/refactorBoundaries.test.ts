@@ -6,13 +6,13 @@ import { fileURLToPath } from 'node:url';
 const readProjectFile = (relativePath: string) =>
   readFile(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
 
-test('MapView delegates Kakao SDK lifecycle, viewport, and marker rendering to dedicated hooks', async () => {
+test('MapView delegates MapLibre SDK lifecycle, viewport, and marker rendering to dedicated hooks', async () => {
   const source = await readProjectFile('../src/components/Map/MapView.tsx');
 
-  assert.match(source, /useKakaoMapInstance/);
-  assert.match(source, /useKakaoMapViewport/);
-  assert.match(source, /useKakaoMapMarkers/);
-  assert.doesNotMatch(source, /loadKakaoMapsSdk|resetKakaoMapsSdk|new kakaoMaps\.(Map|Marker|CustomOverlay|MarkerClusterer)/);
+  assert.match(source, /useMapLibreInstance/);
+  assert.match(source, /useMapLibreViewport/);
+  assert.match(source, /useMapLibreMarkers/);
+  assert.doesNotMatch(source, /loadMapLibreSdk|resetMapLibreSdk|new maplibregl\.(Map|Marker)/);
 });
 
 test('MapDashboard keeps navigation and exploration side effects in its controller hook', async () => {

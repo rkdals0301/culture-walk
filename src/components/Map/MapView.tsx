@@ -7,9 +7,9 @@ import MapStatus from '@/components/Map/MapStatus';
 import MapZoomControls from '@/components/Map/MapZoomControls';
 import { useBottomSheet } from '@/context/BottomSheetContext';
 import { useExploreContext } from '@/context/ExploreContext';
-import { useKakaoMapInstance } from '@/hooks/useKakaoMapInstance';
-import { useKakaoMapMarkers } from '@/hooks/useKakaoMapMarkers';
-import { useKakaoMapViewport } from '@/hooks/useKakaoMapViewport';
+import { useMapLibreInstance } from '@/hooks/useMapLibreInstance';
+import { useMapLibreMarkers } from '@/hooks/useMapLibreMarkers';
+import { useMapLibreViewport } from '@/hooks/useMapLibreViewport';
 import { stripLocale } from '@/i18n/locale';
 import { useI18n } from '@/i18n/useI18n';
 import type { CultureMapCluster, CultureMapViewport, FormattedCultureListItem } from '@/types/culture';
@@ -20,6 +20,7 @@ import {
   shouldHideMapCameraInUrl,
 } from '@/utils/exploreNavigationMemory';
 import { getEffectiveMapSortMode, normalizeMapCameraState, parseMapExploreStateFromSearch } from '@/utils/exploreState';
+import { kakaoLevelToMapLibreZoom, mapLibreZoomToKakaoLevel } from '@/utils/mapLibreSdk';
 import { type CoordinateGroup, groupItemsByCoordinate } from '@/utils/mapMarkers';
 import { createMapExploreUrl, getMapDetailId } from '@/utils/mapRoute';
 
@@ -32,7 +33,6 @@ import { AlertCircle } from 'lucide-react';
 type MarkerGroup = CoordinateGroup<FormattedCultureListItem>;
 
 interface MapViewProps {
-  kakaoMapAppKey?: string | null;
   visibleClusters: CultureMapCluster[];
   isClustered: boolean;
   visibleCultures: FormattedCultureListItem[];
@@ -44,7 +44,6 @@ interface MapViewProps {
 }
 
 const MapView = ({
-  kakaoMapAppKey,
   visibleClusters,
   isClustered,
   visibleCultures,
@@ -68,9 +67,9 @@ const MapView = ({
   const [initialCamera] = useState(() =>
     typeof window === 'undefined' ? null : (parseMapExploreStateFromSearch(window.location.search)?.mapCamera ?? null)
   );
-  const { mapContainerRef, markerClustererRef, mapInstance, sdkError, isMapReady, retry } = useKakaoMapInstance({
+  const { mapContainerRef, mapInstance, sdkError, isMapReady, retry } = useMapLibreInstance({
     initialCamera,
-    kakaoMapAppKey,
+    locale,
   });
 
   useEffect(() => {
@@ -79,17 +78,18 @@ const MapView = ({
 
   useEffect(() => {
     const mapCamera = parseMapExploreStateFromSearch(mapSearch)?.mapCamera;
-    if (!mapCamera || !mapInstance || !window.kakao?.maps) return;
+    if (!mapCamera || !mapInstance) return;
 
     const center = mapInstance.getCenter();
+    const currentLevel = mapLibreZoomToKakaoLevel(mapInstance.getZoom());
     const cameraAlreadyMatches =
-      mapInstance.getLevel() === mapCamera.level &&
-      Math.abs(center.getLat() - mapCamera.lat) < 0.000001 &&
-      Math.abs(center.getLng() - mapCamera.lng) < 0.000001;
+      currentLevel === mapCamera.level &&
+      Math.abs(center.lat - mapCamera.lat) < 0.000001 &&
+      Math.abs(center.lng - mapCamera.lng) < 0.000001;
     if (cameraAlreadyMatches) return;
 
-    mapInstance.setLevel(mapCamera.level);
-    mapInstance.setCenter(new window.kakao.maps.LatLng(mapCamera.lat, mapCamera.lng));
+    mapInstance.setZoom(kakaoLevelToMapLibreZoom(mapCamera.level));
+    mapInstance.setCenter([mapCamera.lng, mapCamera.lat]);
   }, [mapInstance, mapSearch]);
 
   const selectedCultureId = useMemo(() => {
@@ -101,7 +101,7 @@ const MapView = ({
     () => visibleCultures.find(culture => culture.id === selectedCultureId) ?? null,
     [selectedCultureId, visibleCultures]
   );
-  const { panTo } = useKakaoMapViewport({
+  const { panTo } = useMapLibreViewport({
     mapInstance,
     selectedCultureId,
     selectedCulture,
@@ -111,12 +111,12 @@ const MapView = ({
   });
 
   const getCurrentMapCamera = useCallback(() => {
-    if (!mapInstance || !window.kakao?.maps) return getMapCamera();
+    if (!mapInstance) return getMapCamera();
     const center = mapInstance.getCenter();
     return normalizeMapCameraState({
-      lat: center.getLat(),
-      lng: center.getLng(),
-      level: mapInstance.getLevel(),
+      lat: center.lat,
+      lng: center.lng,
+      level: mapLibreZoomToKakaoLevel(mapInstance.getZoom()),
     });
   }, [mapInstance]);
 
@@ -163,13 +163,17 @@ const MapView = ({
 
   const handleServerClusterClick = useCallback(
     (cluster: CultureMapCluster, merged: boolean) => {
-      if (!mapInstance || !window.kakao?.maps) {
+      if (!mapInstance) {
         return;
       }
 
-      const position = new window.kakao.maps.LatLng(cluster.lat, cluster.lng);
-      mapInstance.setLevel(Math.max(5, mapInstance.getLevel() - (merged ? 1 : 4)));
-      mapInstance.panTo(position);
+      const currentLevel = mapLibreZoomToKakaoLevel(mapInstance.getZoom());
+      const nextLevel = Math.max(5, currentLevel - (merged ? 1 : 4));
+      mapInstance.easeTo({
+        center: [cluster.lng, cluster.lat],
+        zoom: kakaoLevelToMapLibreZoom(nextLevel),
+        duration: 280,
+      });
     },
     [mapInstance]
   );
@@ -212,9 +216,8 @@ const MapView = ({
     }
   }, [pathname, pendingDetailId, selectedCultureId]);
 
-  useKakaoMapMarkers({
+  useMapLibreMarkers({
     mapInstance,
-    markerClustererRef,
     markerGroups,
     visibleClusters,
     isClustered,

@@ -70,7 +70,7 @@ test('지도 cluster부터 상세 확인과 목록 복귀까지 탐색 상태를
   await themeToggle.click();
   await expect(page.locator('html')).toHaveClass(/dark/);
 
-  const marker = page.locator('.e2e-kakao-marker[data-title="문화산책 테스트 공연"]');
+  const marker = page.locator('.cw-map-marker[data-title="문화산책 테스트 공연"]');
   await expect(marker).toBeVisible();
   await marker.click();
 

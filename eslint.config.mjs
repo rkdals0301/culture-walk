@@ -13,6 +13,7 @@ const config = [
       'node_modules/**',
       'coverage/**',
       'dist/**',
+      'public/vendor/**',
       'worker-configuration.d.ts',
     ],
   },

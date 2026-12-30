@@ -1,7 +1,6 @@
 import MapDetailSheetClient from '@/components/Map/MapDetailSheetClient';
 import MapShell from '@/components/Map/MapShell';
 import type { Locale } from '@/i18n/locale';
-import { getWorkerEnv } from '@/server/cloudflare';
 import {
   createCultureDetailMetadata,
   createCultureEventStructuredData,
@@ -42,7 +41,6 @@ const MapDetailPage = async ({ id, locale }: DetailPageProps) => {
   if (lookup.status === 'unavailable') throw new Error('Culture detail is temporarily unavailable');
   if (lookup.status === 'not-found') notFound();
   const culture = lookup.culture;
-  const env = await getWorkerEnv();
 
   return (
     <>
@@ -53,7 +51,7 @@ const MapDetailPage = async ({ id, locale }: DetailPageProps) => {
           __html: serializeJsonLd(createCultureEventStructuredData(culture, undefined, locale)),
         }}
       />
-      <MapShell kakaoMapAppKey={env.KAKAO_MAP_APP_KEY}>
+      <MapShell>
         <MapDetailSheetClient initialCulture={culture} />
       </MapShell>
     </>

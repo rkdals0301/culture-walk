@@ -16,18 +16,17 @@ import { usePathname, useRouter } from 'next/navigation';
 
 interface MapShellProps {
   children?: React.ReactNode;
-  kakaoMapAppKey?: string | null;
 }
 
-const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
+const MapShell = ({ children }: MapShellProps) => {
   const { href } = useI18n();
   const { searchQuery, mapCategory, mapRegion, mapFreeOnly, mapPeriod } = useExploreContext();
   const pathname = stripLocale(usePathname());
   const router = useRouter();
   const [listRequest, setListRequest] = useState(0);
   const [mapSdkFailed, setMapSdkFailed] = useState(false);
-  // Wait for Kakao Maps' first idle event so the initial request includes the
-  // actual viewport and its zoom level.
+  // Wait for MapLibre's first viewport publish so the initial request includes
+  // the actual viewport and its zoom level.
   const [mapViewport, setMapViewport] = useState<CultureMapViewport | null>(null);
   const mapData = useCultureMapData({
     viewport: mapViewport,
@@ -82,7 +81,6 @@ const MapShell = ({ children, kakaoMapAppKey }: MapShellProps) => {
       <div className='relative min-h-0 flex-1 overflow-hidden'>
         <div className='map-viewport absolute z-0' data-keeps-detail-open>
           <MapViewClientOnly
-            kakaoMapAppKey={kakaoMapAppKey}
             visibleClusters={mapData.clusters}
             isClustered={mapData.isClustered}
             visibleCultures={mapData.cultures}

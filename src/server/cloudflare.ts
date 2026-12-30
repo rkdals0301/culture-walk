@@ -70,7 +70,6 @@ const getFallbackEnv = (): RuntimeEnv => ({
   TOUR_API_KEY: process.env.TOUR_API_KEY,
   SEOUL_OPEN_API_KEY: process.env.SEOUL_OPEN_API_KEY,
   KOPIS_API_KEY: process.env.KOPIS_API_KEY,
-  KAKAO_MAP_APP_KEY: process.env.KAKAO_MAP_APP_KEY,
   SYNC_TOKEN: process.env.SYNC_TOKEN,
 });
 
@@ -84,7 +83,6 @@ const parseRuntimeEnv = (value: unknown, fallbackEnv: RuntimeEnv): RuntimeEnv =>
     TOUR_API_KEY: readOptionalString(runtimeEnv, 'TOUR_API_KEY', fallbackEnv.TOUR_API_KEY),
     SEOUL_OPEN_API_KEY: readOptionalString(runtimeEnv, 'SEOUL_OPEN_API_KEY', fallbackEnv.SEOUL_OPEN_API_KEY),
     KOPIS_API_KEY: readOptionalString(runtimeEnv, 'KOPIS_API_KEY', fallbackEnv.KOPIS_API_KEY),
-    KAKAO_MAP_APP_KEY: readOptionalString(runtimeEnv, 'KAKAO_MAP_APP_KEY', fallbackEnv.KAKAO_MAP_APP_KEY),
     SYNC_TOKEN: readOptionalString(runtimeEnv, 'SYNC_TOKEN', fallbackEnv.SYNC_TOKEN),
     DB: readBinding(runtimeEnv, 'DB', isD1Binding),
     CULTURE_CACHE: readBinding(runtimeEnv, 'CULTURE_CACHE', isCultureCacheBinding),

@@ -1,12 +1,14 @@
 import type { CultureMapViewport, FormattedCultureListItem } from '@/types/culture';
+import type { MapLibreMapInstance } from '@/types/maplibre';
 import type { MapCameraState } from '@/utils/exploreState';
 import type { GeoPoint } from '@/utils/geo';
+import { kakaoLevelToMapLibreZoom, mapLibreZoomToKakaoLevel } from '@/utils/mapLibreSdk';
 import { getMapInteractionDelayMs } from '@/utils/mapPerformance';
 
 import { useCallback, useEffect, useRef } from 'react';
 
-interface UseKakaoMapViewportOptions {
-  mapInstance: kakao.maps.Map | null;
+interface UseMapLibreViewportOptions {
+  mapInstance: MapLibreMapInstance | null;
   selectedCultureId: number | null;
   selectedCulture: FormattedCultureListItem | null;
   currentLocation: GeoPoint | null;
@@ -14,14 +16,14 @@ interface UseKakaoMapViewportOptions {
   onCameraChange?: (camera: MapCameraState) => void;
 }
 
-export const useKakaoMapViewport = ({
+export const useMapLibreViewport = ({
   mapInstance,
   selectedCultureId,
   selectedCulture,
   currentLocation,
   onViewportChange,
   onCameraChange,
-}: UseKakaoMapViewportOptions) => {
+}: UseMapLibreViewportOptions) => {
   const selectedCultureIdRef = useRef<number | null>(selectedCultureId);
 
   useEffect(() => {
@@ -30,65 +32,72 @@ export const useKakaoMapViewport = ({
 
   const panTo = useCallback(
     (location: GeoPoint) => {
-      if (!mapInstance || !window.kakao?.maps) return;
-      mapInstance.panTo(new window.kakao.maps.LatLng(location.lat, location.lng));
+      if (!mapInstance) return;
+      mapInstance.easeTo({ center: [location.lng, location.lat], duration: 240 });
     },
     [mapInstance]
   );
 
   useEffect(() => {
-    if (!selectedCulture || !mapInstance || !window.kakao?.maps) return;
+    if (!selectedCulture || !mapInstance) return;
 
-    panTo({ lat: selectedCulture.lat, lng: selectedCulture.lng });
-    if (mapInstance.getLevel() > 4) {
-      mapInstance.setLevel(4);
-    }
-  }, [mapInstance, panTo, selectedCulture]);
-
-  useEffect(() => {
-    if (!currentLocation || selectedCultureIdRef.current || !mapInstance || !window.kakao?.maps) return;
-
-    panTo(currentLocation);
-    if (mapInstance.getLevel() > 4) {
-      mapInstance.setLevel(4);
-    }
-  }, [currentLocation, mapInstance, panTo]);
+    const targetZoom = Math.max(mapInstance.getZoom(), kakaoLevelToMapLibreZoom(4));
+    mapInstance.easeTo({
+      center: [selectedCulture.lng, selectedCulture.lat],
+      zoom: targetZoom,
+      duration: 240,
+    });
+  }, [mapInstance, selectedCulture]);
 
   useEffect(() => {
-    if (!mapInstance || !window.kakao?.maps) return;
+    if (!currentLocation || selectedCultureIdRef.current || !mapInstance) return;
+
+    const targetZoom = Math.max(mapInstance.getZoom(), kakaoLevelToMapLibreZoom(4));
+    mapInstance.easeTo({
+      center: [currentLocation.lng, currentLocation.lat],
+      zoom: targetZoom,
+      duration: 240,
+    });
+  }, [currentLocation, mapInstance]);
+
+  useEffect(() => {
+    if (!mapInstance) return;
 
     let publishTimer: number | null = null;
     let hasPublishedInitialBounds = false;
+
     const publishCamera = () => {
       const center = mapInstance.getCenter();
       const camera = {
-        lat: center.getLat(),
-        lng: center.getLng(),
-        level: mapInstance.getLevel(),
+        lat: center.lat,
+        lng: center.lng,
+        level: mapLibreZoomToKakaoLevel(mapInstance.getZoom()),
       };
       if (Number.isFinite(camera.lat) && Number.isFinite(camera.lng)) {
         onCameraChange?.(camera);
       }
     };
+
     const publishBounds = () => {
       const bounds = mapInstance.getBounds();
       const southWest = bounds.getSouthWest();
       const northEast = bounds.getNorthEast();
       const nextViewport: CultureMapViewport = {
         bounds: {
-          swLat: southWest.getLat(),
-          swLng: southWest.getLng(),
-          neLat: northEast.getLat(),
-          neLng: northEast.getLng(),
+          swLat: southWest.lat,
+          swLng: southWest.lng,
+          neLat: northEast.lat,
+          neLng: northEast.lng,
         },
-        level: mapInstance.getLevel(),
+        level: mapLibreZoomToKakaoLevel(mapInstance.getZoom()),
       };
 
       if (Object.values(nextViewport.bounds).every(value => Number.isFinite(value))) {
         onViewportChange(nextViewport);
       }
     };
-    const handleIdle = () => {
+
+    const handleMoveEnd = () => {
       publishCamera();
       if (publishTimer !== null) window.clearTimeout(publishTimer);
       const delayMs = getMapInteractionDelayMs(hasPublishedInitialBounds);
@@ -100,11 +109,12 @@ export const useKakaoMapViewport = ({
       publishTimer = window.setTimeout(publishBounds, delayMs);
     };
 
-    window.kakao.maps.event.addListener(mapInstance, 'idle', handleIdle);
-    handleIdle();
+    mapInstance.on('moveend', handleMoveEnd);
+    handleMoveEnd();
+
     return () => {
       if (publishTimer !== null) window.clearTimeout(publishTimer);
-      window.kakao?.maps.event.removeListener(mapInstance, 'idle', handleIdle);
+      mapInstance.off('moveend', handleMoveEnd);
     };
   }, [mapInstance, onCameraChange, onViewportChange]);
 

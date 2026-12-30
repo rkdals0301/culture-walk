@@ -9,7 +9,7 @@ const IGNORED_BROWSER_CONSOLE_ERRORS = [
   'Viewport argument key "interactive-widget" not recognized and ignored.',
 ];
 
-const installKakaoMapsMock = async (page: Page) => {
+const installMapLibreMock = async (page: Page) => {
   await page.addInitScript(() => {
     const listenerStore = new WeakMap<object, globalThis.Map<string, Set<() => void>>>();
 
@@ -33,235 +33,153 @@ const installKakaoMapsMock = async (page: Page) => {
       targetListeners?.get(type)?.forEach(listener => listener());
     };
 
-    class MockLatLng {
-      constructor(
-        private readonly lat: number,
-        private readonly lng: number
-      ) {}
+    class MockLngLatBounds {
+      private readonly points: Array<[number, number]> = [];
 
-      getLat() {
-        return this.lat;
-      }
-
-      getLng() {
-        return this.lng;
-      }
-    }
-
-    class MockLatLngBounds {
-      private readonly points: MockLatLng[] = [];
-
-      extend(position: MockLatLng) {
-        this.points.push(position);
+      extend(point: [number, number]) {
+        this.points.push(point);
+        return this;
       }
 
       getSouthWest() {
-        if (this.points.length === 0) return new MockLatLng(33, 124);
-        return new MockLatLng(
-          Math.min(...this.points.map(point => point.getLat())),
-          Math.min(...this.points.map(point => point.getLng()))
-        );
+        if (this.points.length === 0) return { lat: 33, lng: 124 };
+        return {
+          lat: Math.min(...this.points.map(point => point[1])),
+          lng: Math.min(...this.points.map(point => point[0])),
+        };
       }
 
       getNorthEast() {
-        if (this.points.length === 0) return new MockLatLng(39.8, 132);
-        return new MockLatLng(
-          Math.max(...this.points.map(point => point.getLat())),
-          Math.max(...this.points.map(point => point.getLng()))
-        );
+        if (this.points.length === 0) return { lat: 39.8, lng: 132 };
+        return {
+          lat: Math.max(...this.points.map(point => point[1])),
+          lng: Math.max(...this.points.map(point => point[0])),
+        };
       }
     }
 
     class MockMap {
       readonly container: HTMLElement;
-      private center: MockLatLng;
-      private level: number;
-      private bounds = new MockLatLngBounds();
+      private center: { lat: number; lng: number };
+      private zoom: number;
+      private bounds = new MockLngLatBounds();
 
-      constructor(container: HTMLElement, options: { center: MockLatLng; level: number }) {
-        this.container = container;
-        this.center = options.center;
-        this.level = options.level;
+      constructor(options: { container: HTMLElement; center: [number, number]; zoom: number }) {
+        this.container = options.container;
+        this.center = { lng: options.center[0], lat: options.center[1] };
+        this.zoom = options.zoom;
         this.syncDebugState();
       }
 
-      getLevel() {
-        return this.level;
+      private syncDebugState() {
+        this.container.dataset.e2eMapLevel = String(Math.max(1, Math.min(14, Math.round(19 - this.zoom))));
+        this.container.dataset.e2eMapLat = String(this.center.lat);
+        this.container.dataset.e2eMapLng = String(this.center.lng);
       }
 
       getCenter() {
         return this.center;
       }
 
-      private syncDebugState() {
-        this.container.dataset.e2eMapLevel = String(this.level);
-        this.container.dataset.e2eMapLat = String(this.center.getLat());
-        this.container.dataset.e2eMapLng = String(this.center.getLng());
+      setCenter(center: [number, number]) {
+        this.center = { lng: center[0], lat: center[1] };
+        this.syncDebugState();
+        queueMicrotask(() => emit(this, 'moveend'));
+      }
+
+      getZoom() {
+        return this.zoom;
+      }
+
+      setZoom(zoom: number) {
+        this.zoom = zoom;
+        this.syncDebugState();
+        queueMicrotask(() => {
+          emit(this, 'zoomend');
+          emit(this, 'moveend');
+        });
+      }
+
+      easeTo(options: { center?: [number, number]; zoom?: number }) {
+        if (options.center) {
+          this.center = { lng: options.center[0], lat: options.center[1] };
+        }
+        if (typeof options.zoom === 'number') {
+          this.zoom = options.zoom;
+        }
+        this.syncDebugState();
+        queueMicrotask(() => {
+          emit(this, 'zoomend');
+          emit(this, 'moveend');
+        });
       }
 
       getBounds() {
         return this.bounds;
       }
 
-      setLevel(level: number) {
-        this.level = level;
-        this.syncDebugState();
-        queueMicrotask(() => emit(this, 'idle'));
+      project(lngLat: [number, number]) {
+        return { x: (lngLat[0] - 124) * 100, y: (39.8 - lngLat[1]) * 100 };
       }
 
-      setCenter(position: MockLatLng) {
-        this.center = position;
-        this.syncDebugState();
-        queueMicrotask(() => emit(this, 'idle'));
+      resize() {}
+
+      setStyle() {
+        queueMicrotask(() => emit(this, 'style.load'));
       }
 
-      setBounds(bounds: MockLatLngBounds) {
-        this.bounds = bounds;
-        queueMicrotask(() => emit(this, 'idle'));
+      getStyle() {
+        return { layers: [] };
       }
 
-      panTo(position: MockLatLng) {
-        this.center = position;
-        this.syncDebugState();
-        queueMicrotask(() => emit(this, 'idle'));
+      setLayoutProperty() {}
+
+      on(type: string, handler: () => void) {
+        getListeners(this, type).add(handler);
+        if (type === 'moveend') {
+          window.setTimeout(handler, 0);
+        }
       }
 
-      setDraggable() {}
+      off(type: string, handler: () => void) {
+        listenerStore.get(this)?.get(type)?.delete(handler);
+      }
 
-      setZoomable() {}
-
-      relayout() {}
-    }
-
-    class MockSize {
-      constructor(
-        readonly width: number,
-        readonly height: number
-      ) {}
-    }
-
-    class MockMarkerImage {
-      constructor(
-        readonly src: string,
-        readonly size: MockSize
-      ) {}
+      remove() {}
     }
 
     class MockMarker {
-      private map: MockMap | null = null;
-      private element: HTMLButtonElement | null = null;
-      private readonly title: string;
+      private readonly element: HTMLElement;
 
-      constructor(options: { map?: MockMap | null; title?: string }) {
-        this.title = options.title ?? '지도 마커';
-        if (options.map) this.setMap(options.map);
+      constructor(options?: { element?: HTMLElement }) {
+        this.element = options?.element ?? document.createElement('div');
       }
 
-      setMap(map: MockMap | null) {
-        this.element?.remove();
-        this.element = null;
-        this.map = map;
-        if (!map) return;
-
-        const marker = document.createElement('button');
-        marker.type = 'button';
-        marker.className = 'e2e-kakao-marker';
-        marker.dataset.title = this.title;
-        marker.setAttribute('aria-label', this.title);
-        marker.textContent = this.title;
-        marker.style.position = 'absolute';
-        marker.style.left = '50%';
-        marker.style.top = '50%';
-        marker.style.zIndex = '2';
-        marker.addEventListener('click', () => emit(this, 'click'));
-        map.container.appendChild(marker);
-        this.element = marker;
-      }
-    }
-
-    class MockCustomOverlay {
-      private map: MockMap | null = null;
-      private element: HTMLElement | null = null;
-      private readonly content: HTMLElement | string;
-
-      constructor(options: { map?: MockMap | null; content: HTMLElement | string }) {
-        this.content = options.content;
-        if (options.map) this.setMap(options.map);
+      setLngLat() {
+        return this;
       }
 
-      setMap(map: MockMap | null) {
-        this.element?.remove();
-        this.element = null;
-        this.map = map;
-        if (!map) return;
-
-        if (typeof this.content === 'string') {
-          const wrapper = document.createElement('div');
-          wrapper.innerHTML = this.content;
-          this.element = wrapper;
-        } else {
-          this.element = this.content;
-        }
-
+      addTo(map: MockMap) {
         this.element.style.position = 'absolute';
-        this.element.style.left = '55%';
+        this.element.style.left = '50%';
         this.element.style.top = '50%';
-        this.element.style.zIndex = '3';
         map.container.appendChild(this.element);
+        return this;
+      }
+
+      remove() {
+        this.element.remove();
+      }
+
+      getElement() {
+        return this.element;
       }
     }
 
-    class MockMarkerClusterer {
-      private readonly map: MockMap;
-      private markers: MockMarker[] = [];
-
-      constructor(options: { map: MockMap }) {
-        this.map = options.map;
-      }
-
-      addMarkers(markers: MockMarker[]) {
-        this.clear();
-        this.markers = [...markers];
-        this.markers.forEach(marker => marker.setMap(this.map));
-      }
-
-      clear() {
-        this.markers.forEach(marker => marker.setMap(null));
-        this.markers = [];
-      }
-
-      setMap(map: MockMap | null) {
-        this.markers.forEach(marker => marker.setMap(map));
-      }
-    }
-
-    const event = {
-      addListener(target: object, type: string, handler: () => void) {
-        getListeners(target, type).add(handler);
-        if (target instanceof MockMap && type === 'idle') {
-          window.setTimeout(handler, 0);
-        }
-      },
-      removeListener(target: object, type: string, handler: () => void) {
-        listenerStore.get(target)?.get(type)?.delete(handler);
-      },
-    };
-
-    (window as unknown as { kakao: unknown }).kakao = {
-      maps: {
-        LatLng: MockLatLng,
-        LatLngBounds: MockLatLngBounds,
-        Map: MockMap,
-        Size: MockSize,
-        MarkerImage: MockMarkerImage,
-        Marker: MockMarker,
-        CustomOverlay: MockCustomOverlay,
-        MarkerClusterer: MockMarkerClusterer,
-        event,
-        load(callback: () => void) {
-          queueMicrotask(callback);
-        },
-      },
+    (window as unknown as { maplibregl: unknown }).maplibregl = {
+      Map: MockMap,
+      Marker: MockMarker,
+      LngLatBounds: MockLngLatBounds,
     };
   });
 };
@@ -278,7 +196,7 @@ export const test = base.extend<AppFixtures>({
       const requestFailures: string[] = [];
       const responseFailures: string[] = [];
 
-      await installKakaoMapsMock(page);
+      await installMapLibreMock(page);
       await page.route('**/_next/image?**', route =>
         route.fulfill({
           status: 200,
@@ -316,8 +234,8 @@ export const test = base.extend<AppFixtures>({
 
       expect(pageErrors, `Unexpected page errors:\n${pageErrors.join('\n')}`).toEqual([]);
       expect(consoleErrors, `Unexpected console errors:\n${consoleErrors.join('\n')}`).toEqual([]);
-      expect(requestFailures, `Unexpected same-origin request failures:\n${requestFailures.join("\n")}`).toEqual([]);
-      expect(responseFailures, `Unexpected same-origin HTTP errors:\n${responseFailures.join("\n")}`).toEqual([]);
+      expect(requestFailures, `Unexpected same-origin request failures:\n${requestFailures.join('\n')}`).toEqual([]);
+      expect(responseFailures, `Unexpected same-origin HTTP errors:\n${responseFailures.join('\n')}`).toEqual([]);
     },
     { auto: true },
   ],

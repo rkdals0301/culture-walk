@@ -11,18 +11,8 @@ const scriptSources = [
   // exception avoids forcing nonce-based dynamic rendering, while app-owned
   // executable bootstrap code lives in same-origin external assets.
   "'unsafe-inline'",
-  'https://dapi.kakao.com',
-  'https://*.daumcdn.net',
-  'https://*.kakaocdn.net',
 ];
-const connectSources = [
-  "'self'",
-  'https://dapi.kakao.com',
-  'https://*.kakao.com',
-  'https://*.daum.net',
-  'https://*.daumcdn.net',
-  'https://*.kakaocdn.net',
-];
+const connectSources = ["'self'", 'https://tiles.openfreemap.org'];
 const frameSources = ["'self'"];
 
 if (hasGoogleAnalytics) {
@@ -136,6 +126,16 @@ const nextConfig = {
           {
             key: 'Cache-Control',
             value: 'public, max-age=604800, stale-while-revalidate=2592000',
+          },
+          { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
+        ],
+      },
+      {
+        source: '/vendor/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
           },
           { key: 'Cross-Origin-Resource-Policy', value: 'same-origin' },
         ],

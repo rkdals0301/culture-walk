@@ -1,7 +1,6 @@
 import MapResourceHints from '@/components/Map/MapResourceHints';
 import MapShell from '@/components/Map/MapShell';
 import { type Locale, getTranslate } from '@/i18n/locale';
-import { getWorkerEnv } from '@/server/cloudflare';
 import { createLanguageAlternates, createPageSocialMetadata } from '@/utils/siteMetadata';
 
 import type { Metadata } from 'next';
@@ -28,12 +27,11 @@ export const createMapMetadata = (locale: Locale): Metadata => {
   };
 };
 
-const MapPage = async (_props: { locale: Locale }) => {
-  const env = await getWorkerEnv();
+const MapPage = (_props: { locale: Locale }) => {
   return (
     <>
-      <MapResourceHints kakaoMapAppKey={env.KAKAO_MAP_APP_KEY} />
-      <MapShell kakaoMapAppKey={env.KAKAO_MAP_APP_KEY} />
+      <MapResourceHints />
+      <MapShell />
     </>
   );
 };

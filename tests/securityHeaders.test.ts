@@ -6,16 +6,16 @@ import { fileURLToPath } from 'node:url';
 const readProjectFile = (relativePath: string) =>
   readFile(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
 
-test('CSP restricts default resources while allowing required Kakao integrations', async () => {
+test('CSP restricts default resources while allowing required OpenFreeMap tile access', async () => {
   const nextConfig = await readProjectFile('../next.config.mjs');
 
   assert.match(nextConfig, /"default-src 'self'"/);
   assert.match(nextConfig, /"object-src 'none'"/);
   assert.match(nextConfig, /const scriptSources = \[/);
   assert.match(nextConfig, /"'unsafe-inline'"/);
-  assert.match(nextConfig, /https:\/\/dapi\.kakao\.com/);
-  assert.match(nextConfig, /https:\/\/\*\.daumcdn\.net/);
-  assert.match(nextConfig, /https:\/\/\*\.kakaocdn\.net/);
+  assert.doesNotMatch(nextConfig, /https:\/\/dapi\.kakao\.com/);
+  assert.doesNotMatch(nextConfig, /https:\/\/\*\.kakaocdn\.net/);
+  assert.match(nextConfig, /https:\/\/tiles\.openfreemap\.org/);
   assert.match(nextConfig, /"script-src-attr 'none'"/);
   assert.match(nextConfig, /"style-src 'self' 'unsafe-inline'"/);
   assert.match(nextConfig, /"font-src 'self' data:"/);

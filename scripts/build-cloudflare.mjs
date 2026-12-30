@@ -84,7 +84,7 @@ const main = async () => {
   const args = ['run', '--name', name, '-i', '--mount', `type=volume,source=${volume},target=/workspace`,
     '--mount', `type=bind,source=${root},target=/input,readonly`];
   for (const key of Object.keys(env).filter(key =>
-    /^(?:NEXT_|NEXT_PUBLIC_|OPEN_NEXT_|KAKAO_MAP_APP_KEY$|SITE_URL$|APP_BASE_URL$|TOUR_API_|SYNC_TOKEN$|NODE_OPTIONS$|GOOGLE_SITE_VERIFICATION$|NAVER_SITE_VERIFICATION$)/.test(key))) {
+    /^(?:NEXT_|NEXT_PUBLIC_|OPEN_NEXT_|SITE_URL$|APP_BASE_URL$|TOUR_API_|SYNC_TOKEN$|NODE_OPTIONS$|GOOGLE_SITE_VERIFICATION$|NAVER_SITE_VERIFICATION$)/.test(key))) {
     args.push('--env', key);
   }
   args.push(env.CULTURE_BUILD_IMAGE || BUILD_IMAGE, 'node', '/input/scripts/build-cloudflare-container.mjs');

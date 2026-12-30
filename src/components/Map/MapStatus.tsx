@@ -2,7 +2,7 @@
 
 import { type Translate, getTranslate } from '@/i18n/locale';
 import { useI18n } from '@/i18n/useI18n';
-import type { KakaoMapsSdkErrorCode } from '@/utils/kakaoMapsSdk';
+import type { MapLibreSdkErrorCode } from '@/utils/mapLibreSdk';
 
 import { AlertCircle } from 'lucide-react';
 
@@ -17,7 +17,7 @@ interface MapStatusCopy {
 
 export const getMapStatusCopy = (
   kind: MapStatusKind,
-  code?: KakaoMapsSdkErrorCode,
+  code?: MapLibreSdkErrorCode,
   t: Translate = getTranslate('ko')
 ): MapStatusCopy => {
   if (kind === 'api-error') {
@@ -31,25 +31,17 @@ export const getMapStatusCopy = (
     };
   }
 
-  const detailByCode: Record<KakaoMapsSdkErrorCode | 'default', string> = {
-    'missing-key': t(
-      'Kakao Maps 앱 키가 설정되지 않았습니다. 행사 목록은 계속 이용할 수 있습니다.',
-      'The map key is not set up. You can still use the event list.'
-    ),
-    'invalid-key': t(
-      'Kakao Maps 앱 키 형식이 올바르지 않습니다. 설정을 확인한 뒤 다시 시도해 주세요.',
-      'The map key is not valid. Check the settings and try again.'
-    ),
+  const detailByCode: Record<MapLibreSdkErrorCode | 'default', string> = {
     network: t(
-      'Kakao Maps SDK 네트워크 요청에 실패했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.',
+      '지도 SDK 네트워크 요청에 실패했습니다. 네트워크를 확인한 뒤 다시 시도해 주세요.',
       'The map could not be downloaded. Check your connection and try again.'
     ),
     timeout: t(
-      'Kakao Maps SDK 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.',
+      '지도 SDK 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요.',
       'The map took too long to respond. Please try again shortly.'
     ),
     'sdk-error': t(
-      'Kakao Maps SDK를 초기화하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+      '지도 SDK를 초기화하지 못했습니다. 잠시 후 다시 시도해 주세요.',
       'The map could not start. Please try again shortly.'
     ),
     default: t(
@@ -68,7 +60,7 @@ export const getMapStatusCopy = (
 
 interface MapStatusProps {
   kind: MapStatusKind;
-  code?: KakaoMapsSdkErrorCode;
+  code?: MapLibreSdkErrorCode;
   message?: string;
   onRetry?: () => void;
   onContinueWithList?: () => void;
