@@ -20,9 +20,9 @@ import Link from 'next/link';
 const ignoreOpen = () => undefined;
 
 const CultureGrid = ({ cultures }: { cultures: FormattedCultureListItem[] }) => (
-  <div className='poster-wall'>
+  <div className='ticket-list'>
     {cultures.map(culture => (
-      <FeedCultureCard key={culture.id} culture={culture} onOpenCulture={ignoreOpen} />
+      <FeedCultureCard key={culture.id} ticket culture={culture} onOpenCulture={ignoreOpen} />
     ))}
   </div>
 );
@@ -61,7 +61,7 @@ const SavedCulturesView = () => {
     <div className='flex h-full flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]'>
       <div className='min-h-0 flex-1 overflow-y-auto'>
         <div className='explore-frame explore-heading pb-16'>
-          <h1 className='text-[clamp(2.1rem,9.4vw,2.75rem)] font-extrabold leading-[1.2] tracking-[-0.045em] sm:text-5xl lg:text-[3.75rem]'>
+          <h1 className='walk-title'>
             {t('찜한 행사', 'Saved events')}
           </h1>
           <p className='mt-3 max-w-[52ch] text-[0.9375rem] leading-relaxed text-[var(--color-text-secondary)] sm:text-base'>
@@ -78,7 +78,6 @@ const SavedCulturesView = () => {
           ) : savedCultures.length === 0 ? (
             <div className='mt-6 sm:mt-8'>
               <PosterNotice
-                lettering={t('아직\n빈 벽', 'Blank\nwall')}
                 title={t('아직 찜한 행사가 없습니다', 'No saved events yet')}
               >
                 <p>

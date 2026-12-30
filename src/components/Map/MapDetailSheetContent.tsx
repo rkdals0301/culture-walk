@@ -105,7 +105,7 @@ export const MapDetailFallback = ({ culture }: { culture: FormattedCultureDetail
                 href={culture.homepageDetailAddress}
                 target='_blank'
                 rel='noreferrer'
-                className='flex h-11 items-center justify-center gap-1.5 bg-[var(--color-brand-primary)] px-3 text-sm font-bold text-[var(--color-brand-on-primary)] transition hover:bg-[var(--color-brand-hover)]'
+                className='flex h-11 items-center justify-center gap-1.5 walk-action px-3 text-sm font-bold transition'
               >
                 <span>{t('예약 / 상세', 'Tickets & details')}</span>
                 <ExternalLink aria-hidden='true' className='size-3.5' strokeWidth={2} />

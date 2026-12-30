@@ -11,7 +11,6 @@ const NotFound = () => {
   return (
     <section className='mx-auto size-full max-w-[90rem] overflow-y-auto px-4 pb-8 pt-20 sm:px-6 lg:px-8 lg:pt-28'>
       <PosterNotice
-        lettering={t('없는\n페이지', 'Not\nhere')}
         title={t('페이지를 찾을 수 없습니다.', 'We could not find this page.')}
         heading='h1'
       >

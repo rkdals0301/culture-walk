@@ -6,8 +6,12 @@ test('피드 필터와 검색 상태가 지도 URL과 화면에 그대로 이어
   await expect(page.getByRole('heading', { name: '전국 문화행사 둘러보기' })).toBeVisible();
   await expect(page.getByRole('link', { name: /문화산책 테스트 공연 2099-/ })).toBeVisible();
 
-  await page.getByLabel('카테고리 필터').selectOption({ label: '공연' });
-  await page.getByLabel('지역 필터').selectOption('서울');
+  await page.getByRole('button', { name: '카테고리 필터' }).click();
+  await page.getByRole('radio', { name: '공연', exact: true }).check();
+  await page.getByRole('dialog').getByRole('button', { name: '행사 보기' }).click();
+  await page.getByRole('button', { name: '지역 필터' }).click();
+  await page.getByRole('radio', { name: '서울', exact: true }).check();
+  await page.getByRole('dialog').getByRole('button', { name: '행사 보기' }).click();
   await page.getByRole('button', { name: '무료만' }).click();
   await page.getByLabel('문화행사 검색').fill('문화산책');
 
@@ -74,4 +78,17 @@ test('부분 무료 행사는 전액 무료로 표시하지 않는다', async ({
   const caption = card.locator('p');
   await expect(caption.getByText('부분 무료', { exact: true })).toBeVisible();
   await expect(caption.getByText('무료', { exact: true })).toHaveCount(0);
+});
+
+test('영문 지역 필터는 취소하면 선택을 버리고 원래 버튼으로 돌아간다', async ({ page }) => {
+  await gotoApp(page, '/en');
+  const trigger = page.getByRole('button', { name: 'Area filter' });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Area filter' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('radio').nth(1).check();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveText('Korea');
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { HeadlineSelect } from '@/components/Common/filters/HeadlineSelect';
+import { FilterSelect } from '@/components/Common/filters/FilterSelect';
 import { formatRegionName } from '@/i18n/koreanNames';
 import { useI18n } from '@/i18n/useI18n';
 import { CULTURE_CATEGORY_OPTIONS, type CultureCategoryKey } from '@/utils/cultureCategory';
@@ -11,8 +11,6 @@ import React, { useEffect, useState } from 'react';
 import { Search, X } from 'lucide-react';
 
 interface FeedHeaderProps {
-  totalCount: number;
-  isCountReady: boolean;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onClearSearch: () => void;
@@ -26,8 +24,6 @@ interface FeedHeaderProps {
 }
 
 const FeedHeader = ({
-  totalCount,
-  isCountReady,
   searchQuery,
   onSearchChange,
   onClearSearch,
@@ -70,12 +66,12 @@ const FeedHeader = ({
       : [...regionOptions, selectedRegion];
 
   const periodSelect = (
-    <HeadlineSelect
+    <FilterSelect
       label={t('날짜 필터', 'Date filter')}
       value={period}
       options={CULTURE_PERIOD_OPTIONS.map(({ key, label, labelEn }) => ({
         value: key,
-        label: key === 'all' ? t('앞으로', 'from now on') : t(label, labelEn.toLowerCase()),
+        label: key === 'all' ? t('앞으로', 'Any date') : t(label, labelEn),
       }))}
       onChange={value => {
         if (isCulturePeriodKey(value)) onSelectPeriod(value);
@@ -83,7 +79,7 @@ const FeedHeader = ({
     />
   );
   const regionSelect = (
-    <HeadlineSelect
+    <FilterSelect
       label={t('지역 필터', 'Area filter')}
       value={selectedRegion}
       options={[
@@ -94,12 +90,12 @@ const FeedHeader = ({
     />
   );
   const categorySelect = (
-    <HeadlineSelect
+    <FilterSelect
       label={t('카테고리 필터', 'Type filter')}
       value={selectedCategory}
       options={CULTURE_CATEGORY_OPTIONS.map(({ key, label, labelEn }) => ({
         value: key,
-        label: key === 'all' ? t('모든 행사', 'events') : t(label, labelEn.toLowerCase()),
+        label: key === 'all' ? t('모든 행사', 'All events') : t(label, labelEn),
       }))}
       onChange={value => {
         const option = CULTURE_CATEGORY_OPTIONS.find(({ key }) => key === value);
@@ -107,50 +103,22 @@ const FeedHeader = ({
       }}
     />
   );
-  const count = (
-    <span aria-live='polite' aria-atomic='true' className='tabular-nums'>
-      {isCountReady && t(`${totalCount.toLocaleString('ko-KR')}개`, totalCount.toLocaleString('en-US'))}
-    </span>
-  );
 
   return (
-    <header className='explore-frame explore-heading pb-2 sm:pb-5'>
-      <h1 className='sr-only'>{t('전국 문화행사 둘러보기', 'Browse events across Korea')}</h1>
-      <div className='flex min-w-0 flex-col gap-4 sm:gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-12'>
-        <div
-          role='group'
-          aria-label={t('행사 조건', 'Event filters')}
-          className='min-w-0 text-balance text-[clamp(1.65rem,7.3vw,2.5rem)] font-extrabold leading-[1.24] tracking-[-0.045em] sm:text-5xl sm:leading-[1.3] lg:text-[3.75rem] lg:leading-[1.28]'
-        >
-          {locale === 'en' ? (
-            <>
-              <span className='block sm:inline'>
-                {count} {categorySelect}
-              </span>{' '}
-              <span className='block sm:inline'>
-                <span aria-hidden='true'>in </span>
-                {regionSelect}
-              </span>{' '}
-              <span className='block sm:inline'>{periodSelect}</span>
-            </>
-          ) : (
-            <>
-              <span className='block sm:mr-[0.25em] sm:inline'>{periodSelect}</span>
-              <span className='block sm:inline'>
-                {regionSelect}
-                <span aria-hidden='true'>에서 열리는 </span>
-              </span>
-              <span className='block sm:inline'>
-                {categorySelect} {count}
-              </span>
-            </>
-          )}
+    <header className='explore-frame explore-heading'>
+      <h1 className='walk-title' aria-label={t('전국 문화행사 둘러보기', 'Browse events across Korea')}>
+        {t('오늘, 어디로 걸을까요?', 'Where to today?')}
+      </h1>
+      <div className='walk-search'>
+        <div role='group' aria-label={t('행사 조건', 'Event filters')}>
+          {regionSelect}
+          {periodSelect}
+          {categorySelect}
         </div>
-
         <form
           onSubmit={handleSubmit}
           role='search'
-          className='flex h-12 w-full items-center border-2 border-[var(--color-input-border)] bg-[var(--color-input-bg)] pl-3 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)] lg:mb-3 lg:w-80 lg:shrink-0'
+          className='flex h-12 w-full items-center border-2 border-[var(--color-input-border)] bg-[var(--color-input-bg)] pl-3 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)]'
         >
           <label htmlFor='feed-search-input' className='sr-only'>
             {t('문화행사 검색', 'Search events')}

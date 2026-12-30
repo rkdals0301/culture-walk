@@ -135,8 +135,6 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     <div className='relative flex h-full min-h-0 flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]'>
       <div ref={feedContentRef} id='feed-content' onScroll={handleScroll} className='min-h-0 flex-1 overflow-y-auto'>
         <FeedHeader
-          totalCount={totalCount}
-          isCountReady={!isInitialLoading && !error}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           onClearSearch={handleClearSearch}
@@ -162,6 +160,7 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
         />
 
         <FeedResults
+          totalCount={totalCount}
           cultures={cultures}
           currentLocation={currentLocation}
           isInitialLoading={isInitialLoading}

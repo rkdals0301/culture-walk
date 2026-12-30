@@ -16,7 +16,7 @@ interface SaveCultureButtonProps {
 }
 
 const VARIANT_CLASS_NAMES = {
-  poster: 'pointer-events-auto absolute bottom-0 right-0 z-10 size-11',
+  poster: 'pointer-events-auto absolute top-0 right-0 z-10 size-11',
   header:
     'size-11 text-[var(--color-text-primary)] hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)]',
   chip: 'min-h-11 shrink-0 gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-chip)]',
@@ -56,7 +56,7 @@ const SaveCultureButton = ({ culture, variant = 'poster' }: SaveCultureButtonPro
       )}
     >
       {variant === 'poster' ? (
-        <span className='flex size-11 items-center justify-center bg-[var(--color-surface-primary)] text-[var(--color-text-primary)] group-hover/save:bg-[var(--color-surface-chip)]'>
+        <span className='flex size-8 items-center justify-center rounded-full bg-[var(--color-surface-primary)] text-[var(--color-text-primary)] group-hover/save:bg-[var(--color-surface-chip)]'>
           {icon}
         </span>
       ) : (

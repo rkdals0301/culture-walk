@@ -86,7 +86,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
   return (
     <>
       <div
-        className='group relative mx-auto aspect-[1/1.41] w-full max-w-md select-none overflow-hidden bg-[var(--color-surface-chip)] lg:max-w-none'
+        className='group relative mx-auto rounded-xl aspect-[1/1.41] w-full max-w-md select-none overflow-hidden bg-[var(--color-surface-chip)] lg:max-w-none'
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
