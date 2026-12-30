@@ -30,7 +30,7 @@ console.log(`[test:changed] ${selection.tests.length} test files. ${selection.re
 if (listOnly) console.log(selection.tests.join('\n'));
 if (!listOnly && selection.tests.length) {
   const cli = createRequire(import.meta.url).resolve('tsx/cli');
-  const child = spawn(process.execPath, [cli, '--test', ...selection.tests], { stdio: 'inherit', windowsHide: true });
+  const child = spawn(process.execPath, [cli, '--import', './tests/helpers/logToStderr.mjs', '--test', ...selection.tests], { stdio: 'inherit', windowsHide: true });
   child.on('error', error => { console.error(error); process.exitCode = 1; });
   child.on('close', code => { process.exitCode = code ?? 1; });
 }
