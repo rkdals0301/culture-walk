@@ -193,9 +193,11 @@ export const withOptimizedImageEdgeCache = (request: Request, response: Response
 export const withSitemapEdgeCache = (response: Response) => {
   if (!response.ok) return response;
 
-  return addCacheHeaders(response, {
-    'Cache-Control': 'public, max-age=300',
-    'Cloudflare-CDN-Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400, stale-if-error=86400',
-    'Cache-Tag': `${CULTURE_EDGE_CACHE_TAGS.all},${CULTURE_EDGE_CACHE_TAGS.sitemap}`,
-  });
+  return addCacheHeaders(
+    response,
+    createPublicEdgeCacheHeaders({
+      ...CULTURE_CACHE_POLICY.sitemap,
+      tags: [CULTURE_EDGE_CACHE_TAGS.all, CULTURE_EDGE_CACHE_TAGS.sitemap],
+    })
+  );
 };

@@ -8,13 +8,17 @@ import {
   withCulturePageEdgeCache,
   withOptimizedImageEdgeCache,
   withOriginalImageFallback,
+  withSitemapEdgeCache,
   withStaticAssetEdgeCache,
 } from '@/server/cultureEdgeCache';
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import { fileURLToPath } from 'node:url';
+
+// Noon in Korea: far enough from midnight for every policy to apply in full.
+mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-29T03:00:00Z') });
 
 const readProjectFile = (relativePath: string) =>
   readFile(fileURLToPath(new URL(relativePath, import.meta.url)), 'utf8');
@@ -37,6 +41,28 @@ test('edge cache headers keep browser and Cloudflare freshness windows separate'
   );
   assert.equal(headers['X-Culture-Data-Source'], 'kv-read-model');
   assert.equal(headers['Cache-Tag'], 'culture-public-data,culture-list');
+});
+
+test('no public copy made before midnight in Korea is served after it', () => {
+  const at = (time: string) =>
+    createPublicEdgeCacheHeaders({ ...CULTURE_CACHE_POLICY.feed, now: new Date(time) })['Cloudflare-CDN-Cache-Control'];
+
+  // The stored list that sent visitors to ended events was made at 23:38.
+  assert.equal(at('2026-12-29T14:38:00Z'), 'public, max-age=1320, stale-while-revalidate=0, stale-if-error=86400');
+  assert.equal(at('2026-12-29T12:00:00Z'), 'public, max-age=3600, stale-while-revalidate=7200, stale-if-error=86400');
+  assert.equal(at('2026-12-29T15:00:00Z'), 'public, max-age=3600, stale-while-revalidate=21600, stale-if-error=86400');
+
+  const lastSeconds = createPublicEdgeCacheHeaders({
+    ...CULTURE_CACHE_POLICY.feed,
+    now: new Date('2026-12-29T14:59:50Z'),
+  });
+  assert.equal(lastSeconds['Cache-Control'], 'public, max-age=10');
+
+  const sitemap = withSitemapEdgeCache(new Response('<urlset></urlset>'));
+  assert.equal(
+    sitemap.headers.get('Cloudflare-CDN-Cache-Control'),
+    'public, max-age=3600, stale-while-revalidate=39600, stale-if-error=86400'
+  );
 });
 
 test('non-success responses explicitly bypass browser and Workers Cache storage', () => {
