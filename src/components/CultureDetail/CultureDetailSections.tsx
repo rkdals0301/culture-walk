@@ -20,7 +20,7 @@ const CultureDetailSections = ({ culture, detail }: CultureDetailSectionsProps) 
   return (
     <>
       {(hasOverview || hasProgram) && (
-        <section className='mt-12 border-t-2 border-[var(--color-border-strong)] pt-7 sm:mt-14 sm:pt-8'>
+        <section className='mt-12 border-t border-[var(--color-detail-divider)] pt-7 sm:mt-14 sm:pt-8'>
           {hasOverview && (
             <div>
               <h2 className='text-2xl font-extrabold tracking-[-0.035em] text-[var(--color-text-primary)]'>
@@ -45,7 +45,7 @@ const CultureDetailSections = ({ culture, detail }: CultureDetailSectionsProps) 
         </section>
       )}
 
-      <section className='mt-12 border-t-2 border-[var(--color-border-strong)] pt-7 sm:mt-14 sm:pt-8'>
+      <section className='mt-12 border-t border-[var(--color-detail-divider)] pt-7 sm:mt-14 sm:pt-8'>
         <h2 className='text-2xl font-extrabold tracking-[-0.035em] text-[var(--color-text-primary)]'>
           {t('오시는 길', 'Getting there')}
         </h2>

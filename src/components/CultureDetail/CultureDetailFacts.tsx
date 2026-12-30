@@ -3,12 +3,12 @@
 import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
 import type { CultureDetailViewModel } from '@/utils/cultureDetailViewModel';
-import { formatCultureDetailText, hasMeaningfulCultureValue } from '@/utils/cultureUtils';
+import { formatCultureDetailText, hasMeaningfulCultureValue, splitTextLinks } from '@/utils/cultureUtils';
 
 import { useCallback, useState } from 'react';
 import { toast } from 'react-toastify';
 
-import { Check, Copy, Phone } from 'lucide-react';
+import { Check, Copy, ExternalLink, Phone } from 'lucide-react';
 
 interface CultureDetailFactsProps {
   culture: FormattedCultureDetail;
@@ -42,6 +42,7 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
     eventTime: displayEventTime,
     fullAddress,
     hasSeparateAddress,
+    placeGuide,
     venueName,
   } = detail;
 
@@ -58,7 +59,7 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
   }, [fullAddress, t]);
 
   return (
-    <section className='mt-7 border-t-2 border-[var(--color-border-strong)] text-base'>
+    <section className='mt-7 border-t border-[var(--color-detail-divider)] text-base'>
       <dl>
         <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
           <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>{t('일정', 'Dates')}</dt>
@@ -96,13 +97,13 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
           </div>
         )}
 
-        {hasMeaningfulCultureValue(culture.placeInformation) && (
+        {placeGuide && (
           <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
             <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>
               {t('장소 안내', 'Getting around')}
             </dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
-              {culture.placeInformation}
+              {placeGuide}
             </dd>
           </div>
         )}
@@ -129,7 +130,24 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
           <div className='grid grid-cols-[5rem_minmax(0,1fr)] gap-4 border-b border-[var(--color-detail-divider)] py-3 sm:grid-cols-[5.5rem_minmax(0,1fr)]'>
             <dt className='pt-0.5 text-sm font-medium text-[var(--color-text-secondary)]'>{t('예매처', 'Tickets')}</dt>
             <dd className='min-w-0 whitespace-pre-line break-words font-medium text-[var(--color-text-primary)]'>
-              {formatCultureDetailText(culture.bookingPlace)}
+              {splitTextLinks(formatCultureDetailText(culture.bookingPlace)).map((segment, index) =>
+                segment.type === 'link' ? (
+                  <a
+                    key={`${segment.value}-${index}`}
+                    href={segment.value}
+                    target='_blank'
+                    rel='noreferrer'
+                    className='-my-2.5 mr-2 inline-flex min-h-11 items-center gap-1 font-bold text-[var(--color-accent-text)] underline underline-offset-4'
+                  >
+                    {t('예매 페이지 열기', 'Open ticket page')}
+                    <ExternalLink aria-hidden='true' className='size-3.5' strokeWidth={1.8} />
+                  </a>
+                ) : (
+                  <span key={`${segment.value}-${index}`} className='mr-2'>
+                    {segment.value}
+                  </span>
+                )
+              )}
             </dd>
           </div>
         )}

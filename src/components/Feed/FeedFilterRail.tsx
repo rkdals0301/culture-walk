@@ -1,11 +1,13 @@
 'use client';
 
-import { FreeOnlyToggle, LocationToggle, ResetFiltersButton, SortControl } from '@/components/Common/FilterControls';
+import { FreeOnlyToggle, LocationToggle, ResetFiltersButton } from '@/components/Common/FilterControls';
 import { useI18n } from '@/i18n/useI18n';
-import type { MapSortMode } from '@/utils/exploreState';
+import type { CulturePeriodKey } from '@/utils/culturePeriod';
 import { GeoPoint } from '@/utils/geo';
 
 import React from 'react';
+
+import clsx from 'clsx';
 
 import FloatingMapButton from './FloatingMapButton';
 
@@ -17,9 +19,14 @@ interface FeedFilterRailProps {
   isLocating: boolean;
   onResetFilters: () => void;
   isFiltered: boolean;
-  sortMode: MapSortMode;
-  onChangeSortMode: (mode: MapSortMode) => void;
+  period: CulturePeriodKey;
+  onSelectPeriod: (period: CulturePeriodKey) => void;
 }
+
+const QUICK_PERIODS = [
+  { key: 'today', label: '오늘', labelEn: 'Today' },
+  { key: 'weekend', label: '이번 주말', labelEn: 'This weekend' },
+] as const;
 
 const FeedFilterRail = ({
   isFreeOnly,
@@ -29,20 +36,29 @@ const FeedFilterRail = ({
   isLocating,
   onResetFilters,
   isFiltered,
-  sortMode,
-  onChangeSortMode,
+  period,
+  onSelectPeriod,
 }: FeedFilterRailProps) => {
   const { t } = useI18n();
   return (
     <div className='sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 bg-[var(--color-surface-primary)] sm:top-[calc(4rem+env(safe-area-inset-top,0px))]'>
       <div className='explore-frame feed-tools flex flex-wrap items-center gap-2 py-2'>
-        <SortControl
-          mode={sortMode}
-          hasLocation={Boolean(currentLocation)}
-          isLocating={isLocating}
-          onChange={onChangeSortMode}
-          size='md'
-        />
+        {QUICK_PERIODS.map(({ key, label, labelEn }) => (
+          <button
+            key={key}
+            type='button'
+            onClick={() => onSelectPeriod(period === key ? 'all' : key)}
+            aria-pressed={period === key}
+            className={clsx(
+              'flex min-h-11 shrink-0 items-center border px-3 text-sm font-bold transition-colors',
+              period === key
+                ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]'
+                : 'border-transparent bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)]'
+            )}
+          >
+            {t(label, labelEn)}
+          </button>
+        ))}
         <FreeOnlyToggle isFreeOnly={isFreeOnly} onToggle={onToggleFreeOnly} size='md' />
         <LocationToggle
           isActive={Boolean(currentLocation)}

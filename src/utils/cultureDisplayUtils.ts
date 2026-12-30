@@ -103,7 +103,15 @@ const formatEnglishCulture = <T extends CultureDisplayInput>(culture: T): T & Cu
     ...texts,
     title: en?.title || culture.title,
     place: en?.place || culture.place,
-    ...(en ? { original: { title: culture.title, place: culture.place } } : {}),
+    ...(en
+      ? {
+          original: {
+            title: culture.title,
+            place: culture.place,
+            ...('placeInformation' in culture ? { placeInformation: String(culture.placeInformation ?? '') } : {}),
+          },
+        }
+      : {}),
     displayDate: formatDisplayDate(culture.startDate, culture.endDate, 'en'),
     displayPlace: [formatClassification(culture.classification, 'en'), formatRegionName(culture.guName, 'en'), place]
       .filter(Boolean)

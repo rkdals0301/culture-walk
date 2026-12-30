@@ -1,3 +1,4 @@
+import { isStreetAddress, splitTextLinks } from '@/utils/cultureUtils';
 import type { CultureListItemDto } from '@/types/culture';
 import {
   createCultureDetailSignature,
@@ -162,4 +163,20 @@ test('contact splitting preserves organization text while making each phone numb
     { type: 'text', value: '\n예매 문의 ' },
     { type: 'phone', value: '010-1234-5678' },
   ]);
+});
+
+test('번지까지 있는 도로명만 주소로 본다', () => {
+  assert.equal(isStreetAddress('서울특별시 성북구 대사관로 3'), true);
+  assert.equal(isStreetAddress('경기도 파주시 회동길 145'), true);
+  assert.equal(isStreetAddress('삼청각'), false);
+  assert.equal(isStreetAddress('서울광장 일대'), false);
+});
+
+test('예매처의 웹 주소만 링크로 나눈다', () => {
+  assert.deepEqual(splitTextLinks('놀유니버스 http://ticket.interpark.com/a?b=1'), [
+    { type: 'text', value: '놀유니버스' },
+    { type: 'link', value: 'http://ticket.interpark.com/a?b=1' },
+  ]);
+  assert.deepEqual(splitTextLinks('현장 선착순'), [{ type: 'text', value: '현장 선착순' }]);
+  assert.deepEqual(splitTextLinks('javascript:alert(1)'), [{ type: 'text', value: 'javascript:alert(1)' }]);
 });

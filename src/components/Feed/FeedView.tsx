@@ -1,12 +1,15 @@
 'use client';
 
+import { SortControl } from '@/components/Common/FilterControls';
 import BottomTabs from '@/components/Navigation/BottomTabs';
 import { useExploreContext } from '@/context/ExploreContext';
 import { useCultureFeed } from '@/hooks/useCultureFeed';
 import { useExploreLocationControls } from '@/hooks/useExploreLocationControls';
 import { useFeedViewportBehavior } from '@/hooks/useFeedViewportBehavior';
+import { formatRegionName } from '@/i18n/koreanNames';
+import { useI18n } from '@/i18n/useI18n';
 import type { CultureFeedPage, FormattedCultureListItem } from '@/types/culture';
-import { CultureCategoryKey } from '@/utils/cultureCategory';
+import { CULTURE_CATEGORY_OPTIONS, CultureCategoryKey } from '@/utils/cultureCategory';
 import type { CulturePeriodKey } from '@/utils/culturePeriod';
 
 import React, { useCallback, useTransition } from 'react';
@@ -131,6 +134,28 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     Boolean(currentLocation);
   const handleClearSearch = useCallback(() => setSearchQuery(''), [setSearchQuery]);
 
+  const { locale, t } = useI18n();
+  // Conditions set inside a picker get a one-tap way out. Today, this weekend and free are already toggles.
+  const categoryOption = CULTURE_CATEGORY_OPTIONS.find(({ key }) => key === mapCategory);
+  const appliedFilters = [
+    mapRegion !== 'all' && {
+      key: 'region',
+      label: formatRegionName(mapRegion, locale),
+      onRemove: () => handleSelectRegion('all'),
+    },
+    mapCategory !== 'all' &&
+      categoryOption && {
+        key: 'category',
+        label: t(categoryOption.label, categoryOption.labelEn),
+        onRemove: () => handleSelectCategory('all'),
+      },
+    mapPeriod === 'month' && {
+      key: 'period',
+      label: t('이번 달', 'This month'),
+      onRemove: () => handleSelectPeriod('all'),
+    },
+  ].filter(filter => !!filter);
+
   return (
     <div className='relative flex h-full min-h-0 flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]'>
       <div ref={feedContentRef} id='feed-content' onScroll={handleScroll} className='min-h-0 flex-1 overflow-y-auto'>
@@ -155,11 +180,20 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
           isLocating={isLocating}
           onResetFilters={resetMapFilters}
           isFiltered={isFiltered}
-          sortMode={mapSortMode}
-          onChangeSortMode={changeSortMode}
+          period={mapPeriod}
+          onSelectPeriod={handleSelectPeriod}
         />
 
         <FeedResults
+          appliedFilters={appliedFilters}
+          sortControl={
+            <SortControl
+              mode={mapSortMode}
+              hasLocation={Boolean(currentLocation)}
+              isLocating={isLocating}
+              onChange={changeSortMode}
+            />
+          }
           totalCount={totalCount}
           cultures={cultures}
           currentLocation={currentLocation}

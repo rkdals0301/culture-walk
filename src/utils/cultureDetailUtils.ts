@@ -140,3 +140,22 @@ const CULTURE_DETAIL_SIGNATURE_FIELDS = [
 
 export const createCultureDetailSignature = (culture?: Partial<FormattedCultureDetail> | null) =>
   JSON.stringify(CULTURE_DETAIL_SIGNATURE_FIELDS.map(field => culture?.[field] ?? null));
+
+const REGION_PREFIX_PATTERN = /^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청|충북|충남|전라|전북|전남|경상|경북|경남|제주)[가-힣]*\s/;
+const NUMBERED_PLACE_PATTERN = /\s[가-힣0-9.·]*(로|길|동|가|리|구|군|읍|면)\s*\d/;
+
+/** Source lists often put the venue name where an address belongs, so only a numbered address counts. */
+export const isStreetAddress = (value: string) =>
+  REGION_PREFIX_PATTERN.test(value.trim()) && NUMBERED_PLACE_PATTERN.test(value.trim());
+
+export interface CultureTextSegment {
+  type: 'text' | 'link';
+  value: string;
+}
+
+/** Splits registered text so that web addresses can be shown as links instead of raw strings. */
+export const splitTextLinks = (value: string): CultureTextSegment[] =>
+  value
+    .split(/(https?:\/\/[^\s<>"'()\[\]]+)/i)
+    .map((part, index): CultureTextSegment => ({ type: index % 2 ? 'link' : 'text', value: index % 2 ? part : part.trim() }))
+    .filter(segment => segment.value);

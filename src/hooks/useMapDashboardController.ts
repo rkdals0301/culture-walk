@@ -27,9 +27,14 @@ import { useMapPanelLayout } from './useMapPanelLayout';
 interface UseMapDashboardControllerOptions {
   listRequest: number;
   viewportCultures: FormattedCultureListItem[];
+  isClustered: boolean;
 }
 
-export const useMapDashboardController = ({ listRequest, viewportCultures }: UseMapDashboardControllerOptions) => {
+export const useMapDashboardController = ({
+  listRequest,
+  viewportCultures,
+  isClustered,
+}: UseMapDashboardControllerOptions) => {
   const router = useRouter();
   const { locale, t } = useI18n();
   const pathname = stripLocale(usePathname());
@@ -150,7 +155,12 @@ export const useMapDashboardController = ({ listRequest, viewportCultures }: Use
         sortMode: getEffectiveMapSortMode(mapSortMode, Boolean(currentLocation)),
         mapListScrollTop: getMapListScrollTop(),
         listOpen: false,
-        mapCamera: currentLocation || shouldHideMapCameraInUrl() ? null : getMapCamera(),
+        // A zoomed-out list is not limited to the screen, so move the map to the chosen event.
+        mapCamera: isClustered
+          ? { lat: culture.lat, lng: culture.lng, level: 4 }
+          : currentLocation || shouldHideMapCameraInUrl()
+            ? null
+            : getMapCamera(),
       },
       locale
     );

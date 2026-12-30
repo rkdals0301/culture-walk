@@ -76,14 +76,14 @@ const MapMobileDashboard = ({
     isLoading || error
       ? t('행사 목록 보기', 'Show event list')
       : isClustered
-        ? t('지도를 확대하면 목록 보기', 'Zoom in to see the list')
+        ? t(`전체 ${totalCount.toLocaleString()}개 목록 보기`, `Show all ${totalCount.toLocaleString()} events`)
         : t(`현재 영역 ${viewportCount.toLocaleString()}개 보기`, `Show ${viewportCount.toLocaleString()} in this area`);
 
   return (
     <div className='pointer-events-none flex h-full w-full flex-col pt-[4.5rem] sm:pt-20 md:hidden'>
       {isMobileSheetVisible ? (
         <section
-          className='surface-panel rounded-t-2xl pointer-events-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden border-x-0 border-b-0 bg-[var(--color-surface-primary)] text-[var(--color-text-primary)]'
+          className='walk-rounded surface-panel rounded-t-2xl pointer-events-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden border-x-0 border-b-0 bg-[var(--color-surface-primary)] text-[var(--color-text-primary)]'
           aria-busy={isFilterPending || isLoading}
         >
           <button
@@ -101,7 +101,7 @@ const MapMobileDashboard = ({
                 <h3 className='text-xl font-extrabold text-[var(--color-text-primary)]'>{t('행사 목록', 'Events')}</h3>
                 {!isLoading && !error && (
                   <span className='text-xl font-extrabold tabular-nums'>
-                    {viewportCount.toLocaleString()}
+                    {(isClustered ? totalCount : viewportCount).toLocaleString()}
                     {t('개', '')}
                   </span>
                 )}
@@ -170,7 +170,6 @@ const MapMobileDashboard = ({
                   isActive={Boolean(currentLocation)}
                   isLocating={isLocating}
                   onToggle={handleLocationToggle}
-                  compact
                   size='sm'
                 />
               </div>

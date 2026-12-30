@@ -82,7 +82,7 @@ const AccessibilityInfo = ({ culture, compact = false }: AccessibilityInfoProps)
       className={
         compact
           ? 'border-t border-[var(--color-detail-divider)] pt-4'
-          : 'mt-12 border-t-2 border-[var(--color-border-strong)] pt-7 sm:mt-14 sm:pt-8'
+          : 'mt-12 border-t border-[var(--color-detail-divider)] pt-7 sm:mt-14 sm:pt-8'
       }
     >
       <h2

@@ -20,6 +20,7 @@ interface CultureListProps {
   initialScrollTop?: number;
   onFocusCultureHandled?: () => void;
   onScrollPositionChange?: (scrollTop: number) => void;
+  onEndReached?: () => void;
 }
 
 const CultureList = ({
@@ -31,6 +32,7 @@ const CultureList = ({
   initialScrollTop = 0,
   onFocusCultureHandled,
   onScrollPositionChange,
+  onEndReached,
 }: CultureListProps) => {
   const { t } = useI18n();
   const parentRef = useRef<HTMLDivElement>(null);
@@ -58,7 +60,8 @@ const CultureList = ({
   });
 
   const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    const scrollTop = event.currentTarget.scrollTop;
+    const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+    if (scrollHeight - scrollTop - clientHeight < 400) onEndReached?.();
     onScrollPositionChange?.(scrollTop);
     setShowScrollTop(scrollTop > 300);
   };
