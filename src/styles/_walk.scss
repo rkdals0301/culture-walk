@@ -190,3 +190,12 @@
     .walk-more { display: inline-flex; margin-top: 1.5rem; border-radius: var(--radius-control); padding: .75rem 1.25rem; background: var(--color-brand-primary); color: var(--color-brand-on-primary); font-weight: 700; }
   }
 }
+
+.map-quick-search {
+  margin: calc(.25rem + env(safe-area-inset-top, 0px)) 5rem 0 max(.75rem, env(safe-area-inset-left, 0px));
+  form { box-shadow: 0 2px 8px #17120d1a; }
+  @media (max-height: 420px) { display: none; }
+}
+@media (max-width: 767px) {
+  .map-inline-status:not([role='alert']) { top: calc(8.25rem + env(safe-area-inset-top, 0px)); }
+}

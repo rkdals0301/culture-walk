@@ -13,7 +13,7 @@ const expectAccessible = async (page: Page) => {
 test('영어 목록에서 영어 제목으로 상세까지 이동하고 자동 번역임을 알린다', async ({ page }) => {
   await gotoApp(page, '/en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByLabel('Date filter')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Date filter' })).toBeVisible();
   await expectAccessible(page);
 
   await page.getByRole('link', { name: /Culture Walk Test Concert/ }).click();

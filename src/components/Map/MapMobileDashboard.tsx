@@ -220,7 +220,11 @@ const MapMobileDashboard = ({
           </div>
         </section>
       ) : !mapUnavailable && (
-        <div className='pointer-events-auto mt-auto flex justify-center px-4 pb-4'>
+        <>
+          <div className='map-quick-search pointer-events-auto'>
+            <MapSearchField id='map-quick-search' value={searchQuery} onChange={setSearchQuery} />
+          </div>
+          <div className='pointer-events-auto mt-auto flex justify-center px-4 pb-4'>
           <button
             type='button'
             onClick={() => setIsMobileSheetVisible(true)}
@@ -229,7 +233,8 @@ const MapMobileDashboard = ({
             <List aria-hidden='true' className='size-5 shrink-0' strokeWidth={2.2} />
             <span>{listLabel}</span>
           </button>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );
