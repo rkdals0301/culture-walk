@@ -12,8 +12,8 @@ const manifest = (): MetadataRoute.Manifest => ({
   display: 'standalone',
   orientation: 'portrait-primary',
   lang: 'ko-KR',
-  background_color: '#ffffff',
-  theme_color: '#000000',
+  background_color: '#fcfaf6',
+  theme_color: '#fcfaf6',
   categories: ['travel', 'lifestyle'],
   icons: [
     {

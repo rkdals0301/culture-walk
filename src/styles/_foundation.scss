@@ -14,16 +14,19 @@
     --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
 
     /* Poster wall: paper white, ink black, and one flat ink per event category. */
-    --color-bg-primary: #ffffff;
+    --radius-control: 0.625rem;
+    --radius-panel: 1rem;
+    --space-section: clamp(1.5rem, 3vw, 2.5rem);
+    --color-bg-primary: #fcfaf6;
     --color-bg-secondary: #f2f2f2;
     --color-bg-tertiary: #e4e4e4;
-    --color-surface-primary: #ffffff;
+    --color-surface-primary: #fcfaf6;
     --color-surface-secondary: #ffffff;
     --color-surface-elevated: #ffffff;
     --color-surface-overlay: #ffffff;
-    --color-surface-chip: #f0f0f0;
+    --color-surface-chip: #efede8;
 
-    --color-text-primary: #000000;
+    --color-text-primary: #191613;
     --color-text-secondary: #454545;
     --color-text-tertiary: #616161;
     --color-text-disabled: #595959;
@@ -39,15 +42,15 @@
     --color-divider: #d4d4d4;
     --color-detail-divider: #d4d4d4;
 
-    --color-brand-primary: #000000;
+    --color-brand-primary: #191613;
     --color-brand-hover: #333333;
     --color-brand-active: #4d4d4d;
     --color-brand-subtle: #ebebeb;
     --color-brand-on-primary: #ffffff;
-    --color-accent-primary: #ff4a1c;
+    --color-accent-primary: #ff5b23;
     --color-accent-hover: #ff6a43;
     --color-accent-active: #e63a0e;
-    --color-accent-subtle: #ffe9e2;
+    --color-accent-subtle: #ffe7d9;
     --color-accent-text: #b02506;
     --color-accent-on-primary: #000000;
 
@@ -77,7 +80,7 @@
     --color-disabled-border: #d4d4d4;
     --color-focus-ring: #2b3cff;
     --color-input-bg: #ffffff;
-    --color-input-border: #000000;
+    --color-input-border: #8c8780;
     --color-input-hover: #000000;
     --color-input-focus: var(--color-focus-ring);
 
@@ -118,14 +121,14 @@
 
   .dark {
     color-scheme: dark;
-    --color-bg-primary: #000000;
+    --color-bg-primary: #181715;
     --color-bg-secondary: #141414;
     --color-bg-tertiary: #242424;
-    --color-surface-primary: #000000;
-    --color-surface-secondary: #000000;
-    --color-surface-elevated: #141414;
+    --color-surface-primary: #181715;
+    --color-surface-secondary: #22201e;
+    --color-surface-elevated: #272421;
     --color-surface-overlay: #141414;
-    --color-surface-chip: #202020;
+    --color-surface-chip: #302e2b;
 
     --color-text-primary: #ffffff;
     --color-text-secondary: #c9c9c9;
@@ -148,7 +151,7 @@
     --color-brand-active: #bdbdbd;
     --color-brand-subtle: #2b2b2b;
     --color-brand-on-primary: #000000;
-    --color-accent-subtle: #3d1206;
+    --color-accent-subtle: #40251b;
     --color-accent-text: #ff8c6e;
 
     --color-success: #2bd48c;
@@ -176,8 +179,8 @@
     --color-interactive-disabled: #202020;
     --color-disabled-border: #3a3a3a;
     --color-focus-ring: #9aa3ff;
-    --color-input-bg: #000000;
-    --color-input-border: #ffffff;
+    --color-input-bg: #22201e;
+    --color-input-border: #918b84;
     --color-input-hover: #ffffff;
     --color-input-focus: #9aa3ff;
 

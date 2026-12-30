@@ -10,6 +10,8 @@ test('feed reserves high fetch priority for one LCP image while keeping two abov
   const results = await readProjectFile('../src/components/Feed/FeedResults.tsx');
   const card = await readProjectFile('../src/components/Feed/FeedCultureCard.tsx');
 
+  assert.match(results, /isAboveFold isLcpCandidate featured/);
+  assert.match(results, /featured && index === 0 \? null/);
   assert.match(results, /isAboveFold=\{index < 2\}/);
   assert.match(results, /isLcpCandidate=\{index === 0\}/);
   assert.match(card, /loading=\{isAboveFold \? 'eager' : 'lazy'\}/);

@@ -83,7 +83,7 @@ const MapMobileDashboard = ({
     <div className='pointer-events-none flex h-full w-full flex-col pt-[4.5rem] sm:pt-20 md:hidden'>
       {isMobileSheetVisible ? (
         <section
-          className='surface-panel pointer-events-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden border-x-0 border-b-0 bg-[var(--color-surface-primary)] text-[var(--color-text-primary)]'
+          className='surface-panel rounded-t-2xl pointer-events-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden border-x-0 border-b-0 bg-[var(--color-surface-primary)] text-[var(--color-text-primary)]'
           aria-busy={isFilterPending || isLoading}
         >
           <button
@@ -220,16 +220,21 @@ const MapMobileDashboard = ({
           </div>
         </section>
       ) : !mapUnavailable && (
-        <div className='pointer-events-auto mt-auto flex justify-center px-4 pb-4'>
+        <>
+          <div className='map-quick-search pointer-events-auto'>
+            <MapSearchField id='map-quick-search' value={searchQuery} onChange={setSearchQuery} />
+          </div>
+          <div className='pointer-events-auto mt-auto flex justify-center px-4 pb-4'>
           <button
             type='button'
             onClick={() => setIsMobileSheetVisible(true)}
-            className='inline-flex min-h-12 max-w-full items-center gap-2.5 bg-[var(--color-brand-primary)] px-5 py-2 text-left text-base font-bold text-[var(--color-brand-on-primary)] hover:bg-[var(--color-brand-hover)]'
+            className='inline-flex rounded-full min-h-12 max-w-full items-center gap-2.5 bg-[var(--color-brand-primary)] px-5 py-2 text-left text-base font-bold text-[var(--color-brand-on-primary)] hover:bg-[var(--color-brand-hover)]'
           >
             <List aria-hidden='true' className='size-5 shrink-0' strokeWidth={2.2} />
             <span>{listLabel}</span>
           </button>
-        </div>
+          </div>
+        </>
       )}
     </div>
   );

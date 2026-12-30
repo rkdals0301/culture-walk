@@ -8,7 +8,7 @@ export const SITE_URL = configuredSiteUrl.replace(/\/+$/, '');
 export const SITE_NAME = '문화산책';
 export const SITE_NAME_EN = 'CultureWalk';
 export const getSiteName = (locale: Locale) => (locale === 'en' ? SITE_NAME_EN : SITE_NAME);
-export const BRAND_ASSET_VERSION = '20260910-1';
+export const BRAND_ASSET_VERSION = '20261230-1';
 export const OG_IMAGE_VERSION = BRAND_ASSET_VERSION;
 export const OG_IMAGE_URL = `${SITE_URL}/assets/images/og-image.png?v=${OG_IMAGE_VERSION}`;
 export const SEARCH_THUMBNAIL_URL = `${SITE_URL}/assets/images/search-thumbnail.png?v=${OG_IMAGE_VERSION}`;

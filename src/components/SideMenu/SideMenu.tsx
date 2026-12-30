@@ -1,5 +1,6 @@
 'use client';
 
+import { WalkMark } from '@/components/Common/WalkMark';
 import IconButton from '@/components/Common/IconButton';
 import LanguageLink from '@/components/Navigation/LanguageLink';
 import { NAVIGATION_LINKS } from '@/constants/navigation';
@@ -65,7 +66,7 @@ const SideMenu = () => {
         <div className='flex items-center justify-between gap-4'>
           <h2 id='side-menu-title' className='text-lg font-extrabold tracking-[-0.03em]'>
             <Link href={href('/')} prefetch={false} onClick={closeSideMenu}>
-              {t('문화산책', 'CultureWalk')}
+              <span className='walk-wordmark'><WalkMark />{t('문화산책', 'CultureWalk')}</span>
             </Link>
           </h2>
           <IconButton

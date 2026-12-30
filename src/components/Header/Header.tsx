@@ -1,5 +1,6 @@
 'use client';
 
+import { WalkMark } from '@/components/Common/WalkMark';
 import IconButton from '@/components/Common/IconButton';
 import LanguageLink from '@/components/Navigation/LanguageLink';
 import ThemeToggleButton from '@/components/Theme/ThemeToggleButton';
@@ -26,7 +27,7 @@ const Header = () => {
   }
 
   return (
-    <header className='safe-area-header-offset pointer-events-auto fixed inset-x-0 top-0 z-30 bg-[var(--color-surface-primary)]'>
+    <header className='walk-bar safe-area-header-offset pointer-events-auto fixed inset-x-0 top-0 z-30 bg-[var(--color-surface-primary)]'>
       {pathname === '/' ? (
         <a
           href='#feed-content'
@@ -44,7 +45,7 @@ const Header = () => {
       ) : null}
       <div className='explore-frame flex h-14 items-center gap-3 text-[var(--color-text-primary)] sm:h-16 lg:gap-8'>
         <Link href={href('/')} className='mr-auto inline-flex min-h-11 items-center text-lg font-extrabold tracking-[-0.03em] sm:text-xl'>
-          {t('문화산책', 'CultureWalk')}
+          <span className='walk-wordmark'><WalkMark />{t('문화산책', 'CultureWalk')}</span>
         </Link>
         <nav className='hidden items-center gap-6 lg:flex' aria-label={t('주요 메뉴', 'Main menu')}>
           {NAVIGATION_LINKS.map(link => {
@@ -62,7 +63,7 @@ const Header = () => {
                 aria-current={isActive ? 'page' : undefined}
                 className={clsx(
                   'inline-flex min-h-11 items-center text-[0.9375rem] font-semibold decoration-[3px] underline-offset-8 hover:underline',
-                  isActive && 'font-extrabold underline'
+                  isActive && 'font-extrabold underline decoration-[var(--color-accent-primary)]'
                 )}
               >
                 {t(link.label, link.labelEn)}

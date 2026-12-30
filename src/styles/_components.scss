@@ -145,7 +145,7 @@
   padding-top: calc(var(--heading-top) + env(safe-area-inset-top, 0px));
 
   @media (min-width: 640px) { --heading-top: 6rem; }
-  @media (min-width: 1024px) { --heading-top: 7rem; }
+  @media (min-width: 1024px) { --heading-top: 6.5rem; }
 }
 
 #feed-content {
@@ -208,17 +208,10 @@
   }
 }
 
-/* Alternate columns hang lower, so equal posters read as a pasted wall. */
 .poster-wall {
-  --poster-wall-drop: clamp(1.75rem, 4vw, 3.5rem);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.75rem 0.625rem;
-  padding-bottom: var(--poster-wall-drop);
-}
-
-.poster-wall > :nth-child(even) {
-  top: var(--poster-wall-drop);
 }
 
 .scrollbar-none {
@@ -235,13 +228,6 @@
     gap: 2.25rem 1rem;
   }
 
-  .poster-wall > :nth-child(even) {
-    top: 0;
-  }
-
-  .poster-wall > :nth-child(3n + 2) {
-    top: var(--poster-wall-drop);
-  }
 }
 
 @media (min-width: 1024px) {
@@ -250,13 +236,6 @@
     gap: 2.75rem 1.25rem;
   }
 
-  .poster-wall > :nth-child(3n + 2) {
-    top: 0;
-  }
-
-  .poster-wall > :nth-child(even) {
-    top: var(--poster-wall-drop);
-  }
 }
 
 .feed-card {
@@ -289,7 +268,7 @@
 }
 
 .surface-panel {
-  border: 2px solid var(--color-border-strong);
+  border: 1px solid var(--color-border-primary);
   background: var(--color-surface-primary);
   box-shadow: var(--color-shadow);
 }

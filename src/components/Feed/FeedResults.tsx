@@ -11,6 +11,7 @@ import FeedCultureCard from './FeedCultureCard';
 import FeedSkeleton from './FeedSkeleton';
 
 interface FeedResultsProps {
+  totalCount: number;
   cultures: FormattedCultureListItem[];
   currentLocation?: GeoPoint | null;
   isInitialLoading: boolean;
@@ -29,6 +30,7 @@ interface FeedResultsProps {
 }
 
 const FeedResults = ({
+  totalCount,
   cultures,
   currentLocation,
   isInitialLoading,
@@ -46,13 +48,20 @@ const FeedResults = ({
   onRetryLoadMore,
 }: FeedResultsProps) => {
   const { t } = useI18n();
+  // Promote a real poster once, without changing the ordering of filtered results.
+  const featured = !isFiltered && !isInitialLoading && cultures.length >= 4 &&
+    cultures[0].mainImage && !cultures[0].mainImage.includes('/assets/images/logo') ? cultures[0] : null;
   return (
     <section
       className='explore-frame pb-10 pt-2 sm:pt-4 lg:pt-5'
       aria-labelledby='feed-results-title'
     >
-      <h2 id='feed-results-title' className='sr-only'>
-        {t('행사 목록', 'Events')}
+      {featured && (
+        <FeedCultureCard culture={featured} onOpenCulture={onOpenCulture} isAboveFold isLcpCandidate featured />
+      )}
+      <h2 id='feed-results-title' className='walk-section-title'>
+        {isFiltered ? t('검색 결과', 'Results') : t('문화행사 둘러보기', 'Explore events')}
+        <span aria-live='polite' aria-atomic='true'>{!isInitialLoading && !Boolean(error) && totalCount.toLocaleString()}</span>
       </h2>
 
       {isInitialLoading && <FeedSkeleton count={20} />}
@@ -60,7 +69,6 @@ const FeedResults = ({
       {!isInitialLoading && Boolean(error) && cultures.length === 0 && (
         <div role='alert'>
           <PosterNotice
-            lettering={t('잠시\n끊김', 'Signal\nlost')}
             title={t('행사 정보를 불러오지 못했습니다', 'We could not load the events')}
           >
             <p>{t('네트워크 상태를 확인하고 다시 시도해 주세요.', 'Check your connection and try again.')}</p>
@@ -75,7 +83,6 @@ const FeedResults = ({
 
       {!isInitialLoading && !Boolean(error) && cultures.length === 0 && (
         <PosterNotice
-          lettering={t('여긴\n빈 벽', 'Blank\nwall')}
           title={
             searchQuery
               ? t(`“${searchQuery}” 검색 결과가 없습니다`, `No results for “${searchQuery}”`)
@@ -112,7 +119,7 @@ const FeedResults = ({
 
       {!isInitialLoading && cultures.length > 0 && (
         <div className='feed-results-enter poster-wall'>
-          {cultures.map((culture, index) => (
+          {cultures.map((culture, index) => featured && index === 0 ? null : (
             <FeedCultureCard
               key={culture.id}
               culture={culture}
