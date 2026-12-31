@@ -2,6 +2,8 @@
 
 import { useI18n } from '@/i18n/useI18n';
 
+import type { ReactNode } from 'react';
+
 import SearchCancelIcon from '../../../public/assets/images/search-cancel-icon.svg';
 import SearchIcon from '../../../public/assets/images/search-icon.svg';
 
@@ -10,9 +12,11 @@ interface MapSearchFieldProps {
   value: string;
   onChange: (value: string) => void;
   compact?: boolean;
+  /** Replaces the search glyph, e.g. with a way back. */
+  leading?: ReactNode;
 }
 
-const MapSearchField = ({ id, value, onChange, compact = false }: MapSearchFieldProps) => {
+const MapSearchField = ({ id, value, onChange, compact = false, leading }: MapSearchFieldProps) => {
   const { t } = useI18n();
   return (
     <form
@@ -25,7 +29,9 @@ const MapSearchField = ({ id, value, onChange, compact = false }: MapSearchField
         (event.currentTarget.querySelector('input') as HTMLInputElement | null)?.blur();
       }}
     >
-      <SearchIcon className={`${compact ? 'size-4' : 'size-[18px]'} shrink-0 text-[var(--color-brand-primary)]`} />
+      {leading ?? (
+        <SearchIcon className={`${compact ? 'size-4' : 'size-[18px]'} shrink-0 text-[var(--color-brand-primary)]`} />
+      )}
       <input
         id={id}
         type='text'
@@ -36,7 +42,7 @@ const MapSearchField = ({ id, value, onChange, compact = false }: MapSearchField
         autoComplete='off'
         spellCheck={false}
         enterKeyHint='search'
-        className='min-w-0 flex-1 bg-transparent text-base font-medium placeholder:text-[var(--color-text-tertiary)] lg:text-sm focus:outline-none'
+        className='min-w-0 flex-1 self-stretch bg-transparent text-base font-medium placeholder:text-[var(--color-text-tertiary)] lg:text-sm focus:outline-none'
       />
       {value && (
         <button

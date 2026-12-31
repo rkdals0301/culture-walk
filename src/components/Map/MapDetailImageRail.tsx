@@ -1,10 +1,9 @@
 'use client';
 
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
+import PosterImage from '@/components/Common/PosterImage';
 import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
-
-import Image from 'next/image';
 
 interface MapDetailImageRailProps {
   culture: FormattedCultureDetail;
@@ -31,7 +30,7 @@ export const MapDetailImageRail = ({
           type='button'
           key={image.url}
           onClick={() => onSelectImage(image.url)}
-          className={`relative size-[4.5rem] shrink-0 overflow-hidden border bg-[var(--color-surface-chip)] transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
+          className={`relative size-[4.5rem] shrink-0 overflow-hidden rounded-[var(--radius-control)] border bg-[var(--color-surface-chip)] transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
             imageSrc === image.url
               ? 'ring-[var(--color-brand-primary)]/40 border-[var(--color-brand-primary)] ring-2'
               : 'border-[var(--color-border-primary)] hover:border-[var(--color-border-control)]'
@@ -40,12 +39,10 @@ export const MapDetailImageRail = ({
           aria-pressed={imageSrc === image.url}
         >
           {typeof image.thumbnailUrl === 'string' && image.thumbnailUrl.trim() && !failedAdditionalImages[image.url] ? (
-            <Image
+            <PosterImage
               src={image.thumbnailUrl}
               alt=''
-              fill
               sizes='72px'
-              className='object-cover'
               onError={() => onAdditionalImageError(image.url)}
             />
           ) : (

@@ -350,7 +350,6 @@ const resetLocalSql = [
   'UPDATE cultures SET is_active = 0 WHERE is_active = 1;',
   'DELETE FROM cultures;',
   'DELETE FROM culture_tour_api_details;',
-  'DELETE FROM culture_sync_staging;',
   'DELETE FROM culture_sync_runs;',
   'DELETE FROM initialize_sync_locks;',
 ].join('\n');

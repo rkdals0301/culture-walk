@@ -1,6 +1,8 @@
 'use client';
 
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
+import DetailNavigationSkeleton from '@/components/Common/DetailNavigationSkeleton';
+import PosterImage from '@/components/Common/PosterImage';
 import SaveCultureButton from '@/components/Common/SaveCultureButton';
 import { formatClassification, formatRegionName } from '@/i18n/koreanNames';
 import { useI18n } from '@/i18n/useI18n';
@@ -12,7 +14,6 @@ import { GeoPoint, calculateDistanceMeters, formatDistance } from '@/utils/geo';
 
 import React, { useMemo, useState } from 'react';
 
-import Image from 'next/image';
 import Link from 'next/link';
 
 import clsx from 'clsx';
@@ -21,7 +22,6 @@ interface FeedCultureCardProps {
   culture: FormattedCultureListItem;
   currentLocation?: GeoPoint | null;
   onOpenCulture: (culture: FormattedCultureListItem) => void;
-  ticket?: boolean;
   isAboveFold?: boolean;
   isLcpCandidate?: boolean;
 }
@@ -34,7 +34,6 @@ const FeedCultureCard = ({
   culture,
   currentLocation = null,
   onOpenCulture,
-  ticket = false,
   isAboveFold = false,
   isLcpCandidate = false,
 }: FeedCultureCardProps) => {
@@ -56,6 +55,9 @@ const FeedCultureCard = ({
   );
   const periodLabel =
     formatCulturePeriodLabel(culture.startDate, culture.endDate, new Date(), locale) ?? culture.displayDate;
+  const shortPeriodLabel =
+    formatCulturePeriodLabel(culture.startDate, culture.endDate, new Date(), locale, { compact: true }) ??
+    culture.displayDate;
   const region = culture.guName ? formatRegionName(culture.guName, locale) : t('전국', 'Nationwide');
   const priceTone = getCulturePriceTone(culture);
   const priceLabel =
@@ -80,7 +82,7 @@ const FeedCultureCard = ({
     .join(' ');
 
   return (
-    <article className={clsx('feed-card relative flex flex-col', ticket && 'walk-ticket', isAboveFold && 'feed-card-above-fold')}>
+    <article className={clsx('feed-card relative flex flex-col', isAboveFold && 'feed-card-above-fold')}>
       <Link
         href={href(`/cultures/${culture.id}`)}
         prefetch={false}
@@ -90,17 +92,16 @@ const FeedCultureCard = ({
       >
         <div className='walk-art relative aspect-[1/1.41] w-full overflow-hidden bg-[var(--color-surface-chip)]'>
           {hasCultureImage ? (
-            <Image
+            <PosterImage
               src={imgSrc}
               alt=''
               aria-hidden='true'
-              fill
-              sizes={ticket ? '112px' : FEED_IMAGE_SIZES}
+              fit='smart'
+              sizes={FEED_IMAGE_SIZES}
               quality={FEED_IMAGE_QUALITY}
               loading={isAboveFold ? 'eager' : 'lazy'}
               fetchPriority={isLcpCandidate ? 'high' : 'auto'}
               onError={() => setImageFailed(true)}
-              className='object-contain'
             />
           ) : (
             <CultureImageFallback
@@ -112,24 +113,23 @@ const FeedCultureCard = ({
           )}
         </div>
 
-        <div className='walk-caption pt-2.5'>
+        <div className='walk-caption pt-2'>
+          {(timing?.variant === 'urgent' || priceLabel) && (
+            <p className='mb-1 flex flex-wrap gap-1'>
+              {timing?.variant === 'urgent' && <span className='walk-badge walk-badge-urgent'>{timing.text}</span>}
+              {priceLabel && <span className='walk-badge'>{priceLabel}</span>}
+            </p>
+          )}
           <h3 className='line-clamp-2 text-[0.9375rem] font-bold leading-snug text-[var(--color-text-primary)] underline-offset-4 group-hover:underline sm:text-base'>
             {culture.title}
           </h3>
-          <p className='mt-1 text-[0.8125rem] leading-[1.5] sm:text-sm text-[var(--color-text-secondary)]'>
-            <span className='flex flex-wrap gap-x-2'>
-              <span>{periodLabel}</span>
-              {timing?.variant === 'urgent' && (
-                <span className='font-bold text-[var(--color-accent-text)]'>{timing.text}</span>
-              )}
-            </span>
-            <span className='flex flex-wrap gap-x-2'>
-              <span className='max-w-full truncate'>{region}</span>
-              {distance && <span className='shrink-0'>{distance}</span>}
-              {priceLabel && <span className='shrink-0 font-bold text-[var(--color-text-primary)]'>{priceLabel}</span>}
-            </span>
+          <p className='mt-0.5 flex flex-wrap gap-x-1 text-[0.8125rem] leading-[1.5] text-[var(--color-text-secondary)] sm:text-sm'>
+            <span className='max-w-full truncate'>{region}</span>
+            {distance && <span className='shrink-0'>· {distance}</span>}
+            <span className='shrink-0'>· {shortPeriodLabel}</span>
           </p>
         </div>
+        <DetailNavigationSkeleton />
       </Link>
       {/* Mirrors the poster box so the button stays outside the link. */}
       <div className='walk-save pointer-events-none absolute inset-x-0 top-0 aspect-[1/1.41]'>

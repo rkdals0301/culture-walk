@@ -29,6 +29,33 @@ test('CSP restricts default resources while allowing required OpenFreeMap tile a
   assert.match(nextConfig, /"manifest-src 'self'"/);
 });
 
+const readContentSecurityPolicy = async (nodeEnv: string) => {
+  const env = process.env as Record<string, string | undefined>;
+  const previous = env.NODE_ENV;
+  env.NODE_ENV = nodeEnv;
+
+  try {
+    // The query string gives each environment its own module instance.
+    const { default: createConfig } = await import(`../next.config.mjs?env=${nodeEnv}`);
+    const routes = await createConfig('phase-production-build').headers();
+    const header = routes[0].headers.find((entry: { key: string }) => entry.key === 'Content-Security-Policy');
+
+    return String(header.value).split('; ');
+  } finally {
+    env.NODE_ENV = previous;
+  }
+};
+
+test('only development relaxes eval and plain HTTP restrictions', async () => {
+  const production = await readContentSecurityPolicy('production');
+  const development = await readContentSecurityPolicy('development');
+
+  assert.ok(!production.join(' ').includes("'unsafe-eval'"));
+  assert.ok(production.includes('upgrade-insecure-requests'));
+  assert.ok(development.some(directive => directive.startsWith('script-src ') && directive.includes("'unsafe-eval'")));
+  assert.ok(!development.includes('upgrade-insecure-requests'));
+});
+
 test('webpack assets use SRI without forcing nonce-based dynamic rendering', async () => {
   const nextConfig = await readProjectFile('../next.config.mjs');
 
@@ -51,16 +78,16 @@ test('optional Google integrations extend CSP only when their environment flags 
   assert.match(nextConfig, /https:\/\/googleads\.g\.doubleclick\.net/);
 });
 
-test('Wanted Sans dynamic font subsets are self-hosted without a runtime stylesheet dependency', async () => {
+test('Pretendard dynamic font subsets are self-hosted without a runtime stylesheet dependency', async () => {
   const [layout, dynamicFontStyles] = await Promise.all([
     readProjectFile('../src/app/_shared/RootDocument.tsx'),
-    readProjectFile('../src/styles/_wanted-sans-dynamic.scss'),
+    readProjectFile('../src/styles/_pretendard-dynamic.scss'),
   ]);
 
   assert.doesNotMatch(layout, /cdn\.jsdelivr\.net/);
   assert.match(dynamicFontStyles, /@font-face/);
-  assert.match(dynamicFontStyles, /font-family: 'Wanted Sans Variable'/);
-  assert.match(dynamicFontStyles, /url\(\/assets\/fonts\/wanted-sans-1\.0\.3\/split\/WantedSansVariable\.split\.0\.woff2\)/);
+  assert.match(dynamicFontStyles, /font-family: 'Pretendard Variable'/);
+  assert.match(dynamicFontStyles, /url\(\/assets\/fonts\/pretendard-1\.3\.9\/split\/PretendardVariable\.subset\.0\.woff2\)/);
   assert.match(dynamicFontStyles, /font-display: swap/);
   assert.doesNotMatch(dynamicFontStyles, /src:\s*url\(['"]?https?:\/\//);
 });

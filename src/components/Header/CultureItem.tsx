@@ -2,14 +2,13 @@
 
 import CultureCategoryBadge from '@/components/Common/CultureCategoryBadge';
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
+import PosterImage from '@/components/Common/PosterImage';
 import { formatRegionName } from '@/i18n/koreanNames';
 import { useI18n } from '@/i18n/useI18n';
 import { FormattedCultureListItem } from '@/types/culture';
 import { GeoPoint, calculateDistanceMeters, formatDistance } from '@/utils/geo';
 
 import React, { useEffect, useState } from 'react';
-
-import Image from 'next/image';
 
 import { Navigation } from 'lucide-react';
 
@@ -43,14 +42,12 @@ const CultureItem = ({ culture, isSelected = false, currentLocation = null }: Cu
     <div className='flex size-full min-h-[108px] items-center gap-3.5'>
       <div className='relative h-24 w-20 shrink-0 overflow-hidden bg-[var(--color-surface-chip)]'>
         {hasCultureImage ? (
-          <Image
+          <PosterImage
             src={imgSrc}
             alt={culture.title}
             loading='lazy'
             onError={handleImageError}
-            fill
             sizes='80px'
-            className='object-cover'
           />
         ) : (
           <CultureImageFallback title={culture.title} classification={culture.classification} ratio={1.2} decorative />

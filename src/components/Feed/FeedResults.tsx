@@ -9,6 +9,7 @@ import type { ReactNode, RefObject } from 'react';
 
 import { X } from 'lucide-react';
 
+import FeaturedCulture from './FeaturedCulture';
 import FeedCultureCard from './FeedCultureCard';
 import FeedSkeleton from './FeedSkeleton';
 
@@ -17,6 +18,8 @@ interface FeedResultsProps {
   sortControl: ReactNode;
   totalCount: number;
   cultures: FormattedCultureListItem[];
+  /** Shown above the list instead of inside it. */
+  featured: FormattedCultureListItem | null;
   currentLocation?: GeoPoint | null;
   isInitialLoading: boolean;
   isLoadingMore: boolean;
@@ -38,6 +41,7 @@ const FeedResults = ({
   sortControl,
   totalCount,
   cultures,
+  featured,
   currentLocation,
   isInitialLoading,
   isLoadingMore,
@@ -56,18 +60,18 @@ const FeedResults = ({
   const { t } = useI18n();
   return (
     <section
-      className='explore-frame pb-10 pt-2 sm:pt-4 lg:pt-5'
+      className='explore-frame pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-2 sm:pt-4 lg:pb-10 lg:pt-5'
       aria-labelledby='feed-results-title'
     >
       {appliedFilters.length > 0 && (
-        <ul className='walk-rounded mb-3 flex flex-wrap gap-2' aria-label={t('적용한 필터', 'Applied filters')}>
+        <ul className='mb-3 flex flex-wrap gap-2' aria-label={t('적용한 필터', 'Applied filters')}>
           {appliedFilters.map(({ key, label, onRemove }) => (
             <li key={key}>
               <button
                 type='button'
                 onClick={onRemove}
                 aria-label={t(`${label} 필터 해제`, `Remove ${label} filter`)}
-                className='inline-flex min-h-11 items-center gap-1.5 bg-[var(--color-accent-subtle)] px-3 text-sm font-bold text-[var(--color-accent-text)]'
+                className='inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--color-accent-subtle)] px-3 text-sm font-bold text-[var(--color-accent-text)]'
               >
                 {label}
                 <X aria-hidden='true' className='size-4' strokeWidth={2.4} />
@@ -76,9 +80,10 @@ const FeedResults = ({
           ))}
         </ul>
       )}
-      <div className='walk-rounded mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
+      {featured && !isInitialLoading && <FeaturedCulture culture={featured} onOpenCulture={onOpenCulture} />}
+      <div className='mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
         <h2 id='feed-results-title' className='walk-section-title'>
-          {isFiltered ? t('검색 결과', 'Results') : t('문화행사 둘러보기', 'Explore events')}
+          {isFiltered ? t('검색 결과', 'Results') : t('문화행사', 'Events')}
           <span aria-live='polite' aria-atomic='true'>{!isInitialLoading && !Boolean(error) && totalCount.toLocaleString()}</span>
         </h2>
         <div className='ml-auto'>{sortControl}</div>
@@ -139,7 +144,7 @@ const FeedResults = ({
 
       {!isInitialLoading && cultures.length > 0 && (
         <div className='feed-results-enter poster-wall'>
-          {cultures.map((culture, index) => (
+          {cultures.filter(culture => culture.id !== featured?.id).map((culture, index) => (
             <FeedCultureCard
               key={culture.id}
               culture={culture}

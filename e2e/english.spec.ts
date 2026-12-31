@@ -10,11 +10,19 @@ const expectAccessible = async (page: Page) => {
   expect(violations).toEqual([]);
 };
 
-test('영어 목록에서 영어 제목으로 상세까지 이동하고 자동 번역임을 알린다', async ({ page }) => {
+test('영어 목록에서 영어 제목으로 상세까지 이동하고 자동 번역임을 알린다', async ({ page }, testInfo) => {
   await gotoApp(page, '/en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('button', { name: 'Date filter' })).toBeVisible();
+  // Phones keep the pickers in a sheet behind one button.
+  const filters = testInfo.project.use.isMobile ? 'Search filters' : 'Date filter';
+  await expect(page.getByRole('button', { name: filters })).toBeVisible();
   await expectAccessible(page);
+  if (testInfo.project.use.isMobile) {
+    await page.getByRole('button', { name: filters }).click();
+    await expect(page.getByRole('button', { name: 'Date filter' })).toBeVisible();
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Done' }).click();
+  }
 
   await page.getByRole('link', { name: /Culture Walk Test Concert/ }).click();
   await expect(page).toHaveURL(url => url.pathname === '/en/cultures/101');
@@ -37,21 +45,27 @@ test('언어 링크는 같은 화면을 다른 언어로 연다', async ({ page 
   await expect(page.getByRole('heading', { name: '문화산책 테스트 공연', level: 1 })).toBeVisible();
 });
 
-test('언어를 바꿔도 지도 필터가 남는다', async ({ page }) => {
+test('언어를 바꿔도 지도 필터가 남는다', async ({ page }, testInfo) => {
   await gotoApp(page, '/map?category=festival');
+  if (testInfo.project.use.isMobile) {
+    // The phone map has no header; its filter sheet leads to the menu.
+    await page.getByRole('button', { name: '지도 필터', exact: true }).click();
+    await page.getByRole('button', { name: '사이드메뉴 열기' }).click();
+  }
   await page.getByRole('link', { name: 'English', exact: true }).click();
   await expect(page).toHaveURL(
     url => url.pathname === '/en/map' && url.searchParams.get('category') === 'festival'
   );
 });
 
-test('영어 지도와 안내 화면은 접근성 검사를 통과한다', async ({ page }) => {
-  for (const path of ['/en/map', '/en/saved', '/en/about', '/en/contact', '/en/privacy']) {
+// One test a page: all five in one did not finish within the timeout on the mobile project.
+for (const path of ['/en/map', '/en/saved', '/en/about', '/en/contact', '/en/privacy']) {
+  test(`영어 화면 ${path}은 접근성 검사를 통과한다`, async ({ page }) => {
     await gotoApp(page, path);
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expectAccessible(page);
-  }
-});
+  });
+}
 
 test('검색 엔진에는 영어가 있는 행사만 영어 주소로 알린다', async ({ request }) => {
   const korean = await (await request.get('/cultures/101')).text();

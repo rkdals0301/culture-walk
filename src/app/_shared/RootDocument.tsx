@@ -29,13 +29,14 @@ const RootDocument = ({ locale, children }: RootDocumentProps) => {
       <head>
         <link
           rel='preload'
-          href='/assets/fonts/wanted-sans-1.0.3/split/WantedSansVariable.split.90.woff2'
+          href='/assets/fonts/pretendard-1.3.9/split/PretendardVariable.subset.91.woff2'
           as='font'
           type='font/woff2'
-          media='(min-width: 768px)'
           crossOrigin='anonymous'
         />
-        <Script id='theme-initializer' src='/assets/scripts/theme-initializer.js' strategy='beforeInteractive' />
+        {/* Blocks the first paint on purpose, or a dark page flashes white. next/script would run it too late. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script id='theme-initializer' src='/assets/scripts/theme-initializer.js' />
         {GA_MEASUREMENT_ID && <link rel='dns-prefetch' href='https://www.google-analytics.com' />}
       </head>
       <body suppressHydrationWarning className='min-h-dvh font-body'>

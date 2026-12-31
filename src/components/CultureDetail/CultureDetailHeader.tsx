@@ -57,35 +57,40 @@ const CultureDetailHeader = ({ culture }: CultureDetailHeaderProps) => {
 
   return (
     <header className='walk-bar safe-area-header-offset sticky top-0 z-40 bg-[var(--color-surface-primary)] transition-colors'>
-      <div className='mx-auto flex h-14 max-w-[90rem] items-center justify-between px-4 sm:px-6 lg:px-8'>
+      <div className='mx-auto grid h-14 max-w-[90rem] grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] items-center px-4 sm:px-6 lg:flex lg:justify-between lg:px-8'>
         <button
           type='button'
           onClick={handleBack}
           aria-label={t('이전 페이지로 돌아가기', 'Go back')}
-          className='-ml-3 flex size-11 items-center justify-center text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+          className='-ml-3 flex size-11 items-center justify-center rounded-full text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
         >
           <ArrowLeft className='size-5' strokeWidth={1.8} />
         </button>
 
-        <WalkMark />
-        <div className='hidden min-w-0 flex-1 items-center justify-center px-4 sm:flex'>
+        <span className='truncate text-center text-base font-extrabold lg:hidden'>{t('상세 정보', 'Details')}</span>
+        <span className='hidden lg:inline-flex'>
+          <WalkMark />
+        </span>
+        <div className='hidden min-w-0 flex-1 items-center justify-center px-4 lg:flex'>
           <span className='truncate text-[0.9375rem] font-semibold text-[var(--color-text-secondary)] sm:text-sm'>
             {culture.title}
           </span>
         </div>
 
-        <div className='flex items-center gap-1'>
-          <SaveCultureButton culture={culture} variant='header' />
+        <div className='-mr-3 flex items-center justify-end lg:gap-1'>
           <button
             type='button'
             onClick={handleShare}
             aria-label={t('행사 링크 공유하기', 'Share this event')}
-            className='flex size-11 items-center justify-center text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+            className='flex size-11 items-center justify-center rounded-full text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
           >
             <Share2 className='size-5' strokeWidth={2} />
           </button>
-          <LanguageLink />
-          <ThemeToggleButton />
+          <SaveCultureButton culture={culture} variant='header' />
+          <div className='walk-bar-tools hidden items-center lg:flex'>
+            <LanguageLink />
+            <ThemeToggleButton />
+          </div>
         </div>
       </div>
     </header>

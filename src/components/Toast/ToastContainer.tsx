@@ -76,7 +76,7 @@ const CustomToastContainer = () => {
       : 'max(0.75rem, env(safe-area-inset-right, 0px))',
     '--culture-toast-mobile-width': isMapSurface
       ? 'min(22rem, calc(100vw - 8.25rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)))'
-      : 'min(22rem, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)))',
+      : 'min(30rem, calc(100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)))',
   } as CSSProperties;
 
   useEffect(() => {

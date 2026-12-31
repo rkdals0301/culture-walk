@@ -1,14 +1,15 @@
 'use client';
 
+import BottomDialog from '@/components/Common/BottomDialog';
 import { FilterSelect } from '@/components/Common/filters/FilterSelect';
 import { formatRegionName } from '@/i18n/koreanNames';
 import { useI18n } from '@/i18n/useI18n';
 import { CULTURE_CATEGORY_OPTIONS, type CultureCategoryKey } from '@/utils/cultureCategory';
 import { CULTURE_PERIOD_OPTIONS, type CulturePeriodKey, isCulturePeriodKey } from '@/utils/culturePeriod';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
-import { Search, X } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 
 interface FeedHeaderProps {
   searchQuery: string;
@@ -37,6 +38,7 @@ const FeedHeader = ({
 }: FeedHeaderProps) => {
   const { locale, t } = useI18n();
   const [inputValue, setInputValue] = useState(searchQuery);
+  const filterDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     setInputValue(searchQuery);
@@ -104,21 +106,29 @@ const FeedHeader = ({
     />
   );
 
+  const selects = (
+    <>
+      {regionSelect}
+      {periodSelect}
+      {categorySelect}
+    </>
+  );
+  // What only the pickers set. Chips under the search already show the rest.
+  const hasPickedFilter = selectedRegion !== 'all' || period === 'month';
+
   return (
     <header className='explore-frame explore-heading'>
       <h1 className='walk-title' aria-label={t('전국 문화행사 둘러보기', 'Browse events across Korea')}>
         {t('오늘, 어디로 걸을까요?', 'Where to today?')}
       </h1>
       <div className='walk-search'>
-        <div role='group' aria-label={t('행사 조건', 'Event filters')}>
-          {regionSelect}
-          {periodSelect}
-          {categorySelect}
+        <div role='group' aria-label={t('행사 조건', 'Event filters')} className='walk-search-pickers'>
+          {selects}
         </div>
         <form
           onSubmit={handleSubmit}
           role='search'
-          className='flex h-12 w-full items-center border-2 border-[var(--color-input-border)] bg-[var(--color-input-bg)] pl-3 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)]'
+          className='flex h-12 w-full items-center pl-4 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)]'
         >
           <label htmlFor='feed-search-input' className='sr-only'>
             {t('문화행사 검색', 'Search events')}
@@ -139,14 +149,30 @@ const FeedHeader = ({
             <button
               type='button'
               onClick={handleClear}
-              className='flex size-11 shrink-0 items-center justify-center hover:bg-[var(--color-surface-chip)]'
+              className='flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-[var(--color-surface-secondary)]'
               aria-label={t('검색어 지우기', 'Clear search')}
             >
               <X aria-hidden='true' className='size-5' strokeWidth={2.4} />
             </button>
           )}
         </form>
+        <button
+          type='button'
+          onClick={() => filterDialogRef.current?.showModal()}
+          className='walk-search-filter map-round-button'
+          data-active={hasPickedFilter || undefined}
+          aria-label={t('검색 필터', 'Search filters')}
+          aria-haspopup='dialog'
+        >
+          <SlidersHorizontal aria-hidden='true' className='size-5' strokeWidth={2.2} />
+        </button>
       </div>
+      <BottomDialog dialogRef={filterDialogRef} title={t('검색 필터', 'Search filters')}>
+        <div className='walk-search-sheet flex flex-col gap-2'>{selects}</div>
+        <button type='button' onClick={() => filterDialogRef.current?.close()} className='walk-action text-sm font-bold'>
+          {t('완료', 'Done')}
+        </button>
+      </BottomDialog>
     </header>
   );
 };

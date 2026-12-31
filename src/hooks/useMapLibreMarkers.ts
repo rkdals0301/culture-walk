@@ -4,8 +4,11 @@ import type { MapLibreMapInstance, MapLibreMarkerInstance } from '@/types/maplib
 import type { GeoPoint } from '@/utils/geo';
 import { clusterPointsByPixelGrid, mapLibreZoomToKakaoLevel } from '@/utils/mapLibreSdk';
 import { groupClusterButtons, type CoordinateGroup } from '@/utils/mapMarkers';
+import { pickThumbnailPins } from '@/utils/mapThumbnails';
 
 import { useEffect, useRef, useState } from 'react';
+
+import { getImageProps } from 'next/image';
 
 const DEFAULT_MARKER_PIXEL_SIZE = 32;
 const EMPHASIZED_MARKER_PIXEL_SIZE = 40;
@@ -62,7 +65,9 @@ const createMarkerButton = (title: string, iconUrl: string, pixelSize: number, i
   button.dataset.title = title;
   button.title = title;
   button.setAttribute('aria-label', title);
-  button.style.cssText = `position:relative;display:flex;align-items:center;justify-content:center;width:${pixelSize}px;height:${pixelSize}px;padding:0;border:0;background:transparent;cursor:pointer;`;
+  // No inline `position`: MapLibre's `.maplibregl-marker` places the element absolutely, and an
+  // inline value would push every marker down by the height of the ones before it.
+  button.style.cssText = `display:flex;align-items:center;justify-content:center;width:${pixelSize}px;height:${pixelSize}px;padding:0;border:0;background:transparent;cursor:pointer;`;
 
   if (isSelected) {
     const pulse = document.createElement('span');
@@ -80,6 +85,40 @@ const createMarkerButton = (title: string, iconUrl: string, pixelSize: number, i
   button.appendChild(img);
 
   return button;
+};
+
+/** Puts the poster and the venue above a pin. The marker keeps its click handling and label. */
+const addThumbnail = (button: HTMLButtonElement, group: CoordinateGroup<FormattedCultureListItem>) => {
+  const { mainImage, place, title } = group.primaryItem;
+  const card = document.createElement('span');
+  card.className = 'cw-map-thumb-card';
+
+  const art = document.createElement('img');
+  art.className = 'cw-map-thumb-art';
+  art.alt = '';
+  // Same optimizer as the posters elsewhere, so no third-party image is loaded directly.
+  art.src = getImageProps({ src: mainImage, alt: '', width: 64, height: 88, quality: 65 }).props.src;
+  art.onerror = () => art.remove();
+
+  const venue = document.createElement('strong');
+  venue.textContent = place || title;
+  const name = document.createElement('span');
+  name.textContent =
+    group.duplicateItems.length > 1 ? `${title} +${group.duplicateItems.length - 1}` : title;
+
+  // `append` and `prepend` are typed by the Worker's HTMLRewriter `Element` here, so use the node methods.
+  card.appendChild(art);
+  card.appendChild(venue);
+  card.appendChild(name);
+  button.insertBefore(card, button.firstChild);
+  button.classList.add('cw-map-thumb');
+  button.style.width = '';
+  button.style.height = '';
+};
+
+const hasPoster = (group: CoordinateGroup<FormattedCultureListItem>) => {
+  const image = group.primaryItem.mainImage?.trim();
+  return Boolean(image) && !image.includes('/assets/images/logo');
 };
 
 export const useMapLibreMarkers = ({
@@ -163,9 +202,27 @@ export const useMapLibreMarkers = ({
       };
     }
 
-    const renderGroupMarker = (group: CoordinateGroup<FormattedCultureListItem>, index: number) => {
-      const isSelected =
-        focusedMarkerId !== null && group.duplicateItems.some(culture => culture.id === focusedMarkerId);
+    const isFocusedGroup = (group: CoordinateGroup<FormattedCultureListItem>) =>
+      focusedMarkerId !== null && group.duplicateItems.some(culture => culture.id === focusedMarkerId);
+
+    // Phones show posters on a few well separated pins; the chosen one is considered first.
+    const pickThumbnails = (groups: CoordinateGroup<FormattedCultureListItem>[]) =>
+      window.matchMedia('(max-width: 767px)').matches
+        ? pickThumbnailPins(
+            [...groups]
+              .filter(hasPoster)
+              .sort((left, right) => Number(isFocusedGroup(right)) - Number(isFocusedGroup(left)))
+              .map(group => ({ item: group, point: mapInstance.project([group.lng, group.lat]) })),
+            { width: window.innerWidth, height: window.innerHeight }
+          )
+        : new Set<CoordinateGroup<FormattedCultureListItem>>();
+
+    const renderGroupMarker = (
+      group: CoordinateGroup<FormattedCultureListItem>,
+      index: number,
+      showThumbnail: boolean
+    ) => {
+      const isSelected = isFocusedGroup(group);
       const iconUrl = isSelected
         ? '/assets/images/map-marker-active-icon.svg'
         : '/assets/images/map-marker-default-icon.svg';
@@ -176,8 +233,16 @@ export const useMapLibreMarkers = ({
         onMarkerGroupClick(group);
       });
 
-      const zIndex = isSelected ? markerGroups.length + 10 : markerGroups.length - index;
-      const marker = new maplibregl.Marker({ element: button, anchor: 'center' }).setLngLat([group.lng, group.lat]);
+      if (showThumbnail) addThumbnail(button, group);
+
+      // Thumbnails sit above plain pins, and the chosen pin above everything else.
+      const zIndex = isSelected
+        ? markerGroups.length * 2 + 10
+        : showThumbnail
+          ? markerGroups.length * 2 - index
+          : markerGroups.length - index;
+      // The tip of the pin, not its middle, marks the place.
+      const marker = new maplibregl.Marker({ element: button, anchor: 'bottom' }).setLngLat([group.lng, group.lat]);
       addMarker(marker, zIndex);
     };
 
@@ -187,9 +252,11 @@ export const useMapLibreMarkers = ({
     if (shouldClientCluster) {
       const buckets = clusterPointsByPixelGrid(markerGroups, lngLat => mapInstance.project(lngLat), 64);
 
+      const thumbnails = pickThumbnails(buckets.flatMap(bucket => (bucket.items.length === 1 ? bucket.items : [])));
+
       buckets.forEach((bucket, index) => {
         if (bucket.items.length === 1) {
-          renderGroupMarker(bucket.items[0], index);
+          renderGroupMarker(bucket.items[0], index, thumbnails.has(bucket.items[0]));
           return;
         }
 
@@ -218,8 +285,9 @@ export const useMapLibreMarkers = ({
         addMarker(marker, markerGroups.length + 2);
       });
     } else {
+      const thumbnails = pickThumbnails(markerGroups);
       markerGroups.forEach((group, index) => {
-        renderGroupMarker(group, index);
+        renderGroupMarker(group, index, thumbnails.has(group));
       });
     }
 
@@ -256,12 +324,16 @@ export const useMapLibreMarkers = ({
       false
     );
     el.style.cursor = 'default';
+    const caption = document.createElement('span');
+    caption.className = 'cw-map-here';
+    caption.textContent = t('내 위치', 'My location');
+    el.appendChild(caption);
 
     const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([
       currentLocation.lng,
       currentLocation.lat,
     ]);
-    marker.getElement().style.zIndex = String(markerGroups.length + 20);
+    marker.getElement().style.zIndex = String(markerGroups.length * 2 + 20);
     marker.addTo(mapInstance);
     currentLocationMarkerRef.current = marker;
 

@@ -64,25 +64,27 @@ test('404 화면은 홈 이동을 중첩 인터랙티브 요소 없는 링크로
   }
 });
 
-test('작은 화면에서도 정렬과 필터 초기화 버튼이 가로 스크롤 없이 보인다', async ({ page }) => {
+test('작은 화면에서도 필터 초기화 버튼이 보이고 칩은 한 줄에서 옆으로 넘긴다', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   for (const path of ['/', '/en']) {
     await gotoApp(page, path);
     const rail = page.locator('.feed-tools');
     await rail.getByRole('button', { name: /무료만|Free only/ }).click();
-    await expect(rail.getByRole('button')).toHaveCount(5);
+    // The reset chip comes first, so it is in view without scrolling the row.
+    const reset = rail.getByRole('button', { name: /필터 조건 초기화|Reset filters/ });
+    await expect(reset).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     const boxes = await rail.getByRole('button').evaluateAll(buttons => buttons.map(button => {
       const { left, right, top, height, width } = button.getBoundingClientRect();
       return { left, right, top, height, width };
     }));
+    // The rest scroll sideways in one row.
     for (const box of boxes) {
-      expect(box.left).toBeGreaterThanOrEqual(0);
-      expect(box.right).toBeLessThanOrEqual(320);
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.top).toBe(boxes[0].top);
     }
-    await rail.getByRole('button', {name: /필터 조건 초기화|Reset filters/}).click();
-    await expect(rail.getByRole('button')).toHaveCount(4);
+    await reset.click();
+    await expect(reset).toHaveCount(0);
   }
 });

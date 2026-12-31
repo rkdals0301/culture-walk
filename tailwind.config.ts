@@ -31,7 +31,6 @@ export default {
     extend: {
       fontFamily: {
         body: ['var(--font-body)'],
-        poster: ['"Gasoek One"', 'var(--font-body)'],
       },
       width: {
         192: '48rem', // 768px

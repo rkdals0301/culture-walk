@@ -31,6 +31,7 @@ interface MapDashboardProps {
   error: Error | null;
   onRetry: () => void;
   mapUnavailable: boolean;
+  focusedId: number | null;
 }
 
 const MapDashboard = ({
@@ -44,6 +45,7 @@ const MapDashboard = ({
   error,
   onRetry,
   mapUnavailable,
+  focusedId,
 }: MapDashboardProps) => {
   const { t } = useI18n();
   const isDesktopMap = useSyncExternalStore(subscribeToDesktopMap, getIsDesktopMap, getServerIsDesktopMap);
@@ -152,6 +154,7 @@ const MapDashboard = ({
           setIsMobileFiltersOpen={setIsMobileFiltersOpen}
           setIsMobileSheetVisible={setIsMobileSheetVisible}
           mapUnavailable={mapUnavailable}
+          focusedId={focusedId}
         />
       )}
     </div>

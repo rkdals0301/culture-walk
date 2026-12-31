@@ -21,6 +21,14 @@ const connectSources = [
 ];
 const frameSources = ["'self'"];
 
+// Development bundles run through eval(), and the dev server is also opened over plain HTTP from
+// other devices. Both exceptions stay out of production builds.
+const isDevelopment = process.env.NODE_ENV === 'development';
+
+if (isDevelopment) {
+  scriptSources.push("'unsafe-eval'");
+}
+
 if (hasGoogleAnalytics) {
   scriptSources.push('https://www.googletagmanager.com');
   connectSources.push('https://www.google-analytics.com', 'https://*.google-analytics.com');
@@ -56,7 +64,7 @@ const BASE_CONTENT_SECURITY_POLICY = [
   `frame-src ${frameSources.join(' ')}`,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
-  'upgrade-insecure-requests',
+  ...(isDevelopment ? [] : ['upgrade-insecure-requests']),
 ].join('; ');
 
 /** @type {import('next').NextConfig} */
@@ -158,8 +166,10 @@ const nextConfig = {
   },
 };
 
-export default phase => {
+const createConfig = phase => {
   if (phase === PHASE_DEVELOPMENT_SERVER) initOpenNextCloudflareForDev();
 
   return nextConfig;
 };
+
+export default createConfig;

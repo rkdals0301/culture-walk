@@ -12,7 +12,8 @@ import CultureDetailGallery from '@/components/CultureDetail/CultureDetailGaller
 import CultureDetailHeader from '@/components/CultureDetail/CultureDetailHeader';
 import CultureDetailSections from '@/components/CultureDetail/CultureDetailSections';
 import EnglishSourceNote from '@/components/CultureDetail/EnglishSourceNote';
-import { formatRegionName } from '@/i18n/koreanNames';
+import LanguageLink from '@/components/Navigation/LanguageLink';
+import ThemeToggleButton from '@/components/Theme/ThemeToggleButton';
 import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
 import { getCultureDetailViewModel } from '@/utils/cultureDetailViewModel';
@@ -40,53 +41,43 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
     >
       <CultureDetailHeader culture={culture} />
 
-      <div className='mx-auto max-w-[90rem] px-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pt-4 sm:px-6 sm:pt-8 lg:px-8 lg:pb-20'>
+      <div className='mx-auto max-w-[90rem] px-4 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] sm:px-6 lg:px-8 lg:pb-20 lg:pt-8'>
         <div className='lg:grid lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12 xl:gap-x-16'>
-          <div className='mb-4 max-w-3xl lg:col-start-2 lg:row-start-1 lg:mb-0'>
-            <h1 className='text-[clamp(1.625rem,6.75vw,2.5rem)] font-extrabold leading-[1.16] tracking-[-0.045em] sm:text-5xl lg:text-[3.75rem] lg:leading-[1.1]'>
-              {culture.title}
-            </h1>
+          <div className='-mx-4 sm:-mx-6 lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top,0px))] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mx-0'>
+            <CultureDetailGallery culture={culture} imageList={imageList} />
+            <CultureDetailDesktopActions culture={culture} />
+          </div>
 
-            <div className='mt-4 flex flex-wrap items-center gap-2 text-sm font-bold'>
-              <CultureCategoryBadge classification={culture.classification} className='px-2.5 py-1.5 text-sm' />
+          <div className='mt-4 max-w-3xl lg:col-start-2 lg:row-start-1 lg:mt-0'>
+            <div className='flex flex-wrap items-center gap-1.5 text-[0.8125rem] font-bold'>
               {dday && (
-                <span
-                  className={
-                    dday.variant === 'urgent'
-                      ? 'rounded-[var(--radius-control)] bg-[var(--color-accent-subtle)] px-2.5 py-1.5 leading-tight text-[var(--color-accent-text)]'
-                      : 'rounded-[var(--radius-control)] bg-[var(--color-surface-chip)] px-2.5 py-1.5 leading-tight'
-                  }
-                >
+                <span className={dday.variant === 'urgent' ? 'walk-badge walk-badge-urgent' : 'walk-badge'}>
                   {dday.text}
                 </span>
               )}
-              {culture.guName && <span className='px-1'>{formatRegionName(culture.guName, locale)}</span>}
+              <CultureCategoryBadge classification={culture.classification} className='walk-badge' />
             </div>
-            <dl className='mt-3 grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-2 gap-y-1 text-sm lg:hidden' data-detail-summary>
-              <dt className='text-[var(--color-text-secondary)]'>{t('일정', 'Dates')}</dt>
-              <dd className='min-w-0 font-bold'>{culture.displayDate}</dd>
-              <dt className='text-[var(--color-text-secondary)]'>{t('장소', 'Venue')}</dt>
-              <dd className='min-w-0 truncate font-bold'>{detail.venueName || t('장소 정보 없음', 'No venue information')}</dd>
-              <dt className='text-[var(--color-text-secondary)]'>{t('관람료', 'Price')}</dt>
-              <dd className='line-clamp-2 min-w-0 font-bold'>{detail.displayFee}</dd>
-            </dl>
-          </div>
-
-          <div className='lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top,0px))] lg:col-start-1 lg:row-span-2 lg:row-start-1'>
-            <CultureDetailGallery culture={culture} imageList={imageList} />
-            <CultureDetailDesktopActions culture={culture} />
+            <h1 className='mt-2 text-[clamp(1.5rem,6.5vw,2.25rem)] font-extrabold leading-[1.22] tracking-[-0.03em] sm:text-4xl lg:text-5xl'>
+              {culture.title}
+            </h1>
           </div>
 
           <div className='max-w-3xl lg:col-start-2 lg:row-start-2'>
             <EnglishSourceNote culture={culture} />
 
-            <CultureDetailFacts culture={culture} detail={detail} />
+            <CultureDetailFacts culture={culture} detail={detail} className='mt-4' />
 
             <AddToCalendar culture={culture} />
 
             <AccessibilityInfo culture={culture} />
 
             <CultureDetailSections culture={culture} detail={detail} />
+
+            {/* The phone header has no room for these, so they close the page. */}
+            <div className='walk-bar-tools mt-10 flex items-center justify-center gap-2 lg:hidden'>
+              <LanguageLink />
+              <ThemeToggleButton />
+            </div>
           </div>
         </div>
       </div>

@@ -42,6 +42,10 @@
   }
 
   .map-marker-selection-pulse {
+    position: absolute;
+    left: 50%;
+    bottom: -0.5rem;
+    translate: -50%;
     display: block;
     width: 3.5rem;
     height: 3.5rem;

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 
-import { expect, gotoApp, test } from './support/test';
+import { closeFeedPickers, expect, gotoApp, openFeedPicker, test } from './support/test';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
 
@@ -11,10 +11,11 @@ test('날짜 필터는 목록을 좁히고 지도 URL로 이어진다', async ({
   const filteredRequest = page.waitForRequest(
     request => request.url().includes('/api/cultures/feed') && new URL(request.url()).searchParams.has('from')
   );
-  await page.getByRole('button', { name: '날짜 필터' }).click();
+  await openFeedPicker(page, '날짜 필터');
   await page.getByRole('radio', { name: '이번 주말', exact: true }).check();
   await page.getByRole('dialog').getByRole('button', { name: '행사 보기' }).click();
   await filteredRequest;
+  await closeFeedPickers(page);
   // Every seeded event is in 2099, so nothing overlaps this weekend.
   await expect(page.getByText('조건에 맞는 행사가 없습니다')).toBeVisible();
 
@@ -29,7 +30,7 @@ test('자정이 지난 뒤 화면으로 돌아오면 오늘 필터가 새 날짜
 
   await page.clock.setFixedTime('2099-09-02T14:59:00Z');
   const firstRequest = waitForDate('2099-09-02');
-  await page.getByRole('button', { name: '날짜 필터' }).click();
+  await openFeedPicker(page, '날짜 필터');
   await page.getByRole('radio', { name: '오늘', exact: true }).check();
   await page.getByRole('dialog').getByRole('button', { name: '행사 보기' }).click();
   await firstRequest;

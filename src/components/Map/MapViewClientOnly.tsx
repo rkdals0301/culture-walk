@@ -12,6 +12,8 @@ interface MapViewClientOnlyProps {
   onViewportChange: (viewport: CultureMapViewport) => void;
   onMapSdkError?: () => void;
   onContinueWithList?: () => void;
+  focusedId: number | null;
+  onFocusCulture: (id: number) => void;
 }
 
 const MapViewClientOnly = ({
@@ -23,6 +25,8 @@ const MapViewClientOnly = ({
   onViewportChange,
   onMapSdkError,
   onContinueWithList,
+  focusedId,
+  onFocusCulture,
 }: MapViewClientOnlyProps) => {
   return (
     <MapView
@@ -34,6 +38,8 @@ const MapViewClientOnly = ({
       onViewportChange={onViewportChange}
       onMapSdkError={onMapSdkError}
       onContinueWithList={onContinueWithList}
+      focusedId={focusedId}
+      onFocusCulture={onFocusCulture}
     />
   );
 };

@@ -50,7 +50,7 @@ const CultureImageFallback = ({
           TONE_CLASS_NAMES[getCultureTone(classification)]
         )}
       >
-        <div className='font-poster leading-none'>
+        <div className='font-black leading-none'>
           {lines.map((line, index) => (
             <span key={index} className='block whitespace-nowrap' style={{ fontSize: `${line.size}cqw` }}>
               {line.text}

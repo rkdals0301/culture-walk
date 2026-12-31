@@ -21,7 +21,7 @@ const MapFindMyLocationControl = () => {
   }, [loading, requestLocationWithFeedback, toggleLocation]);
 
   return (
-    <div className='surface-panel'>
+    <div className='surface-panel max-md:hidden'>
       {loading ? (
         <button
           type='button'

@@ -27,7 +27,13 @@ const Header = () => {
   }
 
   return (
-    <header className='walk-bar safe-area-header-offset pointer-events-auto fixed inset-x-0 top-0 z-30 bg-[var(--color-surface-primary)]'>
+    <header
+      className={clsx(
+        'walk-bar safe-area-header-offset pointer-events-auto fixed inset-x-0 top-0 z-30 bg-[var(--color-surface-primary)]',
+        // The phone map has its own search row and takes the whole screen.
+        pathname.startsWith('/map') && 'max-md:hidden'
+      )}
+    >
       {pathname === '/' ? (
         <a
           href='#feed-content'
@@ -73,8 +79,11 @@ const Header = () => {
           })}
         </nav>
         <div className='flex shrink-0 items-center' data-keeps-detail-open>
-          <LanguageLink />
-          <ThemeToggleButton />
+          {/* Phones keep these in the side menu; the saved list also shows them up here. */}
+          <div className={pathname === '/saved' ? 'flex' : 'hidden lg:flex'}>
+            <LanguageLink />
+            <ThemeToggleButton />
+          </div>
           <IconButton
             icon={<SideMenuIcon />}
             ariaLabel={t('사이드메뉴 열기', 'Open menu')}

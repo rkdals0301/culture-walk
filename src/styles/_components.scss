@@ -152,40 +152,6 @@
   scroll-padding-top: calc(8.25rem + env(safe-area-inset-top, 0px));
 }
 
-.feed-tools button:focus-visible {
-  position: relative;
-  z-index: 1;
-}
-
-/* Quick conditions stay on one line: narrow buttons shrink and long labels take two lines. */
-@media (max-width: 639px) {
-  .feed-tools {
-    flex-wrap: nowrap;
-    align-items: stretch;
-    gap: 0.25rem;
-
-    > button {
-      flex: 1 1 auto;
-      justify-content: center;
-      min-width: 2.75rem;
-      padding-inline: 0.25rem;
-      font-size: 0.8125rem;
-      line-height: 1.15;
-      text-align: center;
-    }
-
-    [data-action='free'] svg, [data-action='location'] svg { display: none; }
-
-    > [data-action='reset'] {
-      flex: 0 0 2.75rem;
-      background: var(--color-surface-chip);
-
-      span { display: none; }
-      svg { width: 1.125rem; height: 1.125rem; }
-    }
-  }
-}
-
 .poster-wall {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -273,7 +239,7 @@
 
 .status-callout {
   border: 1px solid var(--color-border-primary);
-  border-radius: 0;
+  border-radius: var(--radius-panel);
   background: var(--color-surface-elevated);
   box-shadow: var(--color-shadow);
   color: var(--color-text-primary);
@@ -367,7 +333,7 @@
   padding: 0.25rem;
   overflow: hidden;
   border: 1px solid var(--color-border-primary);
-  border-radius: 0;
+  border-radius: var(--radius-panel);
   background: var(--color-surface-elevated);
   box-shadow: var(--color-shadow-soft);
   color: var(--color-text-primary);
@@ -386,6 +352,7 @@
 .Toastify__toast-body.culture-toast-body > div:last-child {
   min-width: 0;
   overflow-wrap: anywhere;
+  word-break: keep-all;
 }
 
 .Toastify__toast.culture-toast .Toastify__toast-icon {
@@ -538,6 +505,19 @@
     right: var(--culture-toast-mobile-right, calc(7.5rem + env(safe-area-inset-right, 0px)));
     left: var(--culture-toast-mobile-left, max(0.75rem, env(safe-area-inset-left, 0px)));
     width: var(--culture-toast-mobile-width, min(22rem, calc(100vw - 8.25rem)));
+    top: calc(var(--map-header-height) - 0.125rem + env(safe-area-inset-top, 0px));
+  }
+
+  /* Two lines of text stay short enough to leave the search field below uncovered. */
+  .Toastify__toast.culture-toast {
+    min-height: 3.5rem;
+    padding: 0.125rem;
+  }
+
+  .Toastify__toast-body.culture-toast-body {
+    padding-block: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
   }
 }
 

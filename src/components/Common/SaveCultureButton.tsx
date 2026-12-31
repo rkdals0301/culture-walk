@@ -19,7 +19,7 @@ const VARIANT_CLASS_NAMES = {
   poster: 'pointer-events-auto absolute top-0 right-0 z-10 size-11',
   header:
     'size-11 text-[var(--color-text-primary)] hover:bg-[var(--color-surface-chip)] hover:text-[var(--color-text-primary)]',
-  chip: 'min-h-11 shrink-0 gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-chip)]',
+  chip: 'rounded-[var(--radius-control)] min-h-11 shrink-0 gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-xs font-bold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-chip)]',
 } as const;
 
 const SaveCultureButton = ({ culture, variant = 'poster' }: SaveCultureButtonProps) => {

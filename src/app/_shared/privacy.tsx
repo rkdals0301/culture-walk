@@ -90,7 +90,7 @@ const PrivacyPage = ({ locale }: { locale: Locale }) => {
               </p>
               <Link
                 href={localizePath('/contact', locale)}
-                className='inline-flex min-h-11 w-fit items-center rounded-lg border border-[var(--color-border-control)] px-4 text-sm font-semibold transition hover:bg-[var(--color-interactive-hover)] active:bg-[var(--color-interactive-active)]'
+                className='inline-flex min-h-11 w-fit items-center rounded-[var(--radius-control)] border border-[var(--color-border-control)] px-4 text-sm font-semibold transition hover:bg-[var(--color-interactive-hover)] active:bg-[var(--color-interactive-active)]'
               >
                 {t('문의 페이지로 이동', 'Go to the contact page')}
               </Link>

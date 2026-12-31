@@ -41,6 +41,8 @@ interface MapViewProps {
   onViewportChange: (viewport: CultureMapViewport) => void;
   onMapSdkError?: () => void;
   onContinueWithList?: () => void;
+  focusedId: number | null;
+  onFocusCulture: (id: number) => void;
 }
 
 const MapView = ({
@@ -52,6 +54,8 @@ const MapView = ({
   onViewportChange,
   onMapSdkError,
   onContinueWithList,
+  focusedId,
+  onFocusCulture,
 }: MapViewProps) => {
   const { locale, t } = useI18n();
   const router = useRouter();
@@ -181,7 +185,13 @@ const MapView = ({
   const handleMarkerGroupClick = useCallback(
     (group: MarkerGroup) => {
       if (group.duplicateItems.length === 1) {
-        goToMapDetail(group.primaryItem.id);
+        const id = group.primaryItem.id;
+        // Phones show the card first; a second tap on the pin or a tap on the card opens the sheet.
+        if (selectedCultureId === null && focusedId !== id && window.matchMedia('(max-width: 767px)').matches) {
+          onFocusCulture(id);
+          return;
+        }
+        goToMapDetail(id);
         return;
       }
 
@@ -198,7 +208,7 @@ const MapView = ({
         },
       });
     },
-    [goToMapDetail, openBottomSheet, panTo, selectedCultureId]
+    [focusedId, goToMapDetail, onFocusCulture, openBottomSheet, panTo, selectedCultureId]
   );
 
   useEffect(() => {
@@ -222,7 +232,7 @@ const MapView = ({
     visibleClusters,
     isClustered,
     selectedCultureId,
-    focusedMarkerId: pendingDetailId ?? activeMarkerId,
+    focusedMarkerId: pendingDetailId ?? activeMarkerId ?? focusedId,
     currentLocation,
     onClusterClick: handleServerClusterClick,
     onMarkerGroupClick: handleMarkerGroupClick,

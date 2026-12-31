@@ -3,12 +3,14 @@
 import GoogleAdSlot from '@/components/Ads/GoogleAdSlot';
 import Button from '@/components/Common/Button';
 import CultureCategoryBadge from '@/components/Common/CultureCategoryBadge';
+import DetailNavigationSkeleton from '@/components/Common/DetailNavigationSkeleton';
 import SaveCultureButton from '@/components/Common/SaveCultureButton';
 import AddToCalendar from '@/components/CultureDetail/AddToCalendar';
+import CultureDetailFacts from '@/components/CultureDetail/CultureDetailFacts';
 import EnglishSourceNote from '@/components/CultureDetail/EnglishSourceNote';
 import { MapDetailImageRail } from '@/components/Map/MapDetailImageRail';
 import { MapDetailInformationSections } from '@/components/Map/MapDetailInformationSections';
-import { CultureDetailFacts, CultureDetailPoster } from '@/components/Map/MapDetailShared';
+import { CultureDetailPoster } from '@/components/Map/MapDetailShared';
 import { formatRegionName } from '@/i18n/koreanNames';
 import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
@@ -34,7 +36,7 @@ export const MapDetailFallback = ({ culture }: { culture: FormattedCultureDetail
   const hasExternalLinks = Boolean(culture.homepageAddress || culture.homepageDetailAddress);
 
   return (
-    <article className='walk-rounded bottom-sheet-panel surface-panel pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] md:inset-x-auto md:left-auto md:right-6 md:w-[420px] lg:h-auto min-[1280px]:left-[var(--map-sidebar-width)] min-[1280px]:right-auto min-[1280px]:h-[calc(100dvh-72px)] min-[1280px]:w-[480px] min-[1280px]:border-b-0 min-[1280px]:border-l-0 min-[1280px]:border-t-0'>
+    <article className='walk-rounded rounded-t-[1.5rem] min-[1280px]:rounded-none bottom-sheet-panel surface-panel pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] md:inset-x-auto md:left-auto md:right-6 md:w-[420px] lg:h-auto min-[1280px]:left-[var(--map-sidebar-width)] min-[1280px]:right-auto min-[1280px]:h-[calc(100dvh-72px)] min-[1280px]:w-[480px] min-[1280px]:border-b-0 min-[1280px]:border-l-0 min-[1280px]:border-t-0'>
       <div className='flex shrink-0 items-center justify-center pb-1 pt-2 lg:hidden' aria-hidden='true'>
         <div className='bg-[var(--color-text-tertiary)]/35 h-1.5 w-10 rounded-full' />
       </div>
@@ -73,7 +75,7 @@ export const MapDetailFallback = ({ culture }: { culture: FormattedCultureDetail
 
       <div className='bottom-sheet-scroll-region min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5'>
         <CultureDetailPoster culture={culture} priority />
-        <CultureDetailFacts culture={culture} />
+        <CultureDetailFacts culture={culture} detail={getCultureDetailViewModel(culture, locale)} />
 
         {culture.overview && (
           <section className='mt-6 border-t border-[var(--color-detail-divider)] pt-5'>
@@ -139,6 +141,7 @@ export const MapDetailSheetFooter = ({ culture, onOpenExternalLink }: MapDetailS
           ariaLabel={t('행사 공식 홈페이지로 이동', 'Open the official website')}
           onClick={() => onOpenExternalLink(culture.homepageAddress)}
           variant='secondary'
+          className='rounded-[var(--radius-control)]'
         >
           <span>{t('공식 홈페이지', 'Official website')}</span>
           <ExternalLink aria-hidden='true' className='ml-1.5 size-4' strokeWidth={1.8} />
@@ -149,6 +152,8 @@ export const MapDetailSheetFooter = ({ culture, onOpenExternalLink }: MapDetailS
           fullWidth
           ariaLabel={t('예약 웹사이트로 이동', 'Open the booking website')}
           onClick={() => onOpenExternalLink(culture.homepageDetailAddress)}
+          variant='success'
+          className='rounded-[var(--radius-control)]'
         >
           <span>{t('예약하기', 'Book')}</span>
           <ExternalLink aria-hidden='true' className='ml-1.5 size-4' strokeWidth={1.8} />
@@ -209,16 +214,17 @@ export const MapDetailSheetContent = ({
               {formatRegionName(culture.guName, locale)}
             </span>
           )}
-          <span className={`border px-2 py-1 text-sm font-bold ${PRICE_BADGE_CLASS_NAMES[priceTone]}`}>
+          <span className={`rounded-[0.375rem] border px-2 py-1 text-sm font-bold ${PRICE_BADGE_CLASS_NAMES[priceTone]}`}>
             {culture.displayPrice}
           </span>
         </div>
         <Link
           href={href(`/cultures/${culture.id}`)}
-          className='inline-flex shrink-0 items-center gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-2.5 py-1 text-sm font-bold text-[var(--color-brand-primary)] transition hover:bg-[var(--color-surface-chip)] active:scale-95'
+          className='rounded-[var(--radius-control)] inline-flex min-h-11 shrink-0 items-center gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-sm font-bold text-[var(--color-brand-primary)] transition hover:bg-[var(--color-surface-chip)] active:scale-95'
         >
           <span>{t('상세보기', 'Details')}</span>
           <ExternalLink className='size-3' />
+          <DetailNavigationSkeleton />
         </Link>
       </div>
 
@@ -229,6 +235,7 @@ export const MapDetailSheetContent = ({
         imageSrc={imageSrc}
         imageFailed={imageFailed}
         onImageError={onImageError}
+        onSelectImage={onSelectImage}
         priority
       />
 
@@ -240,7 +247,7 @@ export const MapDetailSheetContent = ({
         onAdditionalImageError={onAdditionalImageError}
       />
 
-      <CultureDetailFacts culture={culture} extended />
+      <CultureDetailFacts culture={culture} detail={getCultureDetailViewModel(culture, locale)} />
       <AddToCalendar culture={culture} />
       <MapDetailInformationSections
         culture={culture}

@@ -1,3 +1,5 @@
+import type { FormattedCultureDetail } from '@/types/culture';
+import { getCultureDetailViewModel } from '@/utils/cultureDetailViewModel';
 import { isStreetAddress, splitTextLinks } from '@/utils/cultureUtils';
 import type { CultureListItemDto } from '@/types/culture';
 import {
@@ -179,4 +181,13 @@ test('예매처의 웹 주소만 링크로 나눈다', () => {
   ]);
   assert.deepEqual(splitTextLinks('현장 선착순'), [{ type: 'text', value: '현장 선착순' }]);
   assert.deepEqual(splitTextLinks('javascript:alert(1)'), [{ type: 'text', value: 'javascript:alert(1)' }]);
+});
+
+test('공연장 이름이 시설 이름과 같으면 한 번만 보여준다', () => {
+  const venueOf = (place: string) =>
+    getCultureDetailViewModel({ place, additionalImages: [] } as unknown as FormattedCultureDetail).venueName;
+
+  assert.equal(venueOf('해녀의부엌 (해녀의부엌)'), '해녀의부엌');
+  assert.equal(venueOf('정극장 (구. M시어터) (정극장 (구. M시어터) )'), '정극장 (구. M시어터)');
+  assert.equal(venueOf('스케치홀 (구.소극장 선물 1관)'), '스케치홀 (구.소극장 선물 1관)');
 });
