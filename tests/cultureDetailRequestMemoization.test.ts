@@ -3,14 +3,23 @@ import test from 'node:test';
 
 import type { FormattedCultureDetailLookup } from '../src/server/cultureDetailSeo';
 import { createCachedCultureDetailLookupById } from '../src/server/cultureDetailSeo';
+import type { D1Binding, D1Statement } from '../src/server/runtimeTypes';
 
 test('a repeated culture lookup for the same ID loads runtime dependencies once per request', async () => {
-  const cacheBinding = {
-    get: async () => null,
-    put: async () => undefined,
-  };
   let dependencyLoads = 0;
-  let cacheReads = 0;
+  let d1Reads = 0;
+  const createStatement = (): D1Statement => ({
+    bind: () => createStatement(),
+    run: async () => ({}),
+    all: async () => {
+      d1Reads += 1;
+      return { results: [] };
+    },
+  });
+  const d1Binding: D1Binding = {
+    prepare: () => createStatement(),
+    batch: async statements => statements.map(() => ({})),
+  };
   const requestCache = (load: (id: number) => Promise<FormattedCultureDetailLookup>) => {
     const resultsById = new Map<number, Promise<FormattedCultureDetailLookup>>();
     return (id: number) => {
@@ -24,15 +33,7 @@ test('a repeated culture lookup for the same ID loads runtime dependencies once 
   };
   const lookup = createCachedCultureDetailLookupById(async () => {
     dependencyLoads += 1;
-    return {
-      cache: {
-        ...cacheBinding,
-        get: async () => {
-          cacheReads += 1;
-          return null;
-        },
-      },
-    };
+    return { d1: d1Binding };
   }, requestCache);
 
   const first = lookup(101);
@@ -41,5 +42,5 @@ test('a repeated culture lookup for the same ID loads runtime dependencies once 
 
   assert.equal(first, second);
   assert.equal(dependencyLoads, 1);
-  assert.equal(cacheReads, 1);
+  assert.equal(d1Reads, 1);
 });

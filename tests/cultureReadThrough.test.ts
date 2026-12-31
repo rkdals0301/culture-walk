@@ -1,20 +1,18 @@
-import { getCulturePublicListSnapshot } from '@/services/cultureList';
+import { getCulturePublicListSnapshot, invalidateCultureListMemoryCache } from '@/services/cultureList';
 import { getCulturePublicRead } from '@/services/cultureReadModel';
 import type { D1Binding, D1Statement } from '@/services/cultureSyncTypes';
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { LIST_KEY, SEARCH_KEY, createListItem, createMemoryCache, createStoredList } from './helpers/readModel';
-
-const createD1 = (resolveRows: (query: string) => Array<Record<string, unknown>>) => {
+const createD1 = (resolveRows: (query: string) => Array<Record<string, unknown>> | Promise<Array<Record<string, unknown>>>) => {
   let reads = 0;
   const createStatement = (query: string): D1Statement => ({
     bind: () => createStatement(query),
     run: async () => ({}),
     all: async () => {
       reads += 1;
-      return { results: resolveRows(query) };
+      return { results: await resolveRows(query) };
     },
   });
   const d1: D1Binding = {
@@ -25,7 +23,16 @@ const createD1 = (resolveRows: (query: string) => Array<Record<string, unknown>>
 };
 
 const listRow = {
-  ...createListItem(),
+  id: 101,
+  classification: '축제',
+  guName: '서울 중구',
+  isFree: '무료',
+  lat: 37.56,
+  lng: 126.98,
+  mainImage: 'https://example.com/event.jpg',
+  place: '서울광장',
+  title: '테스트 축제',
+  useFee: '무료',
   startDate: '2099-09-10T00:00:00.000Z',
   endDate: '2099-09-12T00:00:00.000Z',
   programIntroduction: '전통 체험 프로그램',
@@ -50,73 +57,73 @@ const detailRow = {
   detailSyncedAt: '2099-09-01T01:00:00.000Z',
 };
 
-test('a missing list is rebuilt from D1 and published with its search index', async () => {
-  const { cache, store } = createMemoryCache();
-  const { d1 } = createD1(query => (query.includes('FROM cultures') ? [listRow] : []));
+test('public list queries D1 directly, attaches search text on demand, and coalesces concurrent reads', async () => {
+  const { d1, getReads } = createD1(query => (query.includes('FROM cultures') ? [listRow] : []));
 
-  const snapshot = await getCulturePublicListSnapshot({ cache, d1 }, { withSearchText: true });
+  const [first, second, search] = await Promise.all([
+    getCulturePublicListSnapshot({ d1 }),
+    getCulturePublicListSnapshot({ d1 }),
+    getCulturePublicListSnapshot({ d1 }, { withSearchText: true }),
+  ]);
 
-  assert.equal(snapshot?.source, 'd1-read-through');
-  assert.equal(snapshot?.items[0].title, '테스트 축제');
-  assert.match(snapshot?.items[0].searchText ?? '', /대표 축제 소개/);
-  assert.match(snapshot?.items[0].searchText ?? '', /가족 관람객/);
-  // Stored in the form queries are compared in, so a search does not normalize every event again.
-  assert.match(snapshot?.items[0].searchText ?? '', /문화재단 abc/);
-  assert.equal((store.get(LIST_KEY) as { rows: unknown[] }).rows.length, 1);
-  assert.equal((store.get(SEARCH_KEY) as { texts: unknown[] }).texts.length, 1);
+  assert.equal(getReads(), 1);
+  assert.equal(first?.source, 'd1');
+  assert.equal(first?.cachedAt, null);
+  assert.equal(first?.items[0].title, '테스트 축제');
+  assert.equal(first?.items[0].searchText, undefined);
+  assert.equal(second?.items[0].title, '테스트 축제');
+  assert.match(search?.items[0].searchText ?? '', /대표 축제 소개/);
+  assert.match(search?.items[0].searchText ?? '', /가족 관람객/);
+  assert.match(search?.items[0].searchText ?? '', /문화재단 abc/);
 });
 
-test('the list comes from KV without D1, and the search index is read only for a search', async () => {
-  const { cache, reads } = createMemoryCache({
-    [LIST_KEY]: createStoredList([createListItem()]),
-    [SEARCH_KEY]: { cachedAt: '2099-09-10T00:10:00.000Z', texts: [[101, '테스트 축제\n불꽃놀이']] },
-  });
-  const { d1, getReads } = createD1(() => []);
+test('invalidation drops isolate memory so the next list request re-queries D1', async () => {
+  let title = '이전 행사';
+  const { d1, getReads } = createD1(() => [{ ...listRow, title }]);
 
-  const list = await getCulturePublicListSnapshot({ cache, d1 });
-  assert.equal(list?.source, 'kv-read-model');
-  assert.equal(list?.items[0].searchText, undefined);
-  assert.deepEqual(reads, [LIST_KEY]);
+  assert.equal((await getCulturePublicListSnapshot({ d1 }))?.items[0].title, '이전 행사');
+  assert.equal(getReads(), 1);
 
-  const search = await getCulturePublicListSnapshot({ cache, d1 }, { withSearchText: true });
-  assert.equal(search?.items[0].searchText, '테스트 축제\n불꽃놀이');
-  assert.deepEqual(reads, [LIST_KEY, SEARCH_KEY]);
-  assert.equal(getReads(), 0);
+  title = '새 행사';
+  assert.equal((await getCulturePublicListSnapshot({ d1 }))?.items[0].title, '이전 행사');
+  assert.equal(getReads(), 1);
+
+  invalidateCultureListMemoryCache(d1);
+  assert.equal((await getCulturePublicListSnapshot({ d1 }))?.items[0].title, '새 행사');
+  assert.equal(getReads(), 2);
 });
 
-test('a detail is read from D1 without writing a copy to KV', async () => {
-  const { cache, writes } = createMemoryCache({ [LIST_KEY]: createStoredList([createListItem()]) });
+test('empty or failing D1 list reads are not cached in isolate memory', async () => {
+  let ready = false;
+  const { d1, getReads } = createD1(() => (ready ? [listRow] : []));
+
+  assert.equal(await getCulturePublicListSnapshot({ d1 }), null);
+  ready = true;
+  assert.equal((await getCulturePublicListSnapshot({ d1 }))?.items[0].title, '테스트 축제');
+  assert.equal(getReads(), 2);
+});
+
+test('a detail is read directly from D1 by primary key without scanning the list', async () => {
   const { d1, getReads } = createD1(query => (query.includes('detailSourceKey') ? [detailRow] : []));
 
-  const result = await getCulturePublicRead(101, { cache, d1 });
+  const result = await getCulturePublicRead(101, { d1 });
 
   assert.equal(result.source, 'd1');
+  assert.equal(result.available, true);
   assert.equal(result.culture?.overview, '풍부한 행사 소개');
   assert.equal(getReads(), 1);
-  assert.deepEqual(writes, []);
 });
 
-test('D1이 실패하면 목록의 요약 정보로 상세를 보여준다', async () => {
-  const { cache } = createMemoryCache({ [LIST_KEY]: createStoredList([createListItem()]) });
-  const { d1 } = createD1(() => {
+test('a missing detail ID returns available=true and culture=null, while D1 failure returns available=false', async () => {
+  const empty = createD1(() => []);
+  const missingResult = await getCulturePublicRead(999, { d1: empty.d1 });
+  assert.equal(missingResult.culture, null);
+  assert.equal(missingResult.available, true);
+
+  const failing = createD1(() => {
     throw new Error('D1 unavailable');
   });
-
-  const result = await getCulturePublicRead(101, { cache, d1 });
-
-  assert.equal(result.source, 'kv-read-model');
-  assert.equal(result.culture?.title, '테스트 축제');
-});
-
-test('공개 목록에 없는 상세 ID는 목록이 비어 있어도 D1을 읽지 않는다', async () => {
-  for (const items of [[createListItem()], []]) {
-    const { cache } = createMemoryCache({ [LIST_KEY]: createStoredList(items) });
-    const { d1, getReads } = createD1(() => [detailRow]);
-
-    const result = await getCulturePublicRead(999, { cache, d1 });
-
-    assert.equal(result.culture, null);
-    assert.equal(result.readModelAvailable, true);
-    assert.equal(getReads(), 0);
-  }
+  const failedResult = await getCulturePublicRead(101, { d1: failing.d1 });
+  assert.equal(failedResult.culture, null);
+  assert.equal(failedResult.available, false);
 });

@@ -1,4 +1,4 @@
-import type { AiBinding, CultureCacheBinding, D1AllResult, D1Binding, D1Statement } from '@/server/runtimeTypes';
+import type { AiBinding, D1AllResult, D1Binding, D1Statement } from '@/server/runtimeTypes';
 
 interface CloudflareApiError {
   code?: number;
@@ -192,44 +192,6 @@ export const createRemoteD1Binding = (options: {
         results.push(await execute(stmt.sql, stmt.params));
       }
       return results;
-    },
-  };
-};
-
-export const createRemoteKvBinding = (options: {
-  accountId: string;
-  namespaceId: string;
-  apiToken: string;
-}): CultureCacheBinding => {
-  const basePath = `/accounts/${options.accountId}/storage/kv/namespaces/${options.namespaceId}/values`;
-
-  return {
-    async get(key: string, type?: 'json') {
-      const response = await fetch(`${CF_API_BASE}${basePath}/${encodeURIComponent(key)}`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${options.apiToken}` },
-      });
-      if (response.status === 404) return null;
-      if (!response.ok) {
-        throw new Error(`KV GET ${key} failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
-      }
-      return type === 'json' ? response.json() : response.text();
-    },
-    async put(key: string, value: string, putOptions?: { expirationTtl?: number }) {
-      const suffix = putOptions?.expirationTtl
-        ? `?expiration_ttl=${Math.max(60, Math.floor(putOptions.expirationTtl))}`
-        : '';
-      const response = await fetch(`${CF_API_BASE}${basePath}/${encodeURIComponent(key)}${suffix}`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${options.apiToken}`,
-          'Content-Type': 'text/plain; charset=utf-8',
-        },
-        body: value,
-      });
-      if (!response.ok) {
-        throw new Error(`KV PUT ${key} failed (${response.status}): ${(await response.text()).slice(0, 200)}`);
-      }
     },
   };
 };

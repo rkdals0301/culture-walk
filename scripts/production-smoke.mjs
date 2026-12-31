@@ -7,7 +7,7 @@ import { requestUntilCacheHit } from './smoke-cache-warmup.mjs';
 const DEFAULT_BASE_URL = 'https://culturewalk.gangmin.dev';
 const DEFAULT_OUTPUT_DIR = 'test-results/production-smoke';
 const REQUEST_TIMEOUT_MS = 15_000;
-const KNOWN_DATA_SOURCES = new Set(['kv-read-model', 'd1', 'd1-read-through']);
+const KNOWN_DATA_SOURCES = new Set(['d1']);
 
 const baseUrl = new URL(process.env.SMOKE_BASE_URL || DEFAULT_BASE_URL);
 const outputDir = process.env.SMOKE_OUTPUT_DIR || DEFAULT_OUTPUT_DIR;
@@ -21,7 +21,6 @@ const parsePositiveThreshold = value => {
 
 const maxRequestTtfbMs = parsePositiveThreshold(process.env.SMOKE_MAX_REQUEST_TTFB_MS);
 const maxEdgeHitTtfbMs = parsePositiveThreshold(process.env.SMOKE_MAX_EDGE_HIT_TTFB_MS);
-const maxReadModelBytes = parsePositiveThreshold(process.env.SMOKE_MAX_READ_MODEL_BYTES);
 
 const failures = [];
 const warnings = [];
@@ -169,27 +168,13 @@ const run = async () => {
     }
     if (healthBody) {
       if (healthBody.ok !== true) addFailure('health: ok=true가 아닙니다.');
-      if (healthBody.readModel?.available !== true || !(healthBody.readModel?.itemCount > 0)) {
-        addFailure('health: 사용 가능한 KV read model이 없습니다.');
+      if (!(healthBody.itemCount > 0)) {
+        addFailure('health: 공개 가능한 D1 문화행사 데이터가 없습니다.');
       }
       if (requireHealthy && healthBody.status !== 'healthy') {
         addFailure(`health: scheduled smoke는 healthy가 필요하지만 '${healthBody.status}' 입니다. reason=${healthBody.reason || 'unknown'}`);
       } else if (healthBody.status !== 'healthy') {
         addWarning(`health: 현재 상태가 '${healthBody.status}' 입니다. reason=${healthBody.reason || 'unknown'}`);
-      }
-      if (maxReadModelBytes !== null) {
-        const serializedBytes = healthBody.readModel?.serializedBytes;
-        if (typeof serializedBytes === 'number' && serializedBytes > maxReadModelBytes) {
-          addFailure(
-            'health: read model 크기 ' +
-              serializedBytes +
-              ' bytes가 허용 기준 ' +
-              maxReadModelBytes +
-              ' bytes를 초과했습니다.'
-          );
-        } else if (serializedBytes === null || serializedBytes === undefined) {
-          addWarning('health: read model 크기 telemetry를 아직 확인할 수 없습니다.');
-        }
       }
     }
   }
@@ -240,7 +225,6 @@ const run = async () => {
     performanceThresholds: {
       maxRequestTtfbMs,
       maxEdgeHitTtfbMs,
-      maxReadModelBytes,
     },
     status: failures.length > 0 ? 'failed' : warnings.length > 0 ? 'warning' : 'healthy',
     failures,
@@ -273,7 +257,6 @@ const run = async () => {
     `- Require healthy: ${requireHealthy}`,
     `- Max request TTFB: ${maxRequestTtfbMs ?? 'disabled'} ms`,
     `- Max edge HIT TTFB: ${maxEdgeHitTtfbMs ?? 'disabled'} ms`,
-    `- Max read model size: ${maxReadModelBytes ?? 'disabled'} bytes`,
     '',
     '| Check | HTTP | CF Cache | Data source | Age | PoP | TTFB ms | Total ms |',
     '| --- | ---: | --- | --- | ---: | --- | ---: | ---: |',

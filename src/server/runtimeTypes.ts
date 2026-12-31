@@ -11,11 +11,6 @@ export type D1Binding = {
   batch: (statements: D1Statement[]) => Promise<unknown[]>;
 };
 
-export type CultureCacheBinding = {
-  get: (key: string, type?: 'json') => Promise<unknown>;
-  put: (key: string, value: string, options?: { expirationTtl?: number }) => Promise<void>;
-};
-
 export type TelemetryRateLimitBinding = {
   limit: (options: { key: string }) => Promise<{ success: boolean }>;
 };
@@ -27,7 +22,6 @@ export type AiBinding = {
 /** Dependencies that application services receive from a runtime boundary. */
 export interface RuntimeDeps {
   d1?: D1Binding;
-  cache?: CultureCacheBinding;
   telemetryRateLimiter?: TelemetryRateLimitBinding;
   /** Whether each source's API key is set. The keys themselves stay out. */
   sourceKeys?: { seoul: boolean; kopis: boolean };
@@ -43,7 +37,6 @@ export interface RuntimeEnv {
   KOPIS_API_KEY?: string;
   SYNC_TOKEN?: string;
   DB?: D1Binding;
-  CULTURE_CACHE?: CultureCacheBinding;
   CLIENT_TELEMETRY_RATE_LIMITER?: TelemetryRateLimitBinding;
   AI?: AiBinding;
 }

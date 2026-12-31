@@ -2,7 +2,6 @@ import { NewCultureRow } from '@/db/schema';
 import type { RuntimeEnv } from '@/server/runtimeTypes';
 
 export type {
-  CultureCacheBinding,
   D1AllResult,
   D1Binding,
   D1Statement,

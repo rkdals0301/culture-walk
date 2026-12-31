@@ -1,11 +1,5 @@
-import { refreshCultureListSnapshotCache } from '@/services/cultureList';
+import { invalidateCultureListMemoryCache } from '@/services/cultureList';
 import { mapTourApiFestivalToCulture } from '@/services/cultureService';
-import {
-  type CultureSourceSyncStatus,
-  writeCultureSourceSyncStatusCache,
-  writeCultureSyncHealthMetadataCache,
-} from '@/cache/kv';
-import type { RuntimeDeps } from '@/server/runtimeTypes';
 import { logEvent } from '@/server/structuredLog';
 
 import { buildCultureSnapshotQualityReport } from './cultureDataQuality';
@@ -27,7 +21,7 @@ import {
   TourApiRequestOptions,
 } from './cultureSyncTypes';
 
-type SyncCulturesOptions = Pick<RuntimeDeps, 'cache'> & {
+type SyncCulturesOptions = {
   trigger?: string;
   beforeEach?: () => Promise<boolean>;
   beforeApply?: () => Promise<void>;
@@ -83,7 +77,6 @@ export const syncCultures = async (
 
     const preferredRows = [...deduplicatedRows];
     const additionalStats: AdditionalSourceSyncStats[] = [];
-    const sourceStatuses: CultureSourceSyncStatus[] = [];
     for (const source of options.additionalSources ?? []) {
       const synced = await syncAdditionalCultureSource(
         source,
@@ -91,26 +84,12 @@ export const syncCultures = async (
         preferredRows,
         options
       );
-      sourceStatuses.push(synced.status);
       if (!synced.stats) continue;
       preferredRows.push(...synced.rows);
       additionalStats.push(synced.stats);
     }
 
-    // For the status page only, and a failed KV write does not throw.
-    await writeCultureSourceSyncStatusCache(sourceStatuses, options.cache);
-
-    // The D1 snapshot is already authoritative at this point. Cache warming is
-    // best-effort so a temporary quota/network problem must not roll back a
-    // successful synchronization.
-    const publishList = async () => {
-      try {
-        await refreshCultureListSnapshotCache({ d1, cache: options.cache });
-      } catch (error) {
-        console.warn('문화 목록 KV snapshot 게시를 건너뜁니다.', error);
-      }
-    };
-    await publishList();
+    invalidateCultureListMemoryCache(d1);
 
     let refreshedDetailCount = 0;
     try {
@@ -126,7 +105,7 @@ export const syncCultures = async (
       console.warn('TourAPI 상세 캐시 보강을 건너뜁니다.', error);
     }
 
-    if (refreshedDetailCount > 0) await publishList();
+    if (refreshedDetailCount > 0) invalidateCultureListMemoryCache(d1);
 
     if (options.beforeEach && !(await options.beforeEach())) {
       throw new Error(INITIALIZE_LOCK_LEASE_LOST_MESSAGE);
@@ -159,15 +138,6 @@ export const syncCultures = async (
       } catch (error) {
         console.error('동기화 성공 이력 저장에 실패했습니다.', error);
       }
-    }
-
-    const syncCompletedAt = new Date().toISOString();
-    const syncHealthPublished = await writeCultureSyncHealthMetadataCache(
-      { completedAt: syncCompletedAt },
-      options.cache
-    );
-    if (!syncHealthPublished) {
-      logEvent('warn', 'culture.sync_health.publish_failed', { runId, completedAt: syncCompletedAt });
     }
 
     return result;

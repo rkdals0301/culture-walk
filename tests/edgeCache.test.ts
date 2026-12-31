@@ -29,7 +29,7 @@ test('edge cache headers keep browser and Cloudflare freshness windows separate'
     edgeMaxAgeSeconds: 600,
     staleWhileRevalidateSeconds: 1800,
     staleIfErrorSeconds: 86400,
-    source: 'kv-read-model',
+    source: 'd1',
     tags: [CULTURE_EDGE_CACHE_TAGS.all, CULTURE_EDGE_CACHE_TAGS.list],
   });
 
@@ -39,7 +39,7 @@ test('edge cache headers keep browser and Cloudflare freshness windows separate'
     headers['Cloudflare-CDN-Cache-Control'],
     'public, max-age=600, stale-while-revalidate=1800, stale-if-error=86400'
   );
-  assert.equal(headers['X-Culture-Data-Source'], 'kv-read-model');
+  assert.equal(headers['X-Culture-Data-Source'], 'd1');
   assert.equal(headers['Cache-Tag'], 'culture-public-data,culture-list');
 });
 
@@ -111,11 +111,12 @@ test('culture and map detail documents use per-culture cache tags', async () => 
   }
 });
 
-test('public culture cache policy keeps expensive KV-backed routes warm at the edge', () => {
+test('public culture cache policy keeps D1-backed routes warm at the edge', () => {
   assert.equal(CULTURE_CACHE_POLICY.list.edgeMaxAgeSeconds, 21600);
   assert.equal(CULTURE_CACHE_POLICY.feed.edgeMaxAgeSeconds, 21600);
-  assert.equal(CULTURE_CACHE_POLICY.detail.edgeMaxAgeSeconds, 21600);
-  assert.equal(CULTURE_CACHE_POLICY.viewport.edgeMaxAgeSeconds, 7200);
+  assert.equal(CULTURE_CACHE_POLICY.detail.edgeMaxAgeSeconds, 86400);
+  assert.equal(CULTURE_CACHE_POLICY.detail.staleWhileRevalidateSeconds, 86400);
+  assert.equal(CULTURE_CACHE_POLICY.viewport.edgeMaxAgeSeconds, 21600);
   assert.ok(CULTURE_CACHE_POLICY.feed.edgeMaxAgeSeconds > CULTURE_CACHE_POLICY.feed.browserMaxAgeSeconds);
   assert.ok(CULTURE_CACHE_POLICY.detail.edgeMaxAgeSeconds > CULTURE_CACHE_POLICY.detail.browserMaxAgeSeconds);
 });

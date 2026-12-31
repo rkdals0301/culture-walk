@@ -142,12 +142,12 @@ export async function GET(request: Request) {
   }
 
   const readStartedAt = performance.now();
-  const readModel = await getCulturePublicListSnapshot(await getRuntimeDeps(), {
+  const snapshot = await getCulturePublicListSnapshot(await getRuntimeDeps(), {
     withSearchText: Boolean(filters.searchQuery),
   });
   const readDurationMs = performance.now() - readStartedAt;
-  if (readModel) {
-    const snapshotRevision = createCultureFeedSnapshotRevision(readModel.cachedAt, readModel.items);
+  if (snapshot) {
+    const snapshotRevision = createCultureFeedSnapshotRevision(snapshot.cachedAt, snapshot.items);
     if (cursor && cursor.snapshot !== snapshotRevision) {
       return NextResponse.json(
         { error: '문화 목록이 업데이트되어 처음부터 다시 불러옵니다.' },
@@ -156,12 +156,12 @@ export async function GET(request: Request) {
     }
 
     const computeStartedAt = performance.now();
-    const page = buildPageFromSnapshot(readModel.items, filters, cursor, limit, snapshotRevision);
+    const page = buildPageFromSnapshot(snapshot.items, filters, cursor, limit, snapshotRevision);
     const computeDurationMs = performance.now() - computeStartedAt;
     const cacheHeaders =
-      filters.sortMode === 'distance' ? NO_STORE_CACHE_HEADERS : responseHeaders(readModel.source);
+      filters.sortMode === 'distance' ? NO_STORE_CACHE_HEADERS : responseHeaders(snapshot.source);
     const headers = withServerTiming(cacheHeaders, [
-      { name: 'read-model', durationMs: readDurationMs, description: readModel.source },
+      { name: 'list-read', durationMs: readDurationMs, description: snapshot.source },
       { name: 'feed-compute', durationMs: computeDurationMs },
       { name: 'total', durationMs: performance.now() - requestStartedAt },
     ]);
@@ -171,7 +171,7 @@ export async function GET(request: Request) {
       route: 'GET /api/cultures/feed',
       status: 200,
       durationMs,
-      dataSource: readModel.source,
+      dataSource: snapshot.source,
     });
     return NextResponse.json(page, { headers });
   }
@@ -181,13 +181,13 @@ export async function GET(request: Request) {
     route: 'GET /api/cultures/feed',
     status: 503,
     durationMs: performance.now() - requestStartedAt,
-    dataSource: 'kv-read-model-missing',
+    dataSource: 'd1-unavailable',
   });
   return NextResponse.json(
-    { error: '문화 목록 read model이 아직 준비되지 않았습니다. 잠시 후 다시 시도해주세요.' },
+    { error: '문화 목록을 불러올 수 없습니다. 잠시 후 다시 시도해주세요.' },
     {
       status: 503,
-      headers: { ...NO_STORE_CACHE_HEADERS, 'X-Culture-Data-Source': 'kv-read-model-missing' },
+      headers: { ...NO_STORE_CACHE_HEADERS, 'X-Culture-Data-Source': 'd1-unavailable' },
     }
   );
 }

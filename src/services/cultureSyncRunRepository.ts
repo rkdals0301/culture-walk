@@ -12,6 +12,17 @@ export interface CultureSyncRunState {
   completedAt: string | null;
 }
 
+const parseSyncRunRow = (row: Record<string, unknown> | undefined): CultureSyncRunState | null => {
+  const id = toRunId(row?.id);
+  if (!row || id === null || typeof row.status !== 'string') return null;
+  return {
+    id,
+    status: row.status,
+    startedAt: typeof row.startedAt === 'string' ? row.startedAt : null,
+    completedAt: typeof row.completedAt === 'string' ? row.completedAt : null,
+  };
+};
+
 export const readLatestCultureSyncRun = async (d1: D1Binding): Promise<CultureSyncRunState | null> => {
   const result = await d1.prepare(`
     SELECT id, status,
@@ -21,15 +32,20 @@ export const readLatestCultureSyncRun = async (d1: D1Binding): Promise<CultureSy
     ORDER BY id DESC
     LIMIT 1
   `).all();
-  const row = result.results?.[0];
-  const id = toRunId(row?.id);
-  if (!row || id === null || typeof row.status !== 'string') return null;
-  return {
-    id,
-    status: row.status,
-    startedAt: typeof row.startedAt === 'string' ? row.startedAt : null,
-    completedAt: typeof row.completedAt === 'string' ? row.completedAt : null,
-  };
+  return parseSyncRunRow(result.results?.[0]);
+};
+
+export const readLatestSuccessfulCultureSyncRun = async (d1: D1Binding): Promise<CultureSyncRunState | null> => {
+  const result = await d1.prepare(`
+    SELECT id, status,
+           strftime('%Y-%m-%dT%H:%M:%fZ', started_at) AS startedAt,
+           strftime('%Y-%m-%dT%H:%M:%fZ', completed_at) AS completedAt
+    FROM culture_sync_runs
+    WHERE status = 'success'
+    ORDER BY id DESC
+    LIMIT 1
+  `).all();
+  return parseSyncRunRow(result.results?.[0]);
 };
 
 export const createCultureSyncRun = async (d1: D1Binding, trigger: string) => {

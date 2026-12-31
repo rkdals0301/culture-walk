@@ -26,7 +26,7 @@ export const resolveFormattedCultureDetailLookupById = async (
 ): Promise<FormattedCultureDetailLookup> => {
   const result = await getCulturePublicRead(id, deps);
   if (!result.culture) {
-    return result.readModelAvailable ? { status: 'not-found' } : { status: 'unavailable' };
+    return result.available ? { status: 'not-found' } : { status: 'unavailable' };
   }
 
   // Korean pages do not need the English copy in their HTML.

@@ -61,7 +61,6 @@ export async function POST(request: NextRequest) {
           trigger,
           beforeEach: () => heartbeat.renew(),
           beforeApply: heartbeat.ensureHeld,
-          cache: env.CULTURE_CACHE,
           additionalSources: createAdditionalCultureSources(env),
         }
       );

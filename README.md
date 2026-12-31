@@ -59,7 +59,7 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 | **Styling** | Tailwind CSS 3, Sass (SCSS), Framer Motion, Lucide React |
 | **Platform** | Cloudflare Workers, OpenNext (`@opennextjs/cloudflare` 1.21.2) |
 | **Database** | Cloudflare D1 (Serverless SQLite), Drizzle schema and row types |
-| **Caching** | Cloudflare KV (`CULTURE_CACHE`), Cloudflare Workers Cache, Cloudflare Images (`IMAGES`) |
+| **Caching** | Cloudflare Workers Edge Cache, Cloudflare Images (`IMAGES`) |
 | **External APIs** | 공공데이터포털 한국관광공사 TourAPI (KorService2), 카카오 지도 SDK |
 | **Virtualization** | @tanstack/react-virtual |
 | **Testing** | Node.js Test Runner with `tsx` (TypeScript 기반 테스트 러너) |
@@ -291,14 +291,9 @@ E2E 목록 확인은 `npm.cmd run test:e2e -- --list`로 빌드·DB 준비 없�
    ```bash
    npx wrangler d1 create culture-walk-db
    ```
-2. Cloudflare KV 네임스페이스 생성:
-   ```bash
-   npx wrangler kv namespace create CULTURE_CACHE
-   npx wrangler kv namespace create CULTURE_CACHE --preview
-   ```
-3. `wrangler.jsonc` 파일에 생성된 `database_id`와 KV `id`를 반영합니다.
+2. `wrangler.jsonc` 파일에 생성된 `database_id`를 반영합니다.
 
-4. 프로덕션 시크릿(Secret) 등록:
+3. 프로덕션 시크릿(Secret) 등록:
    ```bash
    npx wrangler secret put TOUR_API_KEY
    npx wrangler secret put SEOUL_OPEN_API_KEY
@@ -359,7 +354,7 @@ npm test
 - **Kakao Maps SDK 장애 E2E (`e2e/kakao-failure.spec.ts`)**: SDK 네트워크 실패 시 오류 안내, 재시도 버튼, 지도 내 목록 계속 보기 경로 검증
 - **탐색 상태 보존 (`exploreState.test.ts`, `mapRoute.test.ts`)**: URL 직렬화/역직렬화 및 검색/필터 복원
 - **SEO & 테마 (`jsonLd.test.ts`, `themeTokens.test.ts`)**: JSON-LD 문자열 이스케이프 및 다크모드 대비율
-- **운영 캐시/관측성 (`edgeCache.test.ts`, `serverTiming.test.ts`, `readModelTelemetry.test.ts`)**: Edge cache tag, 상세 문서 캐시, read-model 용량 및 처리시간 계측 검증
+- **운영 캐시/관측성 (`edgeCache.test.ts`, `serverTiming.test.ts`)**: Edge cache tag, 상세 문서 캐시, 처리시간 계측 검증
 
 ---
 

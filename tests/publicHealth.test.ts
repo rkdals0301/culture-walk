@@ -1,93 +1,99 @@
-import { writeCultureSyncHealthMetadataCache, type CultureCacheBinding } from '@/cache/kv';
 import { getPublicHealthReport } from '@/server/publicHealth';
 import { shouldRunScheduledSync } from '@/services/cultureSyncSchedule';
 
-import { createListItem, createStoredList, LIST_KEY } from './helpers/readModel';
+import { createSqliteD1, sqliteTestOptions } from './helpers/sqliteD1';
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const createCache = (seed: Record<string, unknown> = {}) => {
-  const store = new Map(Object.entries(seed));
-  const cache: CultureCacheBinding = {
-    get: async key => store.get(key) ?? null,
-    put: async (key, value) => {
-      store.set(key, JSON.parse(value));
-    },
-  };
+const now = new Date('2026-09-30T12:00:00.000Z');
 
-  return { cache, store };
-};
+test('health는 D1 바인딩이나 활성 행사가 없으면 사용 불가로 응답한다', sqliteTestOptions, async () => {
+  const missing = await getPublicHealthReport({}, now);
+  assert.equal(missing.httpStatus, 503);
+  assert.equal(missing.body.status, 'unavailable');
+  assert.equal(missing.body.reason, 'd1-binding-missing');
 
-const cachedAt = '2026-09-30T11:00:00.000Z';
-const snapshot = createStoredList([createListItem()], cachedAt);
+  const { d1, database } = await createSqliteD1();
+  const empty = await getPublicHealthReport({ d1 }, now);
+  database.close();
 
-test('health는 metadata가 남아도 실제 read model KV가 없으면 사용 불가로 응답한다', async () => {
-  const { cache } = createCache({
-    'cultures:read-model-meta:v1': {
-      cachedAt,
-      itemCount: 1,
-      serializedBytes: 1024,
-    },
-  });
-
-  const report = await getPublicHealthReport({ cache }, new Date('2026-09-30T12:00:00.000Z'));
-
-  assert.equal(report.httpStatus, 503);
-  assert.equal(report.body.status, 'unavailable');
-  assert.equal(report.body.readModel.available, false);
+  assert.equal(empty.httpStatus, 503);
+  assert.equal(empty.body.status, 'unavailable');
+  assert.equal(empty.body.reason, 'catalog-empty');
+  assert.equal(empty.body.itemCount, 0);
 });
 
-test('read model 재게시 시각을 TourAPI 동기화 성공 시각으로 오인하지 않는다', async () => {
-  const { cache } = createCache({
-    [LIST_KEY]: snapshot,
-    'cultures:read-model-meta:v1': {
-      cachedAt,
-      itemCount: 1,
-      serializedBytes: 1024,
-    },
-  });
-  await writeCultureSyncHealthMetadataCache({ completedAt: '2026-09-27T12:00:00.000Z' }, cache);
+test('D1 동기화 이력이 오래되었거나 실패하면 degraded로 응답한다', sqliteTestOptions, async () => {
+  const { d1, database } = await createSqliteD1();
+  database.exec(`
+    INSERT INTO cultures (id, source_key, title, classification, place, lat, lng, start_date, end_date, is_free, use_fee)
+    VALUES (1, 'tourapi:1', '테스트 축제', '축제', '서울광장', 37.56, 126.98, '2026-09-01T00:00:00.000Z', '2099-12-31T00:00:00.000Z', '무료', '무료');
+    INSERT INTO culture_sync_runs (trigger, status, started_at, completed_at)
+    VALUES ('github-actions', 'success', '2026-09-27T11:55:00.000Z', '2026-09-27T12:00:00.000Z');
+  `);
 
-  const report = await getPublicHealthReport({ cache }, new Date('2026-09-30T12:00:00.000Z'));
-  const latestSync = report.body.latestSync;
+  const stale = await getPublicHealthReport({ d1 }, now);
+  assert.equal(stale.httpStatus, 200);
+  assert.equal(stale.body.status, 'degraded');
+  assert.equal(stale.body.reason, 'sync-stale');
+  assert.equal(stale.body.latestSync?.completedAt, '2026-09-27T12:00:00.000Z');
+  assert.equal(stale.body.latestSync?.ageHours, 72);
+  assert.equal(shouldRunScheduledSync(stale.body), true);
 
-  assert.equal(latestSync?.completedAt, '2026-09-27T12:00:00.000Z');
-  assert.equal(latestSync?.ageHours, 72);
-  assert.equal(report.body.status, 'degraded');
-  assert.equal(report.body.reason, 'sync-stale');
-  assert.equal(shouldRunScheduledSync(report.body), true);
+  database.exec(`
+    INSERT INTO culture_sync_runs (trigger, status, started_at, completed_at)
+    VALUES ('github-actions', 'failed', '2026-09-30T11:00:00.000Z', '2026-09-30T11:01:00.000Z');
+  `);
+  const failed = await getPublicHealthReport({ d1 }, now);
+  database.close();
+
+  assert.equal(failed.httpStatus, 200);
+  assert.equal(failed.body.status, 'degraded');
+  assert.equal(failed.body.reason, 'sync-failed');
+  assert.equal(shouldRunScheduledSync(failed.body), true);
 });
 
-test('sync health metadata가 아직 없는 기존 설치는 fresh snapshot 시각으로 health를 이어간다', async () => {
-  const { cache } = createCache({
-    [LIST_KEY]: snapshot,
-    'cultures:read-model-meta:v1': {
-      cachedAt,
-      itemCount: 1,
-      serializedBytes: 1024,
-    },
-  });
+test('D1에 활성 행사와 최신 동기화 이력이 있으면 healthy로 응답한다', sqliteTestOptions, async () => {
+  const { d1, database } = await createSqliteD1();
+  database.exec(`
+    INSERT INTO cultures (id, source_key, title, classification, place, lat, lng, start_date, end_date, is_free, use_fee)
+    VALUES (1, 'tourapi:1', '테스트 축제', '축제', '서울광장', 37.56, 126.98, '2026-09-01T00:00:00.000Z', '2099-12-31T00:00:00.000Z', '무료', '무료');
+    INSERT INTO culture_sync_runs (trigger, status, started_at, completed_at)
+    VALUES ('github-actions', 'success', '2026-09-30T10:55:00.000Z', '2026-09-30T11:00:00.000Z');
+    INSERT INTO culture_accessibility_days (day, synced_at)
+    VALUES ('2026-09-30', '2026-09-30T11:05:00.000Z');
+    INSERT INTO culture_accessibility (source_key, basis, place_name, source_version, fields_json, updated_at)
+    VALUES ('tourapi:1', 'venue', '서울광장', 'v1', '{"elevator":"있음"}', '2026-09-30T11:05:00.000Z');
+  `);
 
-  const report = await getPublicHealthReport({ cache }, new Date('2026-09-30T12:00:00.000Z'));
+  const report = await getPublicHealthReport({ d1 }, now);
+  database.close();
 
+  assert.equal(report.httpStatus, 200);
   assert.equal(report.body.status, 'healthy');
   assert.equal(report.body.reason, null);
-  assert.equal(report.body.latestSync?.completedAt, cachedAt);
+  assert.equal(report.body.servingSource, 'd1');
+  assert.equal(report.body.databaseStatus, 'connected');
+  assert.equal(report.body.itemCount, 1);
+  assert.equal(report.body.lastSyncedAt, '2026-09-30T11:00:00.000Z');
   assert.equal(report.body.latestSync?.ageHours, 1);
+  assert.deepEqual(report.body.accessibilitySync, {
+    checkedAt: '2026-09-30T11:05:00.000Z',
+    matchedEvents: 0,
+    matchedVenues: 1,
+  });
 });
 
-test('성공한 TourAPI snapshot 처리 뒤에만 복구 cron용 sync freshness를 기록한다', async () => {
+test('성공한 TourAPI snapshot 처리 뒤에만 동기화 성공 이력을 기록한다', async () => {
   const syncServicePath = fileURLToPath(new URL('../src/services/cultureSyncService.ts', import.meta.url));
   const source = await readFile(syncServicePath, 'utf8');
   const applyIndex = source.indexOf('await reconcileCultureSnapshot(');
   const completedIndex = source.indexOf('await completeCultureSyncRun(');
-  const healthWriteIndex = source.indexOf('writeCultureSyncHealthMetadataCache(');
-  const returnIndex = source.indexOf('return result;', healthWriteIndex);
+  const returnIndex = source.indexOf('return result;', completedIndex);
 
   assert.ok(applyIndex >= 0 && completedIndex > applyIndex);
-  assert.ok(healthWriteIndex > completedIndex && returnIndex > healthWriteIndex);
-  assert.match(source.slice(healthWriteIndex, returnIndex), /syncHealthPublished/);
+  assert.ok(returnIndex > completedIndex);
 });

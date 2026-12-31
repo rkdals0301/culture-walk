@@ -1,9 +1,9 @@
-import { createListItem, createStoredList, LIST_KEY } from './helpers/readModel';
-
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+
+import type { D1Binding, D1Statement } from '@/services/cultureSyncTypes';
 
 import {
   createCultureDetailMetadata,
@@ -129,25 +129,45 @@ test('유효한 문화 ID만 SEO 상세 조회에 사용한다', () => {
   assert.equal(parseCultureId('101abc'), null);
 });
 
-test('read model이 없을 때 상세 lookup은 실제 404 대신 일시적 unavailable을 반환한다', async () => {
-  const lookup = await resolveFormattedCultureDetailLookupById(101, {
-    cache: {
-      get: async () => null,
-      put: async () => undefined,
-    },
-  });
+const createEmptyD1 = (): D1Binding => {
+  const statement: D1Statement = {
+    bind: () => statement,
+    run: async () => ({}),
+    all: async () => ({ results: [] }),
+  };
+  return {
+    prepare: () => statement,
+    batch: async statements => statements.map(() => ({})),
+  };
+};
 
-  assert.deepEqual(lookup, { status: 'unavailable' });
+const createFailingD1 = (): D1Binding => {
+  const statement: D1Statement = {
+    bind: () => statement,
+    run: async () => {
+      throw new Error('D1 unavailable');
+    },
+    all: async () => {
+      throw new Error('D1 unavailable');
+    },
+  };
+  return {
+    prepare: () => statement,
+    batch: async () => {
+      throw new Error('D1 unavailable');
+    },
+  };
+};
+
+test('D1이 없거나 오류가 나면 상세 lookup은 실제 404 대신 일시적 unavailable을 반환한다', async () => {
+  assert.deepEqual(await resolveFormattedCultureDetailLookupById(101, {}), { status: 'unavailable' });
+  assert.deepEqual(await resolveFormattedCultureDetailLookupById(101, { d1: createFailingD1() }), {
+    status: 'unavailable',
+  });
 });
 
-test('read model에서 빠진 ID는 unavailable이 아닌 실제 not found로 구분한다', async () => {
-  const lookup = await resolveFormattedCultureDetailLookupById(101, {
-    cache: {
-      get: async key =>
-        key === LIST_KEY ? createStoredList([createListItem({ id: 202 })]) : null,
-      put: async () => undefined,
-    },
-  });
+test('D1에 없는 ID는 unavailable이 아닌 실제 not found로 구분한다', async () => {
+  const lookup = await resolveFormattedCultureDetailLookupById(101, { d1: createEmptyD1() });
 
   assert.deepEqual(lookup, { status: 'not-found' });
 });

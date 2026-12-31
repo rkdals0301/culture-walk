@@ -60,15 +60,6 @@
     "SITE_URL": "https://culturewalk.gangmin.dev",
     "TOUR_API_BASE_URL": "https://apis.data.go.kr/B551011/KorService2"
   },
-  "kv_namespaces": [
-    {
-      "binding": "CULTURE_CACHE",
-      "id": "5a421575aa4b4466bc15c461152e2b04",
-      // Local development uses the local KV emulator. Production deployments
-      // still use the namespace identified by `id`.
-      "remote": false
-    }
-  ],
   "d1_databases": [
     {
       "binding": "DB",

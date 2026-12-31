@@ -1,4 +1,3 @@
-import { writeCultureAccessibilitySyncStatusCache } from '@/cache/kv';
 import type { RuntimeEnv } from '@/server/runtimeTypes';
 import {
   describeAccessibilitySyncError,
@@ -7,7 +6,6 @@ import {
 } from '@/services/cultureAccessibilitySync';
 import { createAdditionalCultureSources } from '@/services/cultureAdditionalSources';
 import { hasPendingEnglishWork, syncCultureEnglish } from '@/services/cultureEnglishSync';
-import { refreshCultureListSnapshotCache } from '@/services/cultureList';
 import {
   hasStaleCachedTourApiDetails,
   refreshStaleCachedTourApiDetails,
@@ -22,13 +20,11 @@ import {
 import {
   createRemoteAiBinding,
   createRemoteD1Binding,
-  createRemoteKvBinding,
   purgeCloudflareHostCache,
 } from './lib/cloudflare-rest';
 
 const DEFAULT_ACCOUNT_ID = 'b8834ef3e605aca12732c948c4719e63';
 const DEFAULT_D1_DATABASE_ID = 'eeb25c40-46ce-46ff-8b13-46ea719ea6a6';
-const DEFAULT_KV_NAMESPACE_ID = '5a421575aa4b4466bc15c461152e2b04';
 const DEFAULT_APP_BASE_URL = 'https://culturewalk.gangmin.dev';
 
 const SNAPSHOT_MAX_ATTEMPTS = 3;
@@ -55,14 +51,12 @@ const main = async () => {
   const tourApiKey = requireEnv('TOUR_API_KEY');
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim() || DEFAULT_ACCOUNT_ID;
   const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID?.trim() || DEFAULT_D1_DATABASE_ID;
-  const namespaceId = process.env.CLOUDFLARE_KV_NAMESPACE_ID?.trim() || DEFAULT_KV_NAMESPACE_ID;
   const zoneId = process.env.CLOUDFLARE_ZONE_ID?.trim() || '';
   const appBaseUrl = process.env.APP_BASE_URL?.trim() || DEFAULT_APP_BASE_URL;
   const tourApiBaseUrl = process.env.TOUR_API_BASE_URL?.trim() || TOUR_API_BASE_URL;
   const enableAi = process.env.ENABLE_WORKERS_AI === 'true';
 
   const d1 = createRemoteD1Binding({ accountId, databaseId, apiToken });
-  const cache = createRemoteKvBinding({ accountId, namespaceId, apiToken });
   const ai = enableAi ? createRemoteAiBinding({ accountId, apiToken }) : undefined;
 
   const env: RuntimeEnv = {
@@ -73,7 +67,6 @@ const main = async () => {
     SEOUL_OPEN_API_KEY: process.env.SEOUL_OPEN_API_KEY?.trim() || undefined,
     KOPIS_API_KEY: process.env.KOPIS_API_KEY?.trim() || undefined,
     DB: d1,
-    CULTURE_CACHE: cache,
     AI: ai,
   };
   const additionalSources = createAdditionalCultureSources(env);
@@ -89,7 +82,6 @@ const main = async () => {
       try {
         result = await syncCultures({ baseUrl: tourApiBaseUrl, serviceKey: tourApiKey }, d1, {
           trigger: 'github-actions',
-          cache,
           additionalSources,
           requestOptions: {
             requestTimeoutMs: SNAPSHOT_REQUEST_TIMEOUT_MS,
@@ -119,8 +111,6 @@ const main = async () => {
     );
   }
 
-  let enrichmentChanged = 0;
-
   if (mode === 'all' || mode === 'enrich') {
     if (await hasStaleCachedTourApiDetails(d1)) {
       const detailResult = await refreshStaleCachedTourApiDetails(
@@ -128,7 +118,6 @@ const main = async () => {
         d1,
         { additionalSources }
       );
-      enrichmentChanged += detailResult.refreshedCultureIds.length;
       console.log(`[culture-walk-sync] detail refresh ok: refreshed=${detailResult.refreshed}`);
     }
 
@@ -138,7 +127,6 @@ const main = async () => {
           official: { baseUrl: TOUR_API_ENGLISH_BASE_URL, serviceKey: tourApiKey },
           ai,
         });
-        enrichmentChanged += english.changedCultureIds.length;
         console.log(`[culture-walk-sync] english sync ok: changed=${english.changedCultureIds.length}`);
       }
     } catch (error) {
@@ -147,18 +135,9 @@ const main = async () => {
 
     try {
       if (await hasPendingAccessibilityWork(d1)) {
-        const { changedCultureIds, complete, ...summary } = await syncCultureAccessibility(d1, {
+        const { changedCultureIds, complete } = await syncCultureAccessibility(d1, {
           source: { baseUrl: TOUR_API_ACCESSIBILITY_BASE_URL, serviceKey: tourApiKey },
         });
-        enrichmentChanged += changedCultureIds.length;
-        await writeCultureAccessibilitySyncStatusCache(
-          {
-            checkedAt: new Date().toISOString(),
-            outcome: complete ? 'completed' : 'incomplete',
-            ...summary,
-          },
-          cache
-        );
         console.log(
           `[culture-walk-sync] accessibility sync ok: complete=${complete}, changed=${changedCultureIds.length}`
         );
@@ -166,22 +145,6 @@ const main = async () => {
     } catch (error) {
       const reason = describeAccessibilitySyncError(error);
       console.warn('[culture-walk-sync] accessibility sync skipped:', reason);
-      await writeCultureAccessibilitySyncStatusCache(
-        {
-          checkedAt: new Date().toISOString(),
-          outcome: 'failed',
-          reason,
-          places: 0,
-          matchedEvents: 0,
-          matchedVenues: 0,
-        },
-        cache
-      );
-    }
-
-    if (enrichmentChanged > 0) {
-      const published = await refreshCultureListSnapshotCache({ d1, cache });
-      console.log(`[culture-walk-sync] republished KV read model: published=${published.published}`);
     }
   }
 

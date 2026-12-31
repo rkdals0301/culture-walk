@@ -6,10 +6,10 @@ import { createServerTimingHeader, withServerTiming } from '../src/server/server
 test('server timing serializes bounded duration metrics safely', () => {
   assert.equal(
     createServerTimingHeader([
-      { name: 'read model', durationMs: 12.345, description: 'kv-read-model' },
+      { name: 'list read', durationMs: 12.345, description: 'd1' },
       { name: 'total', durationMs: 20 },
     ]),
-    'read-model;dur=12.3;desc="kv-read-model", total;dur=20'
+    'list-read;dur=12.3;desc="d1", total;dur=20'
   );
 });
 

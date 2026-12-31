@@ -31,7 +31,6 @@ try {
     SMOKE_REQUIRE_HEALTHY: 'true',
     SMOKE_MAX_REQUEST_TTFB_MS: '3000',
     SMOKE_MAX_EDGE_HIT_TTFB_MS: '500',
-    SMOKE_MAX_READ_MODEL_BYTES: '4000000',
   });
 } catch {
   stop('배포는 됐지만 운영 확인에 실패했습니다. 원인을 보고, 필요하면 `npx wrangler rollback`으로 되돌리세요.');
