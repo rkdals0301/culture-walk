@@ -119,9 +119,11 @@ test('피드 API 응답 오류 후 다시 시도로 정상 상태를 복구한�
   await expect(page.getByText('행사 정보를 불러오지 못했습니다')).toHaveCount(0);
 });
 
-test('테마 선택은 새로고침 뒤에도 유지된다', async ({ page }) => {
+test('테마 선택은 새로고침 뒤에도 유지된다', async ({ page }, testInfo) => {
+  const isMobile = Boolean(testInfo.project.use.isMobile);
   await gotoApp(page, '/');
-  const darkModeButton = page.getByRole('button', { name: '다크모드로 전환' });
+  if (isMobile) await page.getByRole('button', { name: '사이드메뉴 열기' }).click();
+  const darkModeButton = page.getByRole('button', { name: isMobile ? '다크 모드' : '다크모드로 전환' });
   await expect(darkModeButton).toBeVisible();
   await darkModeButton.click();
   await expect(page.locator('html')).toHaveClass(/dark/);
@@ -129,5 +131,10 @@ test('테마 선택은 새로고침 뒤에도 유지된다', async ({ page }) =>
   await page.reload();
   await waitForAppHydration(page);
   await expect(page.locator('html')).toHaveClass(/dark/);
-  await expect(page.getByRole('button', { name: '라이트모드로 전환' })).toBeVisible();
+  if (isMobile) {
+    await page.getByRole('button', { name: '사이드메뉴 열기' }).click();
+    await expect(page.getByRole('button', { name: '다크 모드' })).toHaveAttribute('aria-pressed', 'true');
+  } else {
+    await expect(page.getByRole('button', { name: '라이트모드로 전환' })).toBeVisible();
+  }
 });

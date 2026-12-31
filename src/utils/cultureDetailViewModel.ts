@@ -22,9 +22,12 @@ export const getCultureDetailViewModel = (culture: FormattedCultureDetail, local
 
   const priceTone = getCulturePriceTone(culture);
   const timing = getCultureTiming(culture);
-  const venueName = hasMeaningfulCultureValue(culture.place)
-    ? normalizeCultureContent(culture.place)
-    : normalizeCultureContent(culture.guName);
+  // Performance sources write "facility (hall)", repeating the name when the two are the same.
+  const venueName = (
+    hasMeaningfulCultureValue(culture.place)
+      ? normalizeCultureContent(culture.place)
+      : normalizeCultureContent(culture.guName)
+  ).replace(/^(.+?) \(\1\s*\)$/, '$1');
   const guide = hasMeaningfulCultureValue(culture.placeInformation) ? culture.placeInformation : '';
   const registeredGuide = normalizeCultureContent(culture.original?.placeInformation ?? culture.placeInformation);
   const registeredAddress = hasMeaningfulCultureValue(culture.address) ? normalizeCultureContent(culture.address) : '';

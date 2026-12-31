@@ -66,8 +66,13 @@ test('지도 cluster부터 상세 확인과 목록 복귀까지 탐색 상태를
     await page.getByRole('button', { name: '목록 접고 지도 보기', exact: true }).click();
   }
 
-  const themeToggle = page.getByRole('button', { name: '다크모드로 전환' });
-  await themeToggle.click();
+  if (isMobile) {
+    await page.getByRole('button', { name: '사이드메뉴 열기' }).click();
+    await page.getByRole('button', { name: '다크 모드' }).click();
+    await page.getByRole('button', { name: '사이드메뉴 닫기' }).click();
+  } else {
+    await page.getByRole('button', { name: '다크모드로 전환' }).click();
+  }
   await expect(page.locator('html')).toHaveClass(/dark/);
 
   const marker = page.locator('.cw-map-marker[data-title="문화산책 테스트 공연"]');

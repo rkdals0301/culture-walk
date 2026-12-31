@@ -160,8 +160,10 @@ const nextConfig = {
   },
 };
 
-export default phase => {
+const createConfig = phase => {
   if (phase === PHASE_DEVELOPMENT_SERVER) initOpenNextCloudflareForDev();
 
   return nextConfig;
 };
+
+export default createConfig;

@@ -3,6 +3,7 @@
 import GoogleAdSlot from '@/components/Ads/GoogleAdSlot';
 import Button from '@/components/Common/Button';
 import CultureCategoryBadge from '@/components/Common/CultureCategoryBadge';
+import DetailNavigationSkeleton from '@/components/Common/DetailNavigationSkeleton';
 import SaveCultureButton from '@/components/Common/SaveCultureButton';
 import AddToCalendar from '@/components/CultureDetail/AddToCalendar';
 import EnglishSourceNote from '@/components/CultureDetail/EnglishSourceNote';
@@ -215,10 +216,11 @@ export const MapDetailSheetContent = ({
         </div>
         <Link
           href={href(`/cultures/${culture.id}`)}
-          className='inline-flex shrink-0 items-center gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-2.5 py-1 text-sm font-bold text-[var(--color-brand-primary)] transition hover:bg-[var(--color-surface-chip)] active:scale-95'
+          className='inline-flex min-h-11 shrink-0 items-center gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3 text-sm font-bold text-[var(--color-brand-primary)] transition hover:bg-[var(--color-surface-chip)] active:scale-95'
         >
           <span>{t('상세보기', 'Details')}</span>
           <ExternalLink className='size-3' />
+          <DetailNavigationSkeleton />
         </Link>
       </div>
 
@@ -229,6 +231,7 @@ export const MapDetailSheetContent = ({
         imageSrc={imageSrc}
         imageFailed={imageFailed}
         onImageError={onImageError}
+        onSelectImage={onSelectImage}
         priority
       />
 

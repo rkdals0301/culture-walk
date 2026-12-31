@@ -36,7 +36,7 @@ const MapSearchField = ({ id, value, onChange, compact = false }: MapSearchField
         autoComplete='off'
         spellCheck={false}
         enterKeyHint='search'
-        className='min-w-0 flex-1 bg-transparent text-base font-medium placeholder:text-[var(--color-text-tertiary)] lg:text-sm focus:outline-none'
+        className='min-w-0 flex-1 self-stretch bg-transparent text-base font-medium placeholder:text-[var(--color-text-tertiary)] lg:text-sm focus:outline-none'
       />
       {value && (
         <button

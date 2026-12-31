@@ -1,6 +1,8 @@
 'use client';
 
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
+import DetailNavigationSkeleton from '@/components/Common/DetailNavigationSkeleton';
+import PosterImage from '@/components/Common/PosterImage';
 import SaveCultureButton from '@/components/Common/SaveCultureButton';
 import { formatClassification, formatRegionName } from '@/i18n/koreanNames';
 import { useI18n } from '@/i18n/useI18n';
@@ -12,7 +14,6 @@ import { GeoPoint, calculateDistanceMeters, formatDistance } from '@/utils/geo';
 
 import React, { useMemo, useState } from 'react';
 
-import Image from 'next/image';
 import Link from 'next/link';
 
 import clsx from 'clsx';
@@ -93,17 +94,16 @@ const FeedCultureCard = ({
       >
         <div className='walk-art relative aspect-[1/1.41] w-full overflow-hidden bg-[var(--color-surface-chip)]'>
           {hasCultureImage ? (
-            <Image
+            <PosterImage
               src={imgSrc}
               alt=''
               aria-hidden='true'
-              fill
+              fit='smart'
               sizes={ticket ? '112px' : FEED_IMAGE_SIZES}
               quality={FEED_IMAGE_QUALITY}
               loading={isAboveFold ? 'eager' : 'lazy'}
               fetchPriority={isLcpCandidate ? 'high' : 'auto'}
               onError={() => setImageFailed(true)}
-              className='object-contain'
             />
           ) : (
             <CultureImageFallback
@@ -131,6 +131,7 @@ const FeedCultureCard = ({
             <span className='shrink-0'>· {shortPeriodLabel}</span>
           </p>
         </div>
+        <DetailNavigationSkeleton />
       </Link>
       {/* Mirrors the poster box so the button stays outside the link. */}
       <div className='walk-save pointer-events-none absolute inset-x-0 top-0 aspect-[1/1.41]'>

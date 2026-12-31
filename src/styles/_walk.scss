@@ -1,6 +1,11 @@
 .walk-mark { width: 1.25em; height: 1.25em; flex: none; color: var(--color-accent-primary); }
 .walk-wordmark { display: inline-flex; gap: .32em; align-items: center; white-space: nowrap; font-weight: 900; letter-spacing: -.055em; }
 .walk-bar { box-shadow: 0 1px var(--color-divider); }
+.walk-drawer {
+  border-radius: 1.5rem 0 0 1.5rem;
+  /* Only while open, so the shadow of the parked drawer does not show at the screen edge. */
+  &[aria-hidden=false] { box-shadow: -.75rem 0 2rem #0000002e; }
+}
 .walk-dock {
   position: relative;
   z-index: 40;
@@ -121,6 +126,11 @@
     padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
   }
   header { display: flex; align-items: center; justify-content: space-between; }
+  @media (max-width: 767px) {
+    /* The grip shows that the sheet can be pulled down. */
+    header { position: relative; touch-action: none; }
+    header::before { content: ''; position: absolute; top: -.625rem; left: 50%; width: 2.5rem; height: .25rem; translate: -50%; border-radius: 999px; background: var(--color-border-primary); }
+  }
   h2 { font-size: 1.25rem; font-weight: 800; }
   button { min-height: 2.75rem; min-width: 2.75rem; display: grid; place-items: center; }
   button[type=submit] {
@@ -183,6 +193,56 @@
   border-radius: var(--radius-control);
 }
 .walk-art { border-radius: var(--radius-panel); }
+/* Loading placeholder: a highlight sweeping across the surface chip. */
+.walk-skeleton {
+  display: block;
+  background:
+    linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--color-text-primary) 8%, transparent) 50%, transparent 65%)
+    var(--color-surface-chip);
+  background-size: 250% 100%;
+  animation: walk-shimmer 1.4s linear infinite;
+}
+.walk-on-dark .walk-skeleton { background-color: #ffffff14; }
+.walk-bone { border-radius: .375rem; }
+@keyframes walk-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walk-skeleton { animation: none; }
+}
+/* Stands in for the event page while it is being prepared; quick loads never show it. */
+.walk-page-skeleton {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--color-bg-primary);
+  animation: walk-appear 160ms ease-out 120ms both;
+}
+@keyframes walk-appear {
+  from { opacity: 0; }
+}
+.walk-swipe {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  &:focus-visible { outline: 2px solid var(--color-focus-ring); outline-offset: -2px; }
+}
+/* Vertical drags stay with the page script, which closes the full-screen viewer. */
+.walk-swipe-full { touch-action: pan-x pinch-zoom; }
+.walk-slide {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  overflow: hidden;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
 .feed-tools > button, .feed-tools > a { border-radius: 999px; }
 .walk-badge {
   border-radius: .375rem;

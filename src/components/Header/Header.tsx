@@ -73,8 +73,11 @@ const Header = () => {
           })}
         </nav>
         <div className='flex shrink-0 items-center' data-keeps-detail-open>
-          <LanguageLink />
-          <ThemeToggleButton />
+          {/* Phones keep these in the side menu. */}
+          <div className='hidden lg:flex'>
+            <LanguageLink />
+            <ThemeToggleButton />
+          </div>
           <IconButton
             icon={<SideMenuIcon />}
             ariaLabel={t('사이드메뉴 열기', 'Open menu')}

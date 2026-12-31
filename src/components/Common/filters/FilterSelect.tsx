@@ -1,5 +1,6 @@
 'use client';
 
+import { useSwipeDismiss } from '@/hooks/useSwipeDismiss';
 import { useI18n } from '@/i18n/useI18n';
 
 import { useId, useRef, useState } from 'react';
@@ -25,6 +26,10 @@ export const FilterSelect = ({
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(value);
   const [open, setOpen] = useState(false);
+  // Only the bottom sheet on phones can be pulled down; wider screens show a popover.
+  const swipeToClose = useSwipeDismiss('y', () => {
+    if (window.matchMedia('(max-width: 767px)').matches) dialog.current?.close();
+  }, dialog);
   const selected = options.find(option => option.value === value)?.label ?? value;
 
   return (
@@ -66,7 +71,7 @@ export const FilterSelect = ({
           dialog.current?.close();
           if (draft !== value) onChange(draft);
         }}>
-          <header>
+          <header {...swipeToClose}>
             <h2 id={id}>{label}</h2>
             <button type='button' aria-label={t('닫기', 'Close')} onClick={() => dialog.current?.close()}>
               <X size={22} />

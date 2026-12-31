@@ -72,9 +72,18 @@ const SavedCulturesView = () => {
           </p>
 
           {!isMounted ? (
-            <p role='status' className='py-16 text-center text-sm text-[var(--color-text-secondary)]'>
-              {t('찜한 행사를 불러오는 중입니다.', 'Loading your saved events.')}
-            </p>
+            <div role='status' className='ticket-list mt-10'>
+              <span className='sr-only'>{t('찜한 행사를 불러오는 중입니다.', 'Loading your saved events.')}</span>
+              {[0, 1, 2].map(index => (
+                <div key={index} aria-hidden='true' className='walk-ticket flex items-center overflow-hidden'>
+                  <div className='walk-art walk-skeleton aspect-[1/1.41]' />
+                  <div className='walk-caption flex-1 space-y-2 self-stretch'>
+                    <div className='walk-skeleton walk-bone h-4 w-4/5' />
+                    <div className='walk-skeleton walk-bone h-3 w-3/5' />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : savedCultures.length === 0 ? (
             <div className='mt-6 sm:mt-8'>
               <PosterNotice

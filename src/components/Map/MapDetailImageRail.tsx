@@ -1,10 +1,9 @@
 'use client';
 
 import CultureImageFallback from '@/components/Common/CultureImageFallback';
+import PosterImage from '@/components/Common/PosterImage';
 import { useI18n } from '@/i18n/useI18n';
 import type { FormattedCultureDetail } from '@/types/culture';
-
-import Image from 'next/image';
 
 interface MapDetailImageRailProps {
   culture: FormattedCultureDetail;
@@ -40,12 +39,10 @@ export const MapDetailImageRail = ({
           aria-pressed={imageSrc === image.url}
         >
           {typeof image.thumbnailUrl === 'string' && image.thumbnailUrl.trim() && !failedAdditionalImages[image.url] ? (
-            <Image
+            <PosterImage
               src={image.thumbnailUrl}
               alt=''
-              fill
               sizes='72px'
-              className='object-cover'
               onError={() => onAdditionalImageError(image.url)}
             />
           ) : (
