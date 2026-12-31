@@ -1,6 +1,6 @@
 import { expect, gotoApp, test } from './support/test';
 
-test('행사 제목은 모바일에서 포스터 위에 있고 확대창은 닫기 버튼에 포커스를 맞춘다', async ({ page }, testInfo) => {
+test('모바일 상세는 포스터 아래에 제목을 두고 확대창은 닫기 버튼에 포커스를 맞춘다', async ({ page }, testInfo) => {
   if (testInfo.project.use.isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await gotoApp(page, '/cultures/101');
 
@@ -9,7 +9,9 @@ test('행사 제목은 모바일에서 포스터 위에 있고 확대창은 닫�
     const poster = await page.getByRole('img', { name: '문화산책 테스트 공연', exact: true }).boundingBox();
     expect(heading).not.toBeNull();
     expect(poster).not.toBeNull();
-    expect(heading!.y + heading!.height).toBeLessThan(poster!.y);
+    expect(poster!.y + poster!.height).toBeLessThan(heading!.y);
+    // The title is still on the first screen of the smallest phone.
+    expect(heading!.y).toBeLessThan(568);
   }
 
   await page.getByRole('button', { name: '포스터 크게 보기' }).click();

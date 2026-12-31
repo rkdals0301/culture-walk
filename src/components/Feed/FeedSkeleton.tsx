@@ -14,7 +14,7 @@ const FeedSkeleton = ({ count = 10 }: FeedSkeletonProps) => {
     <div className='poster-wall' aria-label={t('행사 정보를 불러오는 중입니다', 'Loading events')} aria-busy='true'>
       {Array.from({ length: count }).map((_, index) => (
         <div key={index} className='relative animate-pulse'>
-          <div className='aspect-[1/1.41] w-full bg-[var(--color-surface-chip)]' />
+          <div className='aspect-[1/1.41] w-full rounded-[var(--radius-panel)] bg-[var(--color-surface-chip)]' />
           <div className='mt-3 h-4 w-4/5 bg-[var(--color-surface-chip)]' />
           <div className='mt-2 h-3 w-3/5 bg-[var(--color-surface-chip)]' />
         </div>

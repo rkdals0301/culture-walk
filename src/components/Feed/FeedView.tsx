@@ -213,11 +213,11 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
         />
       </div>
 
-      <div className='relative z-40 shrink-0'>
+      <div className='pointer-events-none absolute inset-x-0 bottom-0 z-40'>
         <ScrollToTopButton
           visible={showScrollTop}
           onClick={handleScrollToTop}
-          className='absolute bottom-full right-4 mb-4 sm:right-6 lg:bottom-6 lg:mb-0'
+          className='absolute bottom-full right-4 mb-1 rounded-full sm:right-6 lg:bottom-6 lg:mb-0'
         />
         <BottomTabs active='feed' />
       </div>

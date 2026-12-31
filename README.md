@@ -34,7 +34,7 @@ Next.js 16 App Router, Cloudflare Workers, Cloudflare D1(SQLite), Cloudflare KV�
 - **구조화 데이터 (JSON-LD)**: 검색엔진 크롤러를 위한 Schema.org `Event`, `WebSite`, `Organization` 구조화 데이터 내장
 - **사이트맵 자동 생성**: `/sitemap.xml`을 통한 전체 행사 페이지 색인 지원
 - **다크 모드 / 라이트 모드**: 프로젝트 전용 `ThemeProvider`가 light/dark/system 선택과 OS 테마 변경, `localStorage` 동기화를 관리합니다. 지도 캔버스는 다크 모드에서 별도 명도 보정을 적용합니다.
-- **자체 호스팅 한글 폰트**: 본문용 Wanted Sans Variable과 포스터 제목용 Gasoek One을 `/public/assets/fonts`에서 직접 제공해 런타임 외부 CDN 의존성을 제거했습니다.
+- **자체 호스팅 한글 폰트**: Pretendard Variable을 `/public/assets/fonts`에서 직접 제공해 런타임 외부 CDN 의존성을 제거했습니다.
 - **접근성(A11y)**: 다이얼로그 포커스 트랩(`useDialogFocusTrap`), WAI-ARIA 속성 준수 및 키보드 네비게이션 대응
 
 ### 4. 고신뢰성 데이터 동기화 엔진

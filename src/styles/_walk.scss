@@ -1,44 +1,85 @@
 .walk-mark { width: 1.25em; height: 1.25em; flex: none; color: var(--color-accent-primary); }
 .walk-wordmark { display: inline-flex; gap: .32em; align-items: center; white-space: nowrap; font-weight: 900; letter-spacing: -.055em; }
 .walk-bar { box-shadow: 0 1px var(--color-divider); }
+.walk-dock {
+  position: relative;
+  z-index: 40;
+  flex: none;
+  padding: .5rem max(1rem, env(safe-area-inset-right, 0px)) max(.75rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
+}
+.walk-dock-solid { background: var(--color-bg-primary); }
+.walk-dock-bar {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: .25rem;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: .3125rem;
+  border: 1px solid var(--color-border-primary);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-surface-elevated) 92%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 .5rem 1.5rem #0000002e;
+}
+/* Focused cards scroll clear of the floating tabs. */
+#feed-content, .walk-dock-scroll {
+  @media (max-width: 1023px) { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+}
 .walk-tab {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: .25rem;
-  min-height: 3.75rem;
-  font-size: .8125rem;
+  gap: .125rem;
+  min-height: 3.25rem;
+  border-radius: 999px;
+  font-size: .75rem;
   font-weight: 700;
   &:focus-visible { outline-offset: -4px; }
 }
 .walk-tab-active {
+  background: var(--color-accent-subtle);
   color: var(--color-accent-text);
   svg { stroke-width: 2.6; }
-  &::after { content: ''; width: 1rem; height: 3px; margin-block: -2px -1px; border-radius: 2px; background: var(--color-accent-primary); }
 }
 .walk-title {
   font-size: clamp(1.58rem, 7.55vw, 3.625rem);
   line-height: 1.18;
   font-weight: 850;
-  letter-spacing: -.055em;
+  letter-spacing: -.035em;
 }
 .walk-search {
   display: grid;
   gap: .5rem;
   margin-top: clamp(1rem, 2vw, 1.5rem);
-  [role='group'] { display: grid; grid-template-columns: 1fr 1.1fr 1.25fr; align-items: center; }
-  form { grid-row: 1; min-width: 0; border: 1px solid var(--color-input-border); border-radius: var(--radius-control); }
-  .filter-trigger:not(:first-child) { border-left: 1px solid var(--color-divider); }
+  [role='group'] { display: flex; align-items: center; gap: .375rem; }
+  form[role=search] { grid-row: 1; min-width: 0; border-radius: 999px; background: var(--color-surface-chip); }
+  .filter-trigger {
+    flex: 1 1 auto;
+    border: 1px solid var(--color-border-primary);
+    border-radius: 999px;
+    background: var(--color-surface-secondary);
+    &:hover, &[aria-expanded=true] { background: var(--color-surface-chip); }
+    &[data-active=true] { border-color: var(--color-accent-text); }
+  }
   @media (min-width: 768px) {
     grid-template-columns: 1.25fr 1fr;
     margin-bottom: .75rem;
     gap: 0;
+    padding: .1875rem;
     border: 1px solid var(--color-input-border);
     background: var(--color-input-bg);
-    border-radius: var(--radius-control);
-    [role='group'] { grid-row: 1; grid-column: 1; }
-    form { grid-column: 2; border: none; border-left: 1px solid var(--color-divider); border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+    border-radius: 999px;
+    [role='group'] { grid-row: 1; grid-column: 1; gap: 0; }
+    form[role=search] { grid-column: 2; background: transparent; border-left: 1px solid var(--color-divider); border-radius: 0 999px 999px 0; }
+    .filter-trigger {
+      position: relative;
+      border-color: transparent;
+      background: transparent;
+      &:hover, &[aria-expanded=true] { background: var(--color-surface-chip); }
+    }
+    .filter-trigger ~ .filter-trigger::before { content: ''; position: absolute; inset: 25% auto 25% 0; width: 1px; background: var(--color-divider); }
   }
 }
 .filter-trigger {
@@ -138,10 +179,63 @@
   letter-spacing: -.04em;
   span { color: var(--color-accent-text); font-size: .78em; font-variant-numeric: tabular-nums; }
 }
-.walk-art, .feed-tools > button, .feed-tools > [role=group], .feed-tools > [role=group] button, .feed-tools > a,
 .map-controls-safe .surface-panel, .map-controls-safe button, form[role=search] {
   border-radius: var(--radius-control);
 }
+.walk-art { border-radius: var(--radius-panel); }
+.feed-tools > button, .feed-tools > a { border-radius: 999px; }
+.walk-badge {
+  border-radius: .375rem;
+  padding: .125rem .4375rem;
+  background: var(--color-surface-chip);
+  font-size: .75rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.walk-badge-urgent { background: var(--color-accent-subtle); color: var(--color-accent-text); }
+/* Segmented sort: the whole button is the target, the raised pill sits inside it. */
+.feed-sort {
+  [role=group] { border-radius: 999px; }
+  [role=group] button {
+    position: relative;
+    isolation: isolate;
+    padding-inline: 1rem;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-text-primary);
+    font-size: .8125rem;
+    svg { display: none; }
+    &[aria-pressed=true]::before {
+      content: '';
+      position: absolute;
+      inset: .25rem;
+      z-index: -1;
+      border: 1px solid var(--color-input-border);
+      border-radius: 999px;
+      background: var(--color-surface-secondary);
+    }
+  }
+}
+.walk-time {
+  border-radius: .5rem;
+  padding: .25rem .5rem;
+  background: var(--color-surface-chip);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.walk-time.walk-badge-urgent { background: var(--color-accent-subtle); }
+.walk-cta {
+  background: color-mix(in srgb, var(--color-surface-primary) 92%, transparent);
+  backdrop-filter: blur(16px);
+}
+/* Header icons sit on the bar itself, without a tile behind them. */
+.walk-bar [data-keeps-detail-open] button, .walk-bar-tools button {
+  border-radius: 999px;
+  background: transparent;
+  &:hover { background: var(--color-surface-chip); }
+}
+/* Stays a pill even inside .walk-rounded containers. */
+.walk-pill, .walk-rounded .walk-pill.walk-pill { border-radius: 999px; }
 .walk-rounded :is(button, input, summary, a[target='_blank'], [role='group']) {
   border-radius: var(--radius-control);
 }

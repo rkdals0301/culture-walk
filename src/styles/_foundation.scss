@@ -1,10 +1,8 @@
-@use './wanted-sans-dynamic';
-@use './gasoek-one';
+@use './pretendard-dynamic';
 
 @layer base {
   :root {
-    --font-system: -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
-    --font-body: var(--font-system);
+    --font-body: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
     --map-header-height: 64px;
     --map-sidebar-width: 0px;
     --map-detail-width: 0px;
@@ -111,12 +109,6 @@
     --color-category-festival-text: #000000;
     --color-category-neutral-surface: #000000;
     --color-category-neutral-text: #ffffff;
-  }
-
-  @media (min-width: 768px) {
-    :root {
-      --font-body: 'Wanted Sans Variable', var(--font-system);
-    }
   }
 
   .dark {

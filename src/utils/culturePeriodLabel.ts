@@ -6,7 +6,8 @@ export const formatCulturePeriodLabel = (
   startDate?: Date | string | null,
   endDate?: Date | string | null,
   referenceDate: Date = new Date(),
-  locale: Locale = 'ko'
+  locale: Locale = 'ko',
+  { compact = false }: { compact?: boolean } = {}
 ): string | null => {
   const start = toDateOrNull(startDate);
   const end = toDateOrNull(endDate);
@@ -34,11 +35,16 @@ export const formatCulturePeriodLabel = (
 
   const formatDay = (date: Date) => {
     const year = date.getUTCFullYear();
+    if (compact) {
+      const shortYear = year === currentYear ? '' : `${year % 100}.`;
+      return `${shortYear}${date.getUTCMonth() + 1}.${date.getUTCDate()}`;
+    }
     const prefix = year === currentYear ? '' : year === currentYear + 1 ? '내년 ' : `${year}년 `;
     return `${prefix}${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일`;
   };
 
   if (endDay < today) return `${formatDay(end)} 종료`;
   if (startDay === endDay) return `${formatDay(start)} 하루`;
-  return startDay > today ? `${formatDay(start)}부터` : `${formatDay(end)}까지`;
+  if (startDay > today) return `${formatDay(start)}부터`;
+  return compact ? `~${formatDay(end)}` : `${formatDay(end)}까지`;
 };

@@ -16,14 +16,18 @@ const TAB_CLASS_NAME = 'walk-tab';
 const ACTIVE_CLASS_NAME = 'walk-tab-active';
 const IDLE_CLASS_NAME = 'hover:bg-[var(--color-surface-chip)]';
 
-/** Phones and tablets switch views here. Desktop uses the header. */
+/**
+ * Phones and tablets switch views here. Desktop uses the header.
+ * Lists let the capsule float over their content; the map keeps it on its own strip.
+ */
 const BottomTabs = ({ active }: BottomTabsProps) => {
   const { href, t } = useI18n();
   return (
     <nav
       aria-label={t('화면 전환', 'Switch view')}
-      className='z-40 grid shrink-0 grid-cols-3 border-t border-[var(--color-divider)] bg-[var(--color-surface-primary)] pb-[env(safe-area-inset-bottom,0px)] lg:hidden'
+      className={clsx('walk-dock lg:hidden', active === 'map' && 'walk-dock-solid')}
     >
+      <div className='walk-dock-bar'>
       <Link
         href={href('/')}
         prefetch={false}
@@ -47,6 +51,7 @@ const BottomTabs = ({ active }: BottomTabsProps) => {
       >
         <Heart aria-hidden='true' size={20} />{t('찜', 'Saved')}
       </Link>
+      </div>
     </nav>
   );
 };

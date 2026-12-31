@@ -20,6 +20,9 @@ interface CultureDetailGalleryProps {
 /** Height over width of a standard Korean event poster (A series paper). */
 const POSTER_RATIO = 1.41;
 
+const OVERLAY_BUTTON =
+  'flex min-h-11 min-w-11 items-center justify-center bg-black/75 px-3.5 text-[0.8125rem] font-bold text-white transition hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95';
+
 const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps) => {
   const { locale, t } = useI18n();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -83,18 +86,33 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleNextImage, handlePrevImage, isLightboxOpen]);
 
+  const posterSizes = '(min-width: 1024px) 480px, (min-width: 480px) 448px, calc(100vw - 32px)';
+  // Both layers ask for the same file, so the backdrop costs no extra request.
+  const posterBox = isLandscape ? { width: '100%' } : { height: '100%' };
+
   return (
     <>
       <div
-        className='group relative mx-auto rounded-[var(--radius-panel)] aspect-[1/1.41] w-full max-w-md select-none overflow-hidden bg-[var(--color-surface-chip)] lg:max-w-none'
+        className='group relative isolate h-[clamp(18rem,92vw,24rem)] w-full select-none overflow-hidden bg-[var(--color-surface-chip)] lg:h-[40rem] lg:rounded-[var(--radius-panel)]'
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        {hasCultureImage ? (
-          <>
+        {hasCultureImage && (
+          <Image
+            src={currentImageUrl}
+            alt=''
+            aria-hidden='true'
+            fill
+            sizes={posterSizes}
+            className='-z-10 scale-125 object-cover blur-2xl brightness-[0.65]'
+          />
+        )}
+
+        <div className='absolute inset-x-4 inset-y-3 flex items-center justify-center'>
+          {hasCultureImage ? (
             <div
-              className='relative cursor-zoom-in'
-              style={{ height: isLandscape ? `${(imageRatio / POSTER_RATIO) * 100}%` : '100%' }}
+              className='relative max-h-full max-w-full cursor-zoom-in overflow-hidden rounded-[var(--radius-control)]'
+              style={{ ...posterBox, aspectRatio: 1 / imageRatio }}
               onClick={() => setIsLightboxOpen(true)}
               title={t('클릭하여 전체 포스터 크게 보기', 'View the full poster')}
             >
@@ -102,7 +120,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 src={currentImageUrl}
                 alt={culture.title}
                 fill
-                sizes='(min-width: 1024px) 480px, (min-width: 480px) 448px, calc(100vw - 32px)'
+                sizes={posterSizes}
                 className='object-contain transition-opacity duration-200'
                 loading='eager'
                 fetchPriority={currentIndex === 0 ? 'high' : 'auto'}
@@ -113,49 +131,56 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 onError={() => setImageFailed(true)}
               />
             </div>
-            {/* A photo is not a poster: the title fills the paper left under it. */}
-            {isLandscape && (
-              <div style={{ height: `${(1 - imageRatio / POSTER_RATIO) * 100}%` }}>
-                <CultureImageFallback
-                  title={culture.title}
-                  classification={culture.classification}
-                  ratio={POSTER_RATIO - imageRatio}
-                  decorative
-                />
-              </div>
-            )}
-          </>
-        ) : (
-          <div className='size-full'>
-            <CultureImageFallback
-              title={culture.title}
-              classification={culture.classification}
-              details={[culture.displayDate, formatRegionName(culture.guName, locale)]}
-            />
-          </div>
+          ) : (
+            <div
+              className='relative h-full max-w-full overflow-hidden rounded-[var(--radius-control)]'
+              style={{ aspectRatio: 1 / POSTER_RATIO }}
+            >
+              <CultureImageFallback
+                title={culture.title}
+                classification={culture.classification}
+                details={[culture.displayDate, formatRegionName(culture.guName, locale)]}
+              />
+            </div>
+          )}
+        </div>
+
+        {hasCultureImage && (
+          <button
+            type='button'
+            onClick={() => setIsLightboxOpen(true)}
+            aria-label={t('포스터 크게 보기', 'View full poster')}
+            className={`walk-pill absolute bottom-3 left-3 ${OVERLAY_BUTTON} gap-1.5`}
+          >
+            <Maximize2 aria-hidden='true' className='size-3.5' strokeWidth={2} />
+            <span>{t('크게 보기', 'Full poster')}</span>
+          </button>
         )}
 
         {imageList.length > 1 && (
           <>
+            {/* Phones swipe or tap the counter; wide screens get arrows and thumbnails. */}
             <button
               type='button'
-              onClick={event => {
-                event.stopPropagation();
-                handlePrevImage();
-              }}
+              onClick={handleNextImage}
+              aria-label={t(`다음 사진 보기 (${currentIndex + 1} / ${imageList.length})`, `Next photo (${currentIndex + 1} / ${imageList.length})`)}
+              className={`walk-pill absolute bottom-3 right-3 ${OVERLAY_BUTTON} tabular-nums lg:hidden`}
+            >
+              {currentIndex + 1} / {imageList.length}
+            </button>
+            <button
+              type='button'
+              onClick={handlePrevImage}
               aria-label={t('이전 사진 보기', 'Previous photo')}
-              className='absolute left-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
+              className={`walk-pill absolute left-3 top-1/2 -translate-y-1/2 ${OVERLAY_BUTTON} max-lg:hidden`}
             >
               <ChevronLeft className='size-4' strokeWidth={1.8} />
             </button>
             <button
               type='button'
-              onClick={event => {
-                event.stopPropagation();
-                handleNextImage();
-              }}
+              onClick={handleNextImage}
               aria-label={t('다음 사진 보기', 'Next photo')}
-              className='absolute right-2 top-1/2 flex size-11 -translate-y-1/2 items-center justify-center bg-black/80 text-white transition hover:bg-zinc-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white active:scale-95'
+              className={`walk-pill absolute right-3 top-1/2 -translate-y-1/2 ${OVERLAY_BUTTON} max-lg:hidden`}
             >
               <ChevronRight className='size-4' strokeWidth={1.8} />
             </button>
@@ -163,27 +188,9 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
         )}
       </div>
 
-      {hasCultureImage && (
-        <div className='mx-auto mt-1 flex max-w-md items-center justify-between gap-3 text-sm lg:max-w-none'>
-          <button
-            type='button'
-            onClick={() => setIsLightboxOpen(true)}
-            className='inline-flex min-h-11 items-center gap-1.5 font-bold text-[var(--color-brand-primary)] transition hover:bg-[var(--color-brand-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
-          >
-            <Maximize2 className='size-3.5' strokeWidth={1.8} />
-            <span>{t('포스터 크게 보기', 'View full poster')}</span>
-          </button>
-          {imageList.length > 1 && (
-            <span className='tabular-nums text-[var(--color-text-tertiary)]'>
-              {currentIndex + 1} / {imageList.length}
-            </span>
-          )}
-        </div>
-      )}
-
       {imageList.length > 1 && (
         <div
-          className='mt-2 flex gap-2 overflow-x-auto pb-1'
+          className='mt-2 hidden gap-2 overflow-x-auto pb-1 lg:flex'
           aria-label={t('추가 사진 목록', 'More photos')}
         >
           {imageList.map((imageUrl, index) => (
@@ -194,7 +201,7 @@ const CultureDetailGallery = ({ culture, imageList }: CultureDetailGalleryProps)
                 setCurrentIndex(index);
                 setImageFailed(false);
               }}
-              className={`relative size-14 shrink-0 overflow-hidden border transition-all first:ms-auto last:me-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95 lg:first:ms-0 lg:last:me-0 ${
+              className={`relative size-14 shrink-0 overflow-hidden border transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95 ${
                 currentIndex === index
                   ? 'border-2 border-[var(--color-brand-primary)]'
                   : 'border-[var(--color-detail-divider)] opacity-75 hover:opacity-100'

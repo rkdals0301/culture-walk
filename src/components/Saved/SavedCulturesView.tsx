@@ -58,9 +58,9 @@ const SavedCulturesView = () => {
   }, [locale, savedCultures]);
 
   return (
-    <div className='flex h-full flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]'>
-      <div className='min-h-0 flex-1 overflow-y-auto'>
-        <div className='explore-frame explore-heading pb-16'>
+    <div className='relative flex h-full flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]'>
+      <div className='walk-dock-scroll min-h-0 flex-1 overflow-y-auto'>
+        <div className='explore-frame explore-heading pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-16'>
           <h1 className='walk-title'>
             {t('찜한 행사', 'Saved events')}
           </h1>
@@ -124,7 +124,9 @@ const SavedCulturesView = () => {
           )}
         </div>
       </div>
-      <BottomTabs active='saved' />
+      <div className='pointer-events-none absolute inset-x-0 bottom-0 z-40'>
+        <BottomTabs active='saved' />
+      </div>
     </div>
   );
 };

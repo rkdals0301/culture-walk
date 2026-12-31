@@ -118,7 +118,7 @@ const FeedHeader = ({
         <form
           onSubmit={handleSubmit}
           role='search'
-          className='flex h-12 w-full items-center border-2 border-[var(--color-input-border)] bg-[var(--color-input-bg)] pl-3 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)]'
+          className='flex h-12 w-full items-center pl-4 focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-[var(--color-focus-ring)]'
         >
           <label htmlFor='feed-search-input' className='sr-only'>
             {t('문화행사 검색', 'Search events')}
@@ -139,7 +139,7 @@ const FeedHeader = ({
             <button
               type='button'
               onClick={handleClear}
-              className='flex size-11 shrink-0 items-center justify-center hover:bg-[var(--color-surface-chip)]'
+              className='flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-[var(--color-surface-secondary)]'
               aria-label={t('검색어 지우기', 'Clear search')}
             >
               <X aria-hidden='true' className='size-5' strokeWidth={2.4} />
