@@ -9,6 +9,7 @@ import type { ReactNode, RefObject } from 'react';
 
 import { X } from 'lucide-react';
 
+import FeaturedCulture from './FeaturedCulture';
 import FeedCultureCard from './FeedCultureCard';
 import FeedSkeleton from './FeedSkeleton';
 
@@ -17,6 +18,8 @@ interface FeedResultsProps {
   sortControl: ReactNode;
   totalCount: number;
   cultures: FormattedCultureListItem[];
+  /** Shown above the list instead of inside it. */
+  featured: FormattedCultureListItem | null;
   currentLocation?: GeoPoint | null;
   isInitialLoading: boolean;
   isLoadingMore: boolean;
@@ -38,6 +41,7 @@ const FeedResults = ({
   sortControl,
   totalCount,
   cultures,
+  featured,
   currentLocation,
   isInitialLoading,
   isLoadingMore,
@@ -76,12 +80,13 @@ const FeedResults = ({
           ))}
         </ul>
       )}
+      {featured && !isInitialLoading && <FeaturedCulture culture={featured} onOpenCulture={onOpenCulture} />}
       <div className='mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2'>
         <h2 id='feed-results-title' className='walk-section-title'>
           {isFiltered ? t('검색 결과', 'Results') : t('문화행사', 'Events')}
           <span aria-live='polite' aria-atomic='true'>{!isInitialLoading && !Boolean(error) && totalCount.toLocaleString()}</span>
         </h2>
-        <div className='feed-sort ml-auto'>{sortControl}</div>
+        <div className='ml-auto'>{sortControl}</div>
       </div>
 
       {isInitialLoading && <FeedSkeleton count={20} />}
@@ -139,7 +144,7 @@ const FeedResults = ({
 
       {!isInitialLoading && cultures.length > 0 && (
         <div className='feed-results-enter poster-wall'>
-          {cultures.map((culture, index) => (
+          {cultures.filter(culture => culture.id !== featured?.id).map((culture, index) => (
             <FeedCultureCard
               key={culture.id}
               culture={culture}

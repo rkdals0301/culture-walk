@@ -1,8 +1,11 @@
 'use client';
 
+import FilterChip from '@/components/Common/FilterChip';
 import { POSTER_NOTICE_ACTION, PosterNotice, PosterNoticeActions } from '@/components/Common/PosterNotice';
 import FeedCultureCard from '@/components/Feed/FeedCultureCard';
+import FeedSkeleton from '@/components/Feed/FeedSkeleton';
 import BottomTabs from '@/components/Navigation/BottomTabs';
+import { useCulturePeriodRange } from '@/hooks/useCulturePeriodRange';
 import { useSavedCultures } from '@/hooks/useSavedCultures';
 import { useI18n } from '@/i18n/useI18n';
 import type { CultureListItemDto, FormattedCultureListItem } from '@/types/culture';
@@ -12,6 +15,7 @@ import { getCultureTimingStatus } from '@/utils/cultureTimingStatus';
 import { formatCultureData } from '@/utils/cultureUtils';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 import { savedCulturesStore } from '@/utils/savedCultures';
+import { filterSavedCultures, type SavedFilterKey } from '@/utils/savedFilters';
 
 import { useEffect, useMemo, useState } from 'react';
 
@@ -19,10 +23,23 @@ import Link from 'next/link';
 
 const ignoreOpen = () => undefined;
 
-const CultureGrid = ({ cultures }: { cultures: FormattedCultureListItem[] }) => (
-  <div className='ticket-list'>
-    {cultures.map(culture => (
-      <FeedCultureCard key={culture.id} ticket culture={culture} onOpenCulture={ignoreOpen} />
+const SAVED_FILTERS: ReadonlyArray<{ key: SavedFilterKey; label: string; labelEn: string }> = [
+  { key: 'all', label: '전체', labelEn: 'All' },
+  { key: 'today', label: '오늘', labelEn: 'Today' },
+  { key: 'weekend', label: '이번 주말', labelEn: 'This weekend' },
+  { key: 'free', label: '무료', labelEn: 'Free' },
+];
+
+const CultureGrid = ({ cultures, isFirst = false }: { cultures: FormattedCultureListItem[]; isFirst?: boolean }) => (
+  <div className='poster-wall'>
+    {cultures.map((culture, index) => (
+      <FeedCultureCard
+        key={culture.id}
+        culture={culture}
+        onOpenCulture={ignoreOpen}
+        isAboveFold={isFirst && index < 2}
+        isLcpCandidate={isFirst && index === 0}
+      />
     ))}
   </div>
 );
@@ -31,6 +48,9 @@ const SavedCulturesView = () => {
   const { href, locale, t } = useI18n();
   const savedCultures = useSavedCultures();
   const [isMounted, setIsMounted] = useState(false);
+  const [filter, setFilter] = useState<SavedFilterKey>('all');
+  const todayRange = useCulturePeriodRange('today');
+  const weekendRange = useCulturePeriodRange('weekend');
 
   useEffect(() => {
     setIsMounted(true);
@@ -57,32 +77,38 @@ const SavedCulturesView = () => {
     return { current: sorted.filter(culture => !isEnded(culture)), ended: sorted.filter(isEnded) };
   }, [locale, savedCultures]);
 
+  const filtered = useMemo(
+    () => filterSavedCultures(current, { today: todayRange, weekend: weekendRange }),
+    [current, todayRange, weekendRange]
+  );
+  const shown = filtered[filter];
+  // "All" keeps past events in their own section below, so its count covers them too.
+  const countOf = (key: SavedFilterKey) => (key === 'all' ? savedCultures.length : filtered[key].length);
+
   return (
     <div className='relative flex h-full flex-col bg-[var(--color-bg-primary)] text-[var(--color-text-primary)]'>
       <div className='walk-dock-scroll min-h-0 flex-1 overflow-y-auto'>
         <div className='explore-frame explore-heading pb-[calc(7rem+env(safe-area-inset-bottom,0px))] lg:pb-16'>
-          <h1 className='walk-title'>
+          <h1 className='walk-title flex items-center gap-2'>
             {t('찜한 행사', 'Saved events')}
-          </h1>
-          <p className='mt-3 max-w-[52ch] text-[0.9375rem] leading-relaxed text-[var(--color-text-secondary)] sm:text-base'>
-            {t(
-              '가까운 일정부터 보여드려요. 찜은 이 브라우저에만 저장돼요. 데이터를 지우거나 오래 방문하지 않으면 사라질 수 있어요.',
-              'Soonest first. Events are saved only in this browser. Clearing its data or a long absence can erase them.'
+            {isMounted && savedCultures.length > 0 && (
+              <span aria-hidden='true' className='walk-count'>
+                {savedCultures.length}
+              </span>
             )}
+          </h1>
+          <p className='mt-2 max-w-[40ch] text-[0.9375rem] leading-relaxed text-[var(--color-text-secondary)] sm:text-base'>
+            {t('가까운 일정부터 보여드려요.', 'Soonest first.')}
+            <br />
+            {t('찜은 이 브라우저에만 저장돼요.', 'Events are saved only in this browser.')}
           </p>
 
           {!isMounted ? (
-            <div role='status' className='ticket-list mt-10'>
+            <div role='status' className='mt-6'>
               <span className='sr-only'>{t('찜한 행사를 불러오는 중입니다.', 'Loading your saved events.')}</span>
-              {[0, 1, 2].map(index => (
-                <div key={index} aria-hidden='true' className='walk-ticket flex items-center overflow-hidden'>
-                  <div className='walk-art walk-skeleton aspect-[1/1.41]' />
-                  <div className='walk-caption flex-1 space-y-2 self-stretch'>
-                    <div className='walk-skeleton walk-bone h-4 w-4/5' />
-                    <div className='walk-skeleton walk-bone h-3 w-3/5' />
-                  </div>
-                </div>
-              ))}
+              <div aria-hidden='true'>
+                <FeedSkeleton count={4} />
+              </div>
             </div>
           ) : savedCultures.length === 0 ? (
             <div className='mt-6 sm:mt-8'>
@@ -104,15 +130,28 @@ const SavedCulturesView = () => {
             </div>
           ) : (
             <>
-              {current.length > 0 && (
-                <section aria-labelledby='saved-current-title' className='mt-10'>
-                  <h2 id='saved-current-title' className='mb-4 text-xl font-extrabold'>
-                    {t(`갈 수 있는 행사 ${current.length}개`, `You can still go (${current.length})`)}
+              <div role='group' aria-label={t('찜한 행사 거르기', 'Filter saved events')} className='walk-chip-rail mt-4'>
+                {SAVED_FILTERS.map(({ key, label, labelEn }) => (
+                  <FilterChip key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
+                    {t(label, labelEn)} <span className='tabular-nums'>{countOf(key)}</span>
+                  </FilterChip>
+                ))}
+              </div>
+              {shown.length > 0 ? (
+                <section aria-labelledby='saved-current-title' className='mt-3'>
+                  <h2 id='saved-current-title' className='sr-only'>
+                    {t(`갈 수 있는 행사 ${shown.length}개`, `You can still go (${shown.length})`)}
                   </h2>
-                  <CultureGrid cultures={current} />
+                  <CultureGrid cultures={shown} isFirst />
                 </section>
+              ) : (
+                filter !== 'all' && (
+                  <p role='status' className='mt-8 text-center text-sm font-semibold text-[var(--color-text-secondary)]'>
+                    {t('조건에 맞는 찜한 행사가 없어요.', 'No saved events match.')}
+                  </p>
+                )
               )}
-              {ended.length > 0 && (
+              {filter === 'all' && ended.length > 0 && (
                 <section aria-labelledby='saved-ended-title' className='mt-10'>
                   <div className='mb-3 flex items-center justify-between gap-3'>
                     <h2 id='saved-ended-title' className='text-xl font-extrabold'>
@@ -129,6 +168,12 @@ const SavedCulturesView = () => {
                   <CultureGrid cultures={ended} />
                 </section>
               )}
+              <p className='mt-10 text-xs leading-relaxed text-[var(--color-text-tertiary)]'>
+                {t(
+                  '브라우저 데이터를 지우거나 오래 방문하지 않으면 찜이 사라질 수 있어요.',
+                  'Clearing browser data or a long absence can erase saved events.'
+                )}
+              </p>
             </>
           )}
         </div>

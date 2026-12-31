@@ -17,9 +17,10 @@ import { Check, Copy, ExternalLink, Phone } from 'lucide-react';
 interface CultureDetailFactsProps {
   culture: FormattedCultureDetail;
   detail: CultureDetailViewModel;
+  className?: string;
 }
 
-/** Longer values do not fit beside another one on a phone. */
+/** Longer values get a row of their own on a phone. */
 const SHORT_VALUE_LENGTH = 12;
 const FACT_LABEL = 'text-xs font-semibold text-[var(--color-text-secondary)]';
 const FACT_ROW = 'grid grid-cols-[3.5rem_minmax(0,1fr)] gap-2';
@@ -37,7 +38,7 @@ const CopyAddressButton = ({ copied, onCopy }: { copied: boolean; onCopy: () => 
     <button
       type='button'
       onClick={onCopy}
-      className='walk-pill inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 bg-[var(--color-surface-chip)] px-3 text-[0.8125rem] font-bold transition hover:bg-[var(--color-brand-subtle)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+      className='-mb-2 -mt-1.5 inline-flex min-h-11 min-w-11 items-center gap-1 text-[0.8125rem] font-bold underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
       title={t('주소 복사', 'Copy address')}
       aria-live='polite'
     >
@@ -47,7 +48,7 @@ const CopyAddressButton = ({ copied, onCopy }: { copied: boolean; onCopy: () => 
   );
 };
 
-const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
+const CultureDetailFacts = ({ culture, detail, className }: CultureDetailFactsProps) => {
   const { locale, t } = useI18n();
   const [copiedAddress, setCopiedAddress] = useState(false);
   const {
@@ -76,13 +77,15 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
 
   const hasTarget = hasMeaningfulCultureValue(culture.useTarget);
   const targetLabel = /세|관람가|연령|\bages?\b/i.test(culture.useTarget ?? '') ? t('관람 연령', 'Age') : t('대상', 'Who it is for');
-  // Short values share the first row with the dates; long ones get a row of their own.
+  // Short values sit on one line under the dates; long ones get a row of their own.
   const extras = [
     { label: t('소요 시간', 'Duration'), value: displayDuration ? formatCultureDetailText(displayDuration) : '' },
     { label: targetLabel, value: hasTarget ? culture.useTarget : '' },
   ].filter(({ value }) => value);
   const inlineExtras = extras.filter(({ value }) => value.length <= SHORT_VALUE_LENGTH);
   const stackedExtras = extras.filter(({ value }) => value.length > SHORT_VALUE_LENGTH);
+
+  const dates = locale === 'en' ? culture.displayDate : culture.displayDate.replace(/(\d{4})-(\d{2})-(\d{2})/g, '$1.$2.$3');
 
   const bookingSegments = hasMeaningfulCultureValue(culture.bookingPlace)
     ? splitTextLinks(formatCultureDetailText(culture.bookingPlace))
@@ -137,29 +140,33 @@ const CultureDetailFacts = ({ culture, detail }: CultureDetailFactsProps) => {
   );
 
   return (
-    <section className='mt-4 divide-y divide-[var(--color-detail-divider)] rounded-[var(--radius-panel)] border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3.5 text-sm'>
-      <dl className='flex divide-x divide-[var(--color-detail-divider)] py-3' data-detail-summary>
-        <div className='min-w-0 flex-[1.5] pr-2.5'>
+    <section
+      className={clsx(
+        'divide-y divide-[var(--color-detail-divider)] rounded-[var(--radius-panel)] border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-3.5 text-sm',
+        className
+      )}
+    >
+      <dl className='py-3'>
+        <div className={FACT_ROW}>
           <dt className={FACT_LABEL}>{t('일정', 'Dates')}</dt>
-          <dd className='mt-0.5 break-words font-bold'>{culture.displayDate}</dd>
+          <dd className='min-w-0 break-words font-bold'>
+            {dates}
+            {inlineExtras.length > 0 && (
+              <span className='block text-[0.8125rem] font-medium text-[var(--color-text-secondary)]'>
+                {inlineExtras.map(({ value }) => value).join(' · ')}
+              </span>
+            )}
+          </dd>
         </div>
-        {inlineExtras.map(({ label, value }) => (
-          <div key={label} className='min-w-0 flex-1 px-2.5 last:pr-0'>
-            <dt className={FACT_LABEL}>{label}</dt>
-            <dd className='mt-0.5 break-words font-bold'>{value}</dd>
-          </div>
-        ))}
       </dl>
 
       <dl className='py-3'>
         <div className={FACT_ROW}>
           <dt className={FACT_LABEL}>{t('장소', 'Venue')}</dt>
-          <dd className='flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1'>
-            <span className='min-w-0 flex-[1_1_9rem] break-words font-bold'>
-              {venueName || t('장소 정보 없음', 'No venue information')}
-              <span className='block text-[0.8125rem] font-medium text-[var(--color-text-secondary)]'>
-                {hasSeparateAddress ? address : culture.guName && formatRegionName(culture.guName, locale)}
-              </span>
+          <dd className='min-w-0 break-words font-bold'>
+            {venueName || t('장소 정보 없음', 'No venue information')}
+            <span className='block text-[0.8125rem] font-medium text-[var(--color-text-secondary)]'>
+              {hasSeparateAddress ? address : culture.guName && formatRegionName(culture.guName, locale)}
             </span>
             {fullAddress && <CopyAddressButton copied={copiedAddress} onCopy={handleCopyAddress} />}
           </dd>

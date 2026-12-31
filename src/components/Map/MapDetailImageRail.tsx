@@ -30,7 +30,7 @@ export const MapDetailImageRail = ({
           type='button'
           key={image.url}
           onClick={() => onSelectImage(image.url)}
-          className={`relative size-[4.5rem] shrink-0 overflow-hidden border bg-[var(--color-surface-chip)] transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
+          className={`relative size-[4.5rem] shrink-0 overflow-hidden rounded-[var(--radius-control)] border bg-[var(--color-surface-chip)] transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] ${
             imageSrc === image.url
               ? 'ring-[var(--color-brand-primary)]/40 border-[var(--color-brand-primary)] ring-2'
               : 'border-[var(--color-border-primary)] hover:border-[var(--color-border-control)]'

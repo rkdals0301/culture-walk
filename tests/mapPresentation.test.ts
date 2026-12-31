@@ -95,7 +95,7 @@ test('전역 탐색 컨텍스트는 상세 조회 상태나 상세 API 요청을
   assert.doesNotMatch(source, /\/api\/cultures\/\$\{id\}/);
 });
 
-test('오류 알림은 각진 안전 영역 플로팅 표면으로 표시된다', async () => {
+test('오류 알림은 둥근 안전 영역 플로팅 표면으로 표시된다', async () => {
   const [toastSource, styles] = await Promise.all([readFile(toastPath, 'utf8'), readPresentationStyles()]);
 
   assert.match(toastSource, /className='culture-toast-container'/);
@@ -110,7 +110,7 @@ test('오류 알림은 각진 안전 영역 플로팅 표면으로 표시된다'
     styles,
     /\.Toastify__toast-container\.culture-toast-container\s*\{[\s\S]*?right:\s*calc\(7\.5rem \+ env\(safe-area-inset-right, 0px\)\);[\s\S]*?width:\s*min\(22rem, calc\(100vw - 8\.25rem\)\);/
   );
-  assert.match(styles, /\.Toastify__toast\.culture-toast\s*\{[\s\S]*?border-radius:\s*0;/);
+  assert.match(styles, /\.Toastify__toast\.culture-toast\s*\{[^}]*border-radius:\s*var\(--radius-panel\);/);
   assert.match(styles, /\.Toastify__toast--error\.culture-toast[\s\S]*?border-color:/);
   assert.match(styles, /\.Toastify__progress-bar\.culture-toast-progress[\s\S]*?height:\s*0\.125rem;/);
 });

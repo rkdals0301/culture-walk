@@ -865,3 +865,12 @@
     }
   }
 }
+
+/* Buttons and boxes use the same corners as the rest of the app. */
+.info-page-shell :is(.info-map-action, .info-mail-action, .info-map-action-icon, .info-contact-card-icon, .info-route-icon, .info-source-icon, .info-checklist-icon) {
+  border-radius: var(--radius-control);
+}
+
+.info-page-shell :is(.info-note, .info-source-note) {
+  border-radius: var(--radius-panel);
+}

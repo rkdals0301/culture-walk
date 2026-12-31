@@ -42,7 +42,7 @@ export const CultureDetailDesktopActions = ({ culture }: CultureDetailActionsPro
           href={primary.url}
           target='_blank'
           rel='noreferrer'
-          className='walk-pill flex h-12 items-center justify-center gap-2 walk-action px-5 text-base font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.99]'
+          className='flex h-12 items-center justify-center gap-2 walk-action px-5 text-base font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.99]'
         >
           <span>{primary.label}</span>
           <ExternalLink className='size-3.5' strokeWidth={1.8} />
@@ -51,7 +51,7 @@ export const CultureDetailDesktopActions = ({ culture }: CultureDetailActionsPro
       <Link
         href={href(mapExploreUrl)}
         prefetch={false}
-        className='walk-pill flex h-12 items-center justify-center gap-2 border border-[var(--color-border-primary)] bg-transparent px-4 text-base font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.99]'
+        className='flex h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-primary)] bg-transparent px-4 text-base font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.99]'
       >
         <MapPin className='size-4' strokeWidth={1.8} />
         <span>{t('문화지도에서 위치 확인', 'See it on the map')}</span>
@@ -74,7 +74,7 @@ export const CultureDetailMobileActions = ({ culture }: CultureDetailActionsProp
               href={href(mapExploreUrl)}
               prefetch={false}
               aria-label={t('지도에서 위치 보기', 'See it on the map')}
-              className='walk-pill flex min-h-[3.25rem] min-w-12 shrink-0 items-center justify-center gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-4 text-sm font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
+              className='flex min-h-[3.25rem] min-w-12 shrink-0 rounded-[var(--radius-control)] items-center justify-center gap-1 border border-[var(--color-border-primary)] bg-[var(--color-surface-secondary)] px-4 text-sm font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-95'
               title={t('지도에서 위치 보기', 'See it on the map')}
             >
               <MapPin aria-hidden='true' className='size-4' strokeWidth={1.8} />
@@ -84,7 +84,7 @@ export const CultureDetailMobileActions = ({ culture }: CultureDetailActionsProp
               href={primary.url}
               target='_blank'
               rel='noreferrer'
-              className='walk-pill flex min-h-[3.25rem] min-w-0 flex-1 items-center justify-center gap-1.5 walk-action px-3 py-1.5 text-center text-base font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98]'
+              className='flex min-h-[3.25rem] min-w-0 flex-1 items-center justify-center gap-1.5 walk-action px-3 py-1.5 text-center text-base font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98]'
             >
               <span>{primary.label}</span>
               <ExternalLink className='size-3.5 shrink-0' strokeWidth={1.8} />
@@ -94,7 +94,7 @@ export const CultureDetailMobileActions = ({ culture }: CultureDetailActionsProp
           <Link
             href={href(mapExploreUrl)}
             prefetch={false}
-            className='walk-pill flex min-h-[3.25rem] min-w-0 flex-1 items-center justify-center gap-1.5 walk-action px-3 text-center text-base font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98]'
+            className='flex min-h-[3.25rem] min-w-0 flex-1 items-center justify-center gap-1.5 walk-action px-3 text-center text-base font-bold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] active:scale-[0.98]'
           >
             <MapPin className='size-4 shrink-0' strokeWidth={1.8} />
             <span>{t('지도에서 위치 보기', 'See it on the map')}</span>

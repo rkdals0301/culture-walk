@@ -160,9 +160,14 @@ const installMapLibreMock = async (page: Page) => {
       }
 
       addTo(map: MockMap) {
-        this.element.style.position = 'absolute';
-        this.element.style.left = '50%';
-        this.element.style.top = '50%';
+        // MapLibre positions markers through a class, so an inline `position` on the element
+        // overrides it there too. Keep it a class here so such a regression stays visible.
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('.maplibregl-marker { position: absolute; left: 50%; top: 50%; }');
+        if (!document.adoptedStyleSheets.some(item => item.cssRules[0]?.cssText.startsWith('.maplibregl-marker'))) {
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        }
+        this.element.classList.add('maplibregl-marker');
         map.container.appendChild(this.element);
         return this;
       }
@@ -249,6 +254,21 @@ export const gotoApp = async (page: Page, url: string) => {
   const response = await page.goto(url, { waitUntil: 'commit' });
   await waitForAppHydration(page);
   return response;
+};
+
+/** Phones keep the area, date and type pickers of the list behind one button. */
+export const openFeedPicker = async (page: Page, name: string) => {
+  const picker = page.getByRole('button', { name, exact: true });
+  if (!(await picker.isVisible())) {
+    await page.getByRole('button', { name: /^(검색 필터|Search filters)$/ }).click();
+  }
+  await picker.click();
+};
+
+/** Leaves the phone filter sheet, if one is open. */
+export const closeFeedPickers = async (page: Page) => {
+  const done = page.getByRole('button', { name: /^(완료|Done)$/ });
+  if (await done.isVisible()) await done.click();
 };
 
 export { expect };

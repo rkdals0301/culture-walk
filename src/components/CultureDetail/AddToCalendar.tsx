@@ -40,7 +40,7 @@ const AddToCalendar = ({ culture }: { culture: FormattedCultureDetail }) => {
         onClick={() => setIsOpen(current => !current)}
         aria-expanded={isOpen}
         aria-controls={`${fieldId}-panel`}
-        className='flex min-h-12 w-full items-center justify-center gap-2 border border-[var(--color-border-primary)] px-4 text-base font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
+        className='flex min-h-12 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-[var(--color-border-primary)] px-4 text-base font-bold text-[var(--color-text-primary)] transition hover:bg-[var(--color-surface-chip)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]'
       >
         <CalendarPlus aria-hidden='true' className='size-5' strokeWidth={1.8} />
         <span>{t('캘린더에 추가', 'Add to calendar')}</span>
@@ -71,7 +71,7 @@ const AddToCalendar = ({ culture }: { culture: FormattedCultureDetail }) => {
                 onChange={event => setSelectedDate(event.target.value)}
                 aria-invalid={!isValid}
                 aria-describedby={`${fieldId}-help`}
-                className='h-11 w-full min-w-0 appearance-none border border-[var(--color-input-border)] bg-[var(--color-surface-secondary)] px-3 text-base text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] sm:text-sm'
+                className='h-11 w-full min-w-0 appearance-none rounded-[var(--radius-control)] border border-[var(--color-input-border)] bg-[var(--color-surface-secondary)] px-3 text-base text-[var(--color-text-primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-focus-ring)] sm:text-sm'
               />
             </div>
           )}

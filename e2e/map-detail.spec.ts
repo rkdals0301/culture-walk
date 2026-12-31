@@ -67,6 +67,7 @@ test('지도 cluster부터 상세 확인과 목록 복귀까지 탐색 상태를
   }
 
   if (isMobile) {
+    await page.getByRole('button', { name: '지도 필터', exact: true }).click();
     await page.getByRole('button', { name: '사이드메뉴 열기' }).click();
     await page.getByRole('button', { name: '다크 모드' }).click();
     await page.getByRole('button', { name: '사이드메뉴 닫기' }).click();
@@ -77,6 +78,8 @@ test('지도 cluster부터 상세 확인과 목록 복귀까지 탐색 상태를
 
   const marker = page.locator('.cw-map-marker[data-title="문화산책 테스트 공연"]');
   await expect(marker).toBeVisible();
+  // A marker that is not absolutely positioned drifts below its coordinate, one marker height per sibling.
+  await expect(marker).toHaveCSS('position', 'absolute');
   await marker.click();
 
   const duplicateSheet = page.getByRole('dialog', { name: '행사 상세 정보' });

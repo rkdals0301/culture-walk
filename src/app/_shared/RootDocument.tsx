@@ -34,7 +34,9 @@ const RootDocument = ({ locale, children }: RootDocumentProps) => {
           type='font/woff2'
           crossOrigin='anonymous'
         />
-        <Script id='theme-initializer' src='/assets/scripts/theme-initializer.js' strategy='beforeInteractive' />
+        {/* Blocks the first paint on purpose, or a dark page flashes white. next/script would run it too late. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script id='theme-initializer' src='/assets/scripts/theme-initializer.js' />
         {GA_MEASUREMENT_ID && <link rel='dns-prefetch' href='https://www.google-analytics.com' />}
       </head>
       <body suppressHydrationWarning className='min-h-dvh font-body'>

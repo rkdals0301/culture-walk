@@ -65,7 +65,7 @@ const CultureDetailView = ({ culture }: CultureDetailViewProps) => {
           <div className='max-w-3xl lg:col-start-2 lg:row-start-2'>
             <EnglishSourceNote culture={culture} />
 
-            <CultureDetailFacts culture={culture} detail={detail} />
+            <CultureDetailFacts culture={culture} detail={detail} className='mt-4' />
 
             <AddToCalendar culture={culture} />
 

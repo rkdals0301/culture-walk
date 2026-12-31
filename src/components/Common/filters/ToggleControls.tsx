@@ -21,10 +21,10 @@ export const FreeOnlyToggle = ({ isFreeOnly, onToggle, size = 'md' }: FreeOnlyTo
       onClick={onToggle} data-action='free'
       aria-pressed={isFreeOnly}
       className={clsx(
-        'flex shrink-0 items-center gap-1.5 border font-bold transition-all',
+        'walk-pill flex shrink-0 items-center gap-1.5 border font-bold transition-all',
         size === 'sm' ? 'min-h-11 px-2 text-[0.8125rem]' : 'min-h-11 px-3 text-sm',
         isFreeOnly
-          ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]'
+          ? 'border-[var(--color-selected-border)] bg-[var(--color-selected-bg)] text-[var(--color-selected-text)]'
           : 'border-transparent bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)] hover:text-[var(--color-text-primary)]'
       )}
     >
@@ -71,11 +71,11 @@ export const LocationToggle = ({
       title={title ?? effectiveLabel}
       {...rest}
       className={clsx(
-        'flex shrink-0 items-center justify-center border font-bold transition-all',
+        'walk-pill flex shrink-0 items-center justify-center border font-bold transition-all',
         size === 'sm' ? 'min-h-11 gap-1 px-2.5 text-[0.8125rem]' : 'min-h-11 gap-1.5 px-3 text-sm',
         compact && 'min-w-11 px-2',
         isActive
-          ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]'
+          ? 'border-[var(--color-selected-border)] bg-[var(--color-selected-bg)] text-[var(--color-selected-text)]'
           : 'border-transparent bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)] hover:text-[var(--color-text-primary)]',
         isLocating &&
           'cursor-pointer border-[var(--color-border-control)]'

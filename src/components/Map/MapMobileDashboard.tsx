@@ -1,18 +1,24 @@
 'use client';
 
 import { LocationToggle } from '@/components/Common/FilterControls';
+import FilterChip from '@/components/Common/FilterChip';
+import MapCardRail from '@/components/Map/MapCardRail';
 import { MapFilterControls, MapSortControl } from '@/components/Map/MapControls';
+import MapFilterSheet from '@/components/Map/MapFilterSheet';
 import MapListPanelContent from '@/components/Map/MapListPanelContent';
 import MapResultSummary from '@/components/Map/MapResultSummary';
 import MapSearchField from '@/components/Map/MapSearchField';
 import type { MapDashboardViewModel } from '@/components/Map/mapDashboardModel';
+import { useAutoLocate } from '@/hooks/useAutoLocate';
 import { useSwipeDismiss } from '@/hooks/useSwipeDismiss';
 import { useI18n } from '@/i18n/useI18n';
 
 import { useRef } from 'react';
 
+import Link from 'next/link';
+
 import clsx from 'clsx';
-import { ChevronUp, List, ListFilter, MapPinned } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, List, ListFilter, LocateFixed, MapPinned, SlidersHorizontal } from 'lucide-react';
 
 interface MapMobileDashboardProps {
   isMobileFiltersOpen: boolean;
@@ -21,6 +27,7 @@ interface MapMobileDashboardProps {
   setIsMobileFiltersOpen: (value: boolean | ((current: boolean) => boolean)) => void;
   setIsMobileSheetVisible: (visible: boolean) => void;
   mapUnavailable: boolean;
+  focusedId: number | null;
 }
 
 const MapMobileDashboard = ({
@@ -30,8 +37,12 @@ const MapMobileDashboard = ({
   setIsMobileFiltersOpen,
   setIsMobileSheetVisible,
   mapUnavailable,
+  focusedId,
 }: MapMobileDashboardProps) => {
-  const { t } = useI18n();
+  const { href, t } = useI18n();
+  const filterDialogRef = useRef<HTMLDialogElement>(null);
+  const openFilters = () => filterDialogRef.current?.showModal();
+  useAutoLocate();
   const listSheetRef = useRef<HTMLElement>(null);
   const swipeToHideList = useSwipeDismiss('y', () => setIsMobileSheetVisible(false), listSheetRef);
   const {
@@ -85,11 +96,16 @@ const MapMobileDashboard = ({
         : t(`현재 영역 ${viewportCount.toLocaleString()}개 보기`, `Show ${viewportCount.toLocaleString()} in this area`);
 
   return (
-    <div className='pointer-events-none flex h-full w-full flex-col pt-[4.5rem] sm:pt-20 md:hidden'>
+    <div
+      className={clsx(
+        'pointer-events-none flex h-full w-full flex-col md:hidden',
+        isMobileSheetVisible ? 'pt-[calc(3rem+env(safe-area-inset-top,0px))]' : 'pt-[env(safe-area-inset-top,0px)]'
+      )}
+    >
       {isMobileSheetVisible ? (
         <section
           ref={listSheetRef}
-          className='walk-rounded surface-panel rounded-t-2xl pointer-events-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden border-x-0 border-b-0 bg-[var(--color-surface-primary)] text-[var(--color-text-primary)]'
+          className='walk-rounded surface-panel rounded-t-[1.5rem] pointer-events-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden border-x-0 border-b-0 bg-[var(--color-surface-primary)] text-[var(--color-text-primary)]'
           aria-busy={isFilterPending || isLoading}
         >
           <button
@@ -146,16 +162,16 @@ const MapMobileDashboard = ({
                 aria-expanded={isMobileFiltersOpen}
                 aria-controls='map-mobile-filters'
                 className={clsx(
-                  'flex min-h-11 shrink-0 items-center gap-1 border px-3 text-[0.8125rem] font-bold transition-all duration-150',
+                  'walk-pill flex min-h-11 shrink-0 items-center gap-1 border px-3 text-[0.8125rem] font-bold transition-all duration-150',
                   isMobileFiltersOpen || hasActiveFilters
-                    ? 'border-[var(--color-brand-primary)] bg-[var(--color-brand-primary)] text-[var(--color-brand-on-primary)]'
+                    ? 'border-[var(--color-selected-border)] bg-[var(--color-selected-bg)] text-[var(--color-selected-text)]'
                     : 'border-transparent bg-[var(--color-surface-chip)] text-[var(--color-text-primary)] hover:border-[var(--color-border-control)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)]'
                 )}
               >
                 <ListFilter aria-hidden='true' className='size-3.5' strokeWidth={2} />
                 <span>{t('필터', 'Filters')}</span>
                 {activeFilterLabels.length > 0 && (
-                  <span className='flex size-4.5 min-w-[18px] items-center justify-center bg-[var(--color-brand-on-primary)] px-1 text-sm font-bold text-[var(--color-brand-primary)]'>
+                  <span className='flex size-4.5 min-w-[18px] items-center justify-center bg-[var(--color-selected-text)] px-1 text-sm font-bold text-[var(--color-selected-bg)]'>
                     {activeFilterLabels.length}
                   </span>
                 )}
@@ -228,19 +244,72 @@ const MapMobileDashboard = ({
       ) : !mapUnavailable && (
         <>
           <div className='map-quick-search pointer-events-auto'>
-            <MapSearchField id='map-quick-search' value={searchQuery} onChange={setSearchQuery} />
+            <div className='min-w-0 flex-1'>
+              <MapSearchField
+                id='map-quick-search'
+                value={searchQuery}
+                onChange={setSearchQuery}
+                leading={
+                  <Link
+                    href={href('/')}
+                    prefetch={false}
+                    className='-ml-3 flex size-11 shrink-0 items-center justify-center rounded-full'
+                    aria-label={t('둘러보기로 돌아가기', 'Back to events')}
+                  >
+                    <ArrowLeft aria-hidden='true' className='size-5' strokeWidth={2.2} />
+                  </Link>
+                }
+              />
+            </div>
+            <button
+              type='button'
+              onClick={openFilters}
+              className='map-round-button'
+              data-active={hasActiveFilters || undefined}
+              aria-label={t('지도 필터', 'Map filters')}
+              aria-haspopup='dialog'
+            >
+              <SlidersHorizontal aria-hidden='true' className='size-5' strokeWidth={2.2} />
+            </button>
           </div>
-          {/* Sits above the map's source credit, which has to stay readable. */}
-          <div className='pointer-events-auto mt-auto flex justify-center px-4 pb-14'>
-          <button
-            type='button'
-            onClick={() => setIsMobileSheetVisible(true)}
-            className='inline-flex rounded-full min-h-12 max-w-full items-center gap-2.5 bg-[var(--color-brand-primary)] px-5 py-2 text-left text-base font-bold text-[var(--color-brand-on-primary)] hover:bg-[var(--color-brand-hover)]'
-          >
-            <List aria-hidden='true' className='size-5 shrink-0' strokeWidth={2.2} />
-            <span>{listLabel}</span>
-          </button>
+
+          <div className='map-card-dock mt-auto'>
+            <div className='walk-chip-rail pointer-events-auto px-3'>
+              <FilterChip
+                className='map-chip'
+                onClick={handleLocationToggle}
+                aria-label={
+                  isLocating
+                    ? t('위치 확인 취소', 'Cancel location request')
+                    : currentLocation
+                      ? t('내 위치 해제', 'Stop using my location')
+                      : t('내 위치 찾기', 'Find my location')
+                }
+              >
+                <LocateFixed aria-hidden='true' className='size-4' strokeWidth={2.2} />
+                {isLocating ? t('취소', 'Cancel') : t('내 위치', 'My location')}
+              </FilterChip>
+              <FilterChip className='map-chip !ml-auto' onClick={() => setIsMobileSheetVisible(true)}>
+                <List aria-hidden='true' className='size-4' strokeWidth={2.2} />
+                {listLabel}
+              </FilterChip>
+              <FilterChip className='map-chip' onClick={openFilters} aria-haspopup='dialog'>
+                {t('필터', 'Filters')}
+                {activeFilterLabels.length > 0 && <span className='tabular-nums'>{activeFilterLabels.length}</span>}
+                <ChevronDown aria-hidden='true' className='size-4' strokeWidth={2.2} />
+              </FilterChip>
+            </div>
+            {/* A zoomed-out map has no "nearby" to offer, so the cards wait until it is closer. */}
+            {!isClustered && !isLoading && !error && (
+              <MapCardRail
+                cultures={visibleCultures}
+                currentLocation={currentLocation}
+                focusedId={focusedId}
+                onOpenCulture={handleOpenCulture}
+              />
+            )}
           </div>
+          <MapFilterSheet dialogRef={filterDialogRef} model={model} />
         </>
       )}
     </div>

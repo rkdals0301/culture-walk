@@ -25,6 +25,8 @@ const MapShell = ({ children }: MapShellProps) => {
   const router = useRouter();
   const [listRequest, setListRequest] = useState(0);
   const [mapSdkFailed, setMapSdkFailed] = useState(false);
+  // The event whose pin was tapped on a phone; its card is shown before the full sheet.
+  const [focusedId, setFocusedId] = useState<number | null>(null);
   // Wait for MapLibre's first viewport publish so the initial request includes
   // the actual viewport and its zoom level.
   const [mapViewport, setMapViewport] = useState<CultureMapViewport | null>(null);
@@ -89,6 +91,8 @@ const MapShell = ({ children }: MapShellProps) => {
             onViewportChange={handleViewportChange}
             onMapSdkError={handleMapSdkError}
             onContinueWithList={handleContinueWithList}
+            focusedId={focusedId}
+            onFocusCulture={setFocusedId}
           />
         </div>
         <div className='map-top-scrim pointer-events-none absolute z-10 h-28 sm:h-32 lg:h-16' />
@@ -104,6 +108,7 @@ const MapShell = ({ children }: MapShellProps) => {
             error={mapData.error}
             onRetry={mapData.retry}
             mapUnavailable={mapSdkFailed}
+            focusedId={focusedId}
           />
           {children}
         </div>

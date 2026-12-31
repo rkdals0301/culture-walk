@@ -15,6 +15,8 @@ test('app-owned executable bootstraps avoid inline JavaScript while JSON-LD rema
   ]);
 
   assert.match(layout, /src='\/assets\/scripts\/theme-initializer\.js'/);
+  // next/script would run it after the app scripts, so a dark page would paint white first.
+  assert.match(layout, /<script id='theme-initializer' src=/);
   assert.doesNotMatch(layout, /THEME_INITIALIZER_SCRIPT/);
   assert.doesNotMatch(analytics, /dangerouslySetInnerHTML/);
   assert.match(analytics, /google-analytics-loader/);

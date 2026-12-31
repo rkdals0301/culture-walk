@@ -22,7 +22,6 @@ interface FeedCultureCardProps {
   culture: FormattedCultureListItem;
   currentLocation?: GeoPoint | null;
   onOpenCulture: (culture: FormattedCultureListItem) => void;
-  ticket?: boolean;
   isAboveFold?: boolean;
   isLcpCandidate?: boolean;
 }
@@ -35,7 +34,6 @@ const FeedCultureCard = ({
   culture,
   currentLocation = null,
   onOpenCulture,
-  ticket = false,
   isAboveFold = false,
   isLcpCandidate = false,
 }: FeedCultureCardProps) => {
@@ -84,7 +82,7 @@ const FeedCultureCard = ({
     .join(' ');
 
   return (
-    <article className={clsx('feed-card relative flex flex-col', ticket && 'walk-ticket', isAboveFold && 'feed-card-above-fold')}>
+    <article className={clsx('feed-card relative flex flex-col', isAboveFold && 'feed-card-above-fold')}>
       <Link
         href={href(`/cultures/${culture.id}`)}
         prefetch={false}
@@ -99,7 +97,7 @@ const FeedCultureCard = ({
               alt=''
               aria-hidden='true'
               fit='smart'
-              sizes={ticket ? '112px' : FEED_IMAGE_SIZES}
+              sizes={FEED_IMAGE_SIZES}
               quality={FEED_IMAGE_QUALITY}
               loading={isAboveFold ? 'eager' : 'lazy'}
               fetchPriority={isLcpCandidate ? 'high' : 'auto'}

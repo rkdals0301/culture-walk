@@ -9,10 +9,11 @@ import { useFeedViewportBehavior } from '@/hooks/useFeedViewportBehavior';
 import { formatRegionName } from '@/i18n/koreanNames';
 import { useI18n } from '@/i18n/useI18n';
 import type { CultureFeedPage, FormattedCultureListItem } from '@/types/culture';
-import { CULTURE_CATEGORY_OPTIONS, CultureCategoryKey } from '@/utils/cultureCategory';
+import { CultureCategoryKey } from '@/utils/cultureCategory';
 import type { CulturePeriodKey } from '@/utils/culturePeriod';
+import { pickFeaturedCulture } from '@/utils/featuredCulture';
 
-import React, { useCallback, useTransition } from 'react';
+import React, { useCallback, useMemo, useTransition } from 'react';
 
 import FeedFilterRail from './FeedFilterRail';
 import FeedHeader from './FeedHeader';
@@ -134,21 +135,35 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
     Boolean(currentLocation);
   const handleClearSearch = useCallback(() => setSearchQuery(''), [setSearchQuery]);
 
+  const handleShowAll = useCallback(() => {
+    startTransition(() => {
+      setMapCategory('all');
+      setMapPeriod('all');
+      setMapFreeOnly(false);
+    });
+  }, [setMapCategory, setMapFreeOnly, setMapPeriod]);
+
+  // Only the unfiltered, date-ordered list gets a pick, so it never competes with what was asked for.
+  const showsPick =
+    mapCategory === 'all' &&
+    mapRegion === 'all' &&
+    !mapFreeOnly &&
+    mapPeriod === 'all' &&
+    mapSortMode === 'date' &&
+    !searchQuery;
+  const featured = useMemo(
+    () => (showsPick ? pickFeaturedCulture(cultures.slice(0, 20), currentLocation) : null),
+    [cultures, currentLocation, showsPick]
+  );
+
   const { locale, t } = useI18n();
-  // Conditions set inside a picker get a one-tap way out. Today, this weekend and free are already toggles.
-  const categoryOption = CULTURE_CATEGORY_OPTIONS.find(({ key }) => key === mapCategory);
+  // Conditions set inside a picker get a one-tap way out. The chips already show the rest.
   const appliedFilters = [
     mapRegion !== 'all' && {
       key: 'region',
       label: formatRegionName(mapRegion, locale),
       onRemove: () => handleSelectRegion('all'),
     },
-    mapCategory !== 'all' &&
-      categoryOption && {
-        key: 'category',
-        label: t(categoryOption.label, categoryOption.labelEn),
-        onRemove: () => handleSelectCategory('all'),
-      },
     mapPeriod === 'month' && {
       key: 'period',
       label: t('이번 달', 'This month'),
@@ -173,6 +188,9 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
         />
 
         <FeedFilterRail
+          category={mapCategory}
+          onSelectCategory={handleSelectCategory}
+          onShowAll={handleShowAll}
           isFreeOnly={mapFreeOnly}
           onToggleFreeOnly={handleToggleFreeOnly}
           currentLocation={currentLocation}
@@ -196,6 +214,7 @@ const FeedView = ({ initialData, initialDataFilterKey }: FeedViewProps) => {
           }
           totalCount={totalCount}
           cultures={cultures}
+          featured={featured}
           currentLocation={currentLocation}
           isInitialLoading={isInitialLoading}
           isLoadingMore={isLoadingMore}
