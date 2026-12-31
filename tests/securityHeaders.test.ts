@@ -27,6 +27,33 @@ test('CSP restricts default resources while allowing required OpenFreeMap tile a
   assert.match(nextConfig, /"manifest-src 'self'"/);
 });
 
+const readContentSecurityPolicy = async (nodeEnv: string) => {
+  const env = process.env as Record<string, string | undefined>;
+  const previous = env.NODE_ENV;
+  env.NODE_ENV = nodeEnv;
+
+  try {
+    // The query string gives each environment its own module instance.
+    const { default: createConfig } = await import(`../next.config.mjs?env=${nodeEnv}`);
+    const routes = await createConfig('phase-production-build').headers();
+    const header = routes[0].headers.find((entry: { key: string }) => entry.key === 'Content-Security-Policy');
+
+    return String(header.value).split('; ');
+  } finally {
+    env.NODE_ENV = previous;
+  }
+};
+
+test('only development relaxes eval and plain HTTP restrictions', async () => {
+  const production = await readContentSecurityPolicy('production');
+  const development = await readContentSecurityPolicy('development');
+
+  assert.ok(!production.join(' ').includes("'unsafe-eval'"));
+  assert.ok(production.includes('upgrade-insecure-requests'));
+  assert.ok(development.some(directive => directive.startsWith('script-src ') && directive.includes("'unsafe-eval'")));
+  assert.ok(!development.includes('upgrade-insecure-requests'));
+});
+
 test('webpack assets use SRI without forcing nonce-based dynamic rendering', async () => {
   const nextConfig = await readProjectFile('../next.config.mjs');
 
