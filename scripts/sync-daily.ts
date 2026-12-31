@@ -31,6 +31,12 @@ const DEFAULT_D1_DATABASE_ID = 'eeb25c40-46ce-46ff-8b13-46ea719ea6a6';
 const DEFAULT_KV_NAMESPACE_ID = '5a421575aa4b4466bc15c461152e2b04';
 const DEFAULT_APP_BASE_URL = 'https://culturewalk.gangmin.dev';
 
+const SNAPSHOT_MAX_ATTEMPTS = 3;
+const SNAPSHOT_REQUEST_TIMEOUT_MS = 25_000;
+const SNAPSHOT_DEADLINE_MS = 300_000;
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
 const requireEnv = (name: string) => {
   const value = process.env[name]?.trim();
   if (!value) throw new Error(`Missing required environment variable: ${name}`);
@@ -76,15 +82,38 @@ const main = async () => {
   );
 
   if (mode === 'all' || mode === 'snapshot') {
-    const result = await syncCultures(
-      { baseUrl: tourApiBaseUrl, serviceKey: tourApiKey },
-      d1,
-      {
-        trigger: 'github-actions',
-        cache,
-        additionalSources,
+    let result: Awaited<ReturnType<typeof syncCultures>> | null = null;
+    let lastError: unknown;
+
+    for (let attempt = 1; attempt <= SNAPSHOT_MAX_ATTEMPTS; attempt += 1) {
+      try {
+        result = await syncCultures({ baseUrl: tourApiBaseUrl, serviceKey: tourApiKey }, d1, {
+          trigger: 'github-actions',
+          cache,
+          additionalSources,
+          requestOptions: {
+            requestTimeoutMs: SNAPSHOT_REQUEST_TIMEOUT_MS,
+            deadlineAt: Date.now() + SNAPSHOT_DEADLINE_MS,
+          },
+        });
+        break;
+      } catch (error) {
+        lastError = error;
+        const message = error instanceof Error ? error.message : String(error);
+        if (attempt < SNAPSHOT_MAX_ATTEMPTS) {
+          const delayMs = attempt * 5_000;
+          console.warn(
+            `[culture-walk-sync] snapshot attempt ${attempt}/${SNAPSHOT_MAX_ATTEMPTS} failed (${message}); retrying in ${delayMs / 1000}s...`
+          );
+          await sleep(delayMs);
+        }
       }
-    );
+    }
+
+    if (!result) {
+      throw lastError instanceof Error ? lastError : new Error('Culture snapshot sync failed after retries');
+    }
+
     console.log(
       `[culture-walk-sync] snapshot ok: runId=${result.runId}, fetched=${result.fetched}, inserted=${result.inserted}, updated=${result.updated}, deactivated=${result.deactivated}`
     );

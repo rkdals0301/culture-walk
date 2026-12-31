@@ -19,12 +19,19 @@ import { deduplicateCultureRows, normalizeAndValidateCultureRows } from './cultu
 import { reconcileCultureSnapshot } from './cultureSyncRepository';
 import { completeCultureSyncRun, createCultureSyncRun, failCultureSyncRun } from './cultureSyncRunRepository';
 import { fetchCulturesFromTourApi } from './cultureSyncSource';
-import { D1Binding, INITIALIZE_LOCK_LEASE_LOST_MESSAGE, SyncResult, TourApiConfig } from './cultureSyncTypes';
+import {
+  D1Binding,
+  INITIALIZE_LOCK_LEASE_LOST_MESSAGE,
+  SyncResult,
+  TourApiConfig,
+  TourApiRequestOptions,
+} from './cultureSyncTypes';
 
 type SyncCulturesOptions = Pick<RuntimeDeps, 'cache'> & {
   trigger?: string;
   beforeEach?: () => Promise<boolean>;
   beforeApply?: () => Promise<void>;
+  requestOptions?: TourApiRequestOptions;
   /** TourAPI 다음에 차례로 동기화할 출처. 앞선 출처에 있는 행사는 중복으로 제외합니다. */
   additionalSources?: readonly AdditionalCultureSource[];
 };
@@ -44,7 +51,7 @@ export const syncCultures = async (
   }
 
   try {
-    const externalRows = await fetchCulturesFromTourApi(config);
+    const externalRows = await fetchCulturesFromTourApi(config, undefined, options.requestOptions);
     if (externalRows.length === 0) {
       throw new Error('외부 API에서 가져온 데이터가 없습니다.');
     }

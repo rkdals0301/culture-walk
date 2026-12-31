@@ -16,6 +16,8 @@ test('CSP restricts default resources while allowing required OpenFreeMap tile a
   assert.doesNotMatch(nextConfig, /https:\/\/dapi\.kakao\.com/);
   assert.doesNotMatch(nextConfig, /https:\/\/\*\.kakaocdn\.net/);
   assert.match(nextConfig, /https:\/\/tiles\.openfreemap\.org/);
+  assert.match(nextConfig, /https:\/\/static\.cloudflareinsights\.com/);
+  assert.match(nextConfig, /https:\/\/cloudflareinsights\.com/);
   assert.match(nextConfig, /"script-src-attr 'none'"/);
   assert.match(nextConfig, /"style-src 'self' 'unsafe-inline'"/);
   assert.match(nextConfig, /"font-src 'self' data:"/);
