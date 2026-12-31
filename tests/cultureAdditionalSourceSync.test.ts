@@ -1,4 +1,3 @@
-import type { CultureCacheBinding } from '@/cache/kv';
 import { queryCultureListFromD1 } from '@/services/cultureListRepository';
 import { createAdditionalCultureSources } from '@/services/cultureAdditionalSources';
 import { syncCultures } from '@/services/cultureSyncService';
@@ -11,8 +10,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 const tourApi = { baseUrl: 'https://apis.data.go.kr/B551011/KorService2', serviceKey: 'key' };
-const run = (d1: Parameters<typeof syncCultures>[1], cache?: CultureCacheBinding) =>
-  syncCultures(tourApi, d1, { cache, additionalSources: createAdditionalCultureSources({ SEOUL_OPEN_API_KEY: 'key' }) });
+const run = (d1: Parameters<typeof syncCultures>[1]) =>
+  syncCultures(tourApi, d1, { additionalSources: createAdditionalCultureSources({ SEOUL_OPEN_API_KEY: 'key' }) });
 
 const tourApiResponse = (url: URL) => {
   const date = getKoreaDateStartIso().slice(0, 10).replaceAll('-', '');
@@ -40,11 +39,6 @@ const concerts = (count: number) =>
 
 test('서울 문화행사가 TourAPI와 함께 공개되고 중복·좌표 없는 행사는 빠진다', sqliteTestOptions, async () => {
   const { d1, database } = await createSqliteD1();
-  const values = new Map<string, unknown>();
-  const cache: CultureCacheBinding = {
-    get: async key => values.get(key) ?? null,
-    put: async (key, value) => void values.set(key, JSON.parse(value)),
-  };
   const list = [
     ...concerts(6),
     createSeoulItem('90', { TITLE: '2026 서울빛초롱축제' }),
@@ -52,7 +46,7 @@ test('서울 문화행사가 TourAPI와 함께 공개되고 중복·좌표 없�
   ];
 
   await withFetch(createHandler(() => seoulResponse(list)), async () => {
-    const result = await run(d1, cache);
+    const result = await run(d1);
     assert.equal(result.fetched, 13);
     assert.equal(result.inserted, 11);
   });
@@ -62,15 +56,7 @@ test('서울 문화행사가 TourAPI와 함께 공개되고 중복·좌표 없�
   assert.equal(items.length, 11);
   assert.equal(published.length, 6);
   assert.ok(published.every(item => item.isFree === '무료'));
-  // Details stay in D1. KV holds one list and one search index however many events there are.
   assert.ok(published.every(item => item.useFee && item.useFee !== '요금 정보 확인 필요'));
-  assert.deepEqual(Array.from(values.keys()).sort(), [
-    'cultures:list:v2',
-    'cultures:read-model-meta:v1',
-    'cultures:search:v2',
-    'cultures:source-sync:v1',
-    'cultures:sync-health:v1',
-  ]);
   database.close();
 });
 

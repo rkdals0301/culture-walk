@@ -1,7 +1,21 @@
-import type { CultureSourceSyncStatus } from '@/cache/kv';
 import type { NewCultureRow } from '@/db/schema';
 import { logEvent } from '@/server/structuredLog';
 import type { TourApiFestivalDetails } from '@/types/culture';
+
+/** The last collection of one source next to TourAPI, such as 서울시 문화행사 정보. */
+export interface CultureSourceSyncStatus {
+  source: string;
+  checkedAt: string;
+  outcome: 'completed' | 'failed';
+  /** Why it failed, without internal details. */
+  reason: string | null;
+  /** Events the source returned. */
+  fetched: number;
+  /** Events kept after validation and removal of duplicates. */
+  stored: number;
+  /** Kept events with a position. Only these are public. */
+  located: number;
+}
 
 import { excludeDuplicateCultures } from './cultureDuplicates';
 import type { CultureSourceKeyPrefix } from './cultureIdentity';

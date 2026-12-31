@@ -5,8 +5,8 @@ import { SITE_URL } from '@/utils/siteMetadata';
 
 import type { MetadataRoute } from 'next';
 
-// The sitemap is generated from the same KV-first read model as the public app.
-// Paid D1 is only used to recover a missing KV model, not on the normal crawler path.
+// The sitemap is generated from the same D1 query as the public app and cached
+// at Cloudflare Edge.
 export const dynamic = 'force-dynamic';
 
 const withLanguages = (path: string) => {

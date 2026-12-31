@@ -1,17 +1,33 @@
-import {
-  readCultureAccessibilitySyncStatusCache,
-  readCultureReadModelMetadataCache,
-  readCultureSourceSyncStatusCache,
-  readCultureSyncHealthMetadataCache,
-  getUtf8ByteLength,
-  serializeCultureReadModel,
-  writeCultureReadModelMetadataCache,
-} from '@/cache/kv';
-import { assessCultureReadModelBudget } from '@/server/readModelBudget';
 import type { RuntimeDeps } from '@/server/runtimeTypes';
-import { readCultureReadModelSnapshot } from '@/services/cultureList';
+import { logEvent } from '@/server/structuredLog';
+import {
+  readLatestCultureSyncRun,
+  readLatestSuccessfulCultureSyncRun,
+} from '@/services/cultureSyncRunRepository';
+import {
+  type D1Binding,
+  KOREA_LAT_MAX,
+  KOREA_LAT_MIN,
+  KOREA_LNG_MAX,
+  KOREA_LNG_MIN,
+  toCount,
+} from '@/services/cultureSyncTypes';
+import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
 export const MAX_SYNC_AGE_HOURS = 36;
+
+export interface PublicSourceSummary {
+  source: string;
+  /** Null when the source needs no key of its own. */
+  keyConfigured: boolean | null;
+  activeCount: number;
+}
+
+export interface PublicAccessibilitySummary {
+  checkedAt: string | null;
+  matchedEvents: number;
+  matchedVenues: number;
+}
 
 const getAgeHours = (value: string | null, now: Date) => {
   if (!value) return null;
@@ -20,107 +36,175 @@ const getAgeHours = (value: string | null, now: Date) => {
   return Math.max(0, (now.getTime() - timestamp) / (60 * 60 * 1000));
 };
 
-export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new Date()) => {
-  const metadataReadStartedAt = performance.now();
-  const metadataPromise = readCultureReadModelMetadataCache(deps.cache);
-  const snapshotPromise = readCultureReadModelSnapshot(deps.cache);
-  const syncHealthPromise = readCultureSyncHealthMetadataCache(deps.cache);
-  const accessibilitySyncPromise = readCultureAccessibilitySyncStatusCache(deps.cache);
-  const sourceSyncPromise = readCultureSourceSyncStatusCache(deps.cache);
-  const metadata = await metadataPromise;
-  const metadataReadDurationMs = performance.now() - metadataReadStartedAt;
-  const [snapshot, syncHealth, accessibilitySync, sourceSync] = await Promise.all([
-    snapshotPromise,
-    syncHealthPromise,
-    accessibilitySyncPromise,
-    sourceSyncPromise,
+const readActiveCatalogCounts = async (d1: D1Binding, now: Date) => {
+  const result = await d1
+    .prepare(
+      `SELECT
+         COUNT(*) AS totalCount,
+         SUM(CASE WHEN source_key LIKE 'seoul:%' THEN 1 ELSE 0 END) AS seoulCount,
+         SUM(CASE WHEN source_key LIKE 'kopis:%' THEN 1 ELSE 0 END) AS kopisCount,
+         SUM(CASE WHEN source_key LIKE 'daegu:%' THEN 1 ELSE 0 END) AS daeguCount
+       FROM cultures
+       WHERE is_active = 1
+         AND lat IS NOT NULL
+         AND lng IS NOT NULL
+         AND start_date IS NOT NULL
+         AND end_date IS NOT NULL
+         AND (
+           (lat BETWEEN ? AND ? AND lng BETWEEN ? AND ?)
+           OR (lng BETWEEN ? AND ? AND lat BETWEEN ? AND ?)
+         )
+         AND end_date >= ?`
+    )
+    .bind(
+      KOREA_LAT_MIN,
+      KOREA_LAT_MAX,
+      KOREA_LNG_MIN,
+      KOREA_LNG_MAX,
+      KOREA_LAT_MIN,
+      KOREA_LAT_MAX,
+      KOREA_LNG_MIN,
+      KOREA_LNG_MAX,
+      getKoreaDateStartIso(now)
+    )
+    .all();
+
+  const row = result.results?.[0];
+  return {
+    totalCount: toCount(row?.totalCount),
+    seoulCount: toCount(row?.seoulCount),
+    kopisCount: toCount(row?.kopisCount),
+    daeguCount: toCount(row?.daeguCount),
+  };
+};
+
+const readAccessibilitySummary = async (d1: D1Binding): Promise<PublicAccessibilitySummary | null> => {
+  const [dayResult, countsResult] = await Promise.all([
+    d1
+      .prepare('SELECT synced_at AS syncedAt FROM culture_accessibility_days ORDER BY day DESC LIMIT 1')
+      .all(),
+    d1
+      .prepare(
+        `SELECT
+           SUM(CASE WHEN basis = 'event' THEN 1 ELSE 0 END) AS matchedEvents,
+           SUM(CASE WHEN basis = 'venue' THEN 1 ELSE 0 END) AS matchedVenues
+         FROM culture_accessibility
+         WHERE fields_json <> '{}'`
+      )
+      .all(),
   ]);
 
-  const describeSource = (name: string, keyConfigured: boolean | null) => {
-    const status = sourceSync?.find(({ source }) => source === name);
-    return {
-      source: name,
-      /** Null when the source needs no key of its own. */
-      keyConfigured,
-      lastSync: status
-        ? {
-            checkedAt: status.checkedAt,
-            outcome: status.outcome,
-            reason: status.reason,
-            fetched: status.fetched,
-            stored: status.stored,
-            located: status.located,
-          }
-        : null,
-    };
-  };
-  const sources = [
-    describeSource('seoul', deps.sourceKeys?.seoul ?? false),
-    describeSource('kopis', deps.sourceKeys?.kopis ?? false),
-    describeSource('daegu', null),
-  ];
+  const syncedAt = dayResult.results?.[0]?.syncedAt;
+  const checkedAt = typeof syncedAt === 'string' && syncedAt ? syncedAt : null;
+  const countsRow = countsResult.results?.[0];
+  const matchedEvents = toCount(countsRow?.matchedEvents);
+  const matchedVenues = toCount(countsRow?.matchedVenues);
 
-  const itemCount = snapshot?.items.length ?? 0;
-  const cachedAt = snapshot?.cachedAt ?? null;
-  const metadataMatchesSnapshot = Boolean(
-    snapshot && metadata?.cachedAt === snapshot.cachedAt && metadata.serializedBytes !== null
-  );
-  const serializedBytes = metadataMatchesSnapshot
-    ? metadata?.serializedBytes ?? null
-    : snapshot
-      ? getUtf8ByteLength(serializeCultureReadModel(snapshot.cachedAt ?? '', snapshot.items))
-      : null;
-  const dataSource = !snapshot
-    ? 'kv-read-model-missing'
-    : metadataMatchesSnapshot && metadata?.itemCount === itemCount
-      ? 'kv-read-model-metadata'
-      : metadata
-        ? 'kv-read-model-metadata-repaired'
-        : 'kv-read-model-fallback';
+  if (!checkedAt && matchedEvents === 0 && matchedVenues === 0) return null;
+  return { checkedAt, matchedEvents, matchedVenues };
+};
 
-  if (snapshot?.cachedAt && snapshot.items.length > 0 && dataSource !== 'kv-read-model-metadata') {
-    await writeCultureReadModelMetadataCache(
-      { cachedAt: snapshot.cachedAt, itemCount, serializedBytes },
-      deps.cache
-    );
-  }
+const buildSources = (
+  sourceKeys: RuntimeDeps['sourceKeys'],
+  counts = { seoulCount: 0, kopisCount: 0, daeguCount: 0 }
+): PublicSourceSummary[] => [
+  { source: 'seoul', keyConfigured: sourceKeys?.seoul ?? false, activeCount: counts.seoulCount },
+  { source: 'kopis', keyConfigured: sourceKeys?.kopis ?? false, activeCount: counts.kopisCount },
+  { source: 'daegu', keyConfigured: null, activeCount: counts.daeguCount },
+];
 
-  const budget = assessCultureReadModelBudget(serializedBytes, itemCount);
+export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new Date()) => {
+  const queryStartedAt = performance.now();
   const checkedAt = now.toISOString();
-  // Older deployments have no dedicated sync-health KV record until their next
-  // scheduled sync. The published snapshot timestamp is the safe migration
-  // fallback; prefer the exact completion timestamp as soon as it exists.
-  const syncCompletedAt = syncHealth?.completedAt ?? snapshot?.cachedAt ?? null;
-  const syncAgeHours = getAgeHours(syncCompletedAt, now);
-  const latestSync = syncAgeHours === null
-    ? null
-    : {
-        status: 'success' as const,
-        completedAt: syncCompletedAt,
-        ageHours: syncAgeHours,
-      };
 
-  if (itemCount === 0) {
+  if (!deps.d1) {
     return {
       httpStatus: 503 as const,
-      dataSource,
-      metadataReadDurationMs,
+      dataSource: 'd1-unavailable' as const,
+      queryDurationMs: performance.now() - queryStartedAt,
       body: {
         ok: false as const,
         status: 'unavailable' as const,
         checkedAt,
-        servingSource: 'kv-read-model' as const,
-        databaseStatus: 'not-probed' as const,
-        reason: 'read-model-missing' as const,
-        message: '공개 read model을 사용할 수 없습니다.',
-        readModel: {
-          available: false as const,
-          itemCount: 0,
-          cachedAt: null,
-          ageHours: null,
-          serializedBytes: null,
-          budget,
-        },
+        servingSource: 'd1' as const,
+        databaseStatus: 'unavailable' as const,
+        reason: 'd1-binding-missing' as const,
+        message: 'D1 데이터베이스 바인딩을 사용할 수 없습니다.',
+        itemCount: 0,
+        lastSyncedAt: null,
+        latestSync: null,
+        accessibilitySync: null,
+        sources: buildSources(deps.sourceKeys),
+      },
+    };
+  }
+
+  let counts: Awaited<ReturnType<typeof readActiveCatalogCounts>>;
+  let latestRun: Awaited<ReturnType<typeof readLatestCultureSyncRun>>;
+  let latestSuccess: Awaited<ReturnType<typeof readLatestSuccessfulCultureSyncRun>>;
+  let accessibilitySync: PublicAccessibilitySummary | null;
+
+  try {
+    [counts, latestRun, latestSuccess, accessibilitySync] = await Promise.all([
+      readActiveCatalogCounts(deps.d1, now),
+      readLatestCultureSyncRun(deps.d1),
+      readLatestSuccessfulCultureSyncRun(deps.d1),
+      readAccessibilitySummary(deps.d1),
+    ]);
+  } catch (error) {
+    logEvent('error', 'culture.health.query_failed', {}, error);
+    return {
+      httpStatus: 503 as const,
+      dataSource: 'd1-unavailable' as const,
+      queryDurationMs: performance.now() - queryStartedAt,
+      body: {
+        ok: false as const,
+        status: 'unavailable' as const,
+        checkedAt,
+        servingSource: 'd1' as const,
+        databaseStatus: 'error' as const,
+        reason: 'd1-query-failed' as const,
+        message: 'D1 데이터베이스 상태를 확인할 수 없습니다.',
+        itemCount: 0,
+        lastSyncedAt: null,
+        latestSync: null,
+        accessibilitySync: null,
+        sources: buildSources(deps.sourceKeys),
+      },
+    };
+  }
+
+  const queryDurationMs = performance.now() - queryStartedAt;
+  const sources = buildSources(deps.sourceKeys, counts);
+  const itemCount = counts.totalCount;
+
+  const effectiveRun =
+    latestRun?.status === 'running' && latestSuccess ? latestSuccess : (latestRun ?? latestSuccess);
+  const syncCompletedAt = latestSuccess?.completedAt ?? effectiveRun?.completedAt ?? null;
+  const syncAgeHours = getAgeHours(syncCompletedAt, now);
+  const latestSync = effectiveRun
+    ? {
+        status: effectiveRun.status,
+        completedAt: syncCompletedAt,
+        ageHours: syncAgeHours,
+      }
+    : null;
+
+  if (itemCount === 0) {
+    return {
+      httpStatus: 503 as const,
+      dataSource: 'd1' as const,
+      queryDurationMs,
+      body: {
+        ok: false as const,
+        status: 'unavailable' as const,
+        checkedAt,
+        servingSource: 'd1' as const,
+        databaseStatus: 'connected' as const,
+        reason: 'catalog-empty' as const,
+        message: '공개 가능한 문화행사 데이터가 없습니다.',
+        itemCount: 0,
+        lastSyncedAt: syncCompletedAt,
         latestSync,
         accessibilitySync,
         sources,
@@ -128,46 +212,36 @@ export const getPublicHealthReport = async (deps: RuntimeDeps, now: Date = new D
     };
   }
 
-  const ageHours = getAgeHours(cachedAt, now);
-  const readModelFresh = ageHours !== null && ageHours <= MAX_SYNC_AGE_HOURS;
-  const syncFresh = syncAgeHours !== null && syncAgeHours <= MAX_SYNC_AGE_HOURS;
-  const fresh = readModelFresh && syncFresh;
-  const reason = !readModelFresh
-    ? cachedAt === null
-      ? 'read-model-age-unknown'
-      : 'read-model-stale'
+  const syncFailed = effectiveRun?.status === 'failed';
+  const syncFresh = !syncFailed && syncAgeHours !== null && syncAgeHours <= MAX_SYNC_AGE_HOURS;
+  const reason = syncFailed
+    ? ('sync-failed' as const)
     : syncAgeHours === null
-      ? 'sync-age-unknown'
+      ? ('sync-age-unknown' as const)
       : !syncFresh
-        ? 'sync-stale'
+        ? ('sync-stale' as const)
         : null;
 
   return {
     httpStatus: 200 as const,
-    dataSource,
-    metadataReadDurationMs,
+    dataSource: 'd1' as const,
+    queryDurationMs,
     body: {
       ok: true as const,
-      status: fresh ? ('healthy' as const) : ('degraded' as const),
+      status: syncFresh ? ('healthy' as const) : ('degraded' as const),
       checkedAt,
-      servingSource: 'kv-read-model' as const,
-      databaseStatus: 'not-probed' as const,
+      servingSource: 'd1' as const,
+      databaseStatus: 'connected' as const,
       reason,
-      message: fresh
-        ? 'KV read model과 TourAPI 동기화가 최신 상태입니다.'
-        : !readModelFresh
-          ? 'KV read model의 snapshot 동기화가 오래되었습니다.'
+      message: syncFresh
+        ? 'D1 데이터베이스와 TourAPI 동기화가 최신 상태입니다.'
+        : syncFailed
+          ? 'D1 데이터는 제공 중이나 최근 TourAPI 동기화가 실패했습니다.'
           : syncAgeHours === null
-            ? 'KV read model은 제공 중이나 TourAPI 동기화 시각을 확인할 수 없습니다.'
-            : 'KV read model은 제공 중이나 TourAPI 동기화가 오래되었습니다.',
-      readModel: {
-        available: true as const,
-        itemCount,
-        cachedAt,
-        ageHours,
-        serializedBytes,
-        budget,
-      },
+            ? 'D1 데이터는 제공 중이나 TourAPI 동기화 시각을 확인할 수 없습니다.'
+            : 'D1 데이터는 제공 중이나 TourAPI 동기화가 오래되었습니다.',
+      itemCount,
+      lastSyncedAt: syncCompletedAt,
       latestSync,
       accessibilitySync,
       sources,

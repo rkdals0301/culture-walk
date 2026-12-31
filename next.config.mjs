@@ -11,8 +11,14 @@ const scriptSources = [
   // exception avoids forcing nonce-based dynamic rendering, while app-owned
   // executable bootstrap code lives in same-origin external assets.
   "'unsafe-inline'",
+  'https://static.cloudflareinsights.com',
 ];
-const connectSources = ["'self'", 'https://tiles.openfreemap.org'];
+const connectSources = [
+  "'self'",
+  'https://tiles.openfreemap.org',
+  'https://cloudflareinsights.com',
+  'https://*.cloudflareinsights.com',
+];
 const frameSources = ["'self'"];
 
 // Development bundles run through eval(), and the dev server is also opened over plain HTTP from

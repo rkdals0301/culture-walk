@@ -354,43 +354,6 @@ const resetLocalSql = [
   'DELETE FROM initialize_sync_locks;',
 ].join('\n');
 
-const clearLocalKv = async () => {
-  const { stdout } = await runWrangler([
-    'kv',
-    'key',
-    'list',
-    '--local',
-    '--binding',
-    'CULTURE_CACHE',
-    '--preview',
-    'false',
-  ]);
-  let keys;
-
-  try {
-    keys = JSON.parse(stdout);
-  } catch (error) {
-    throw new Error('Could not parse the local KV key list:\n' + stdout, { cause: error });
-  }
-
-  for (const key of Array.isArray(keys) ? keys : []) {
-    if (typeof key?.name !== 'string') continue;
-    await runWrangler([
-      'kv',
-      'key',
-      'delete',
-      key.name,
-      '--local',
-      '--binding',
-      'CULTURE_CACHE',
-      '--preview',
-      'false',
-    ]);
-  }
-
-  return Array.isArray(keys) ? keys.length : 0;
-};
-
 const fileExists = async filePath => {
   try {
     await fs.access(filePath);
@@ -420,7 +383,6 @@ const applyLocalSample = async ({ resetLocal }) => {
       '--yes',
       '--file=' + path.relative(projectRoot, applySqlPath),
     ]);
-    return await clearLocalKv();
   } finally {
     await fs.rm(applySqlPath, { force: true });
   }
@@ -449,9 +411,8 @@ const main = async () => {
     );
   }
 
-  const clearedKvKeys = await applyLocalSample({ resetLocal: options.resetLocal });
+  await applyLocalSample({ resetLocal: options.resetLocal });
   console.log('Seeded local D1 from ' + sampleSqlRelativePath + '.');
-  console.log('Cleared ' + clearedKvKeys + ' local KV cache keys.');
 };
 
 main().catch(error => {

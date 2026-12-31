@@ -10,9 +10,8 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 /**
- * Public health is deliberately read-model-only. A health probe must never be
- * capable of exhausting the D1 row-read budget it is supposed to observe.
- * Deep database diagnostics belong in scheduled sync logs / Cloudflare tools.
+ * Lightweight public health probe backed by D1 aggregate queries and cached
+ * briefly at Cloudflare Edge so repeated checks do not hit D1 on every probe.
  */
 export async function GET(request: Request) {
   const requestStartedAt = performance.now();
@@ -34,8 +33,8 @@ export async function GET(request: Request) {
     'X-Culture-Data-Source': report.dataSource,
     'Server-Timing': createServerTimingHeader([
       {
-        name: 'health-meta',
-        durationMs: report.metadataReadDurationMs,
+        name: 'health-query',
+        durationMs: report.queryDurationMs,
         description: report.dataSource,
       },
       { name: 'total', durationMs },

@@ -11,7 +11,6 @@ test('production smoke enforces conservative request and edge-hit latency gates'
 
   assert.match(script, /SMOKE_MAX_REQUEST_TTFB_MS/);
   assert.match(script, /SMOKE_MAX_EDGE_HIT_TTFB_MS/);
-  assert.match(script, /SMOKE_MAX_READ_MODEL_BYTES/);
   assert.match(script, /cache HIT TTFB/);
   assert.match(script, /성능 기준을 확인할 Cloudflare cache HIT/);
 });

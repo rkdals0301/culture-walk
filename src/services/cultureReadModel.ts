@@ -12,19 +12,18 @@ import {
   toCultureEnglish,
   toCultureTourApiDetailsRow,
 } from '@/services/cultureD1Repository';
-import { getCulturePublicListSnapshot } from '@/services/cultureList';
-import { mapCultureListItemToCulture, mapCultureRowToCulture } from '@/services/cultureService';
+import { mapCultureRowToCulture } from '@/services/cultureService';
 import type { D1Binding } from '@/services/cultureSyncTypes';
 import { parseStoredTourApiDetails } from '@/services/tourApiDetails';
-import type { Culture, CultureListItem } from '@/types/culture';
+import type { Culture } from '@/types/culture';
 import { getKoreaDateStartIso } from '@/utils/dateUtils';
 
-export type CulturePublicReadSource = 'd1' | 'kv-read-model';
+export type CulturePublicReadSource = 'd1';
 
 export interface CulturePublicReadResult {
   culture: Culture | null;
   source: CulturePublicReadSource | null;
-  readModelAvailable: boolean;
+  available: boolean;
 }
 
 const readCultureDetailFromD1 = async (d1: D1Binding, id: number) => {
@@ -61,45 +60,24 @@ const readCultureDetailFromD1 = async (d1: D1Binding, id: number) => {
   );
 };
 
-const listIndexByItems = new WeakMap<readonly CultureListItem[], Map<number, CultureListItem>>();
-
-const findCultureListItemById = (items: readonly CultureListItem[], id: number) => {
-  let byId = listIndexByItems.get(items);
-  if (!byId) {
-    byId = new Map(items.map(item => [item.id, item]));
-    listIndexByItems.set(items, byId);
-  }
-  return byId.get(id) ?? null;
-};
-
 /**
- * One event is a primary key lookup in D1, and the edge cache in front of it
- * absorbs repeat visits, so details need no second copy in KV. When D1 fails,
- * the published list still supplies title, dates, venue and price.
+ * One event is a primary key lookup in D1, and Cloudflare Edge Cache in front
+ * of it absorbs repeat visits.
  */
 export const getCulturePublicRead = async (
   id: number,
-  { cache, d1 }: RuntimeDeps
+  { d1 }: RuntimeDeps
 ): Promise<CulturePublicReadResult> => {
-  const snapshot = await getCulturePublicListSnapshot({ cache, d1 });
-  const item = snapshot ? findCultureListItemById(snapshot.items, id) : null;
+  if (!d1) return { culture: null, source: null, available: false };
 
-  // The published list is the source of truth for currently public events.
-  // Once it is available, an ID outside the list is a definitive miss that
-  // must not cost a D1 read.
-  if (snapshot && !item) return { culture: null, source: null, readModelAvailable: true };
-
-  if (d1) {
-    const readStartedAt = Date.now();
-    try {
-      const culture = await readCultureDetailFromD1(d1, id);
-      if (culture) return { culture, source: 'd1', readModelAvailable: Boolean(snapshot) };
-    } catch (error) {
-      logEvent('error', 'culture.detail.read_failed', { id, durationMs: Date.now() - readStartedAt }, error);
-    }
+  const readStartedAt = Date.now();
+  try {
+    const culture = await readCultureDetailFromD1(d1, id);
+    return culture
+      ? { culture, source: 'd1', available: true }
+      : { culture: null, source: null, available: true };
+  } catch (error) {
+    logEvent('error', 'culture.detail.read_failed', { id, durationMs: Date.now() - readStartedAt }, error);
+    return { culture: null, source: null, available: false };
   }
-
-  return item
-    ? { culture: mapCultureListItemToCulture(item), source: 'kv-read-model', readModelAvailable: true }
-    : { culture: null, source: null, readModelAvailable: Boolean(snapshot) };
 };

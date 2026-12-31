@@ -1,7 +1,6 @@
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 
 import type {
-  CultureCacheBinding,
   D1Binding,
   RuntimeDeps,
   RuntimeEnv,
@@ -9,7 +8,6 @@ import type {
 } from './runtimeTypes';
 
 export type {
-  CultureCacheBinding,
   D1Binding,
   RuntimeDeps,
   RuntimeEnv,
@@ -24,9 +22,6 @@ const isString = (value: unknown): value is string => typeof value === 'string';
 
 const isD1Binding = (value: unknown): value is D1Binding =>
   isRecord(value) && typeof value.prepare === 'function' && typeof value.batch === 'function';
-
-const isCultureCacheBinding = (value: unknown): value is CultureCacheBinding =>
-  isRecord(value) && typeof value.get === 'function' && typeof value.put === 'function';
 
 const isTelemetryRateLimitBinding = (value: unknown): value is TelemetryRateLimitBinding =>
   isRecord(value) && typeof value.limit === 'function';
@@ -85,7 +80,6 @@ const parseRuntimeEnv = (value: unknown, fallbackEnv: RuntimeEnv): RuntimeEnv =>
     KOPIS_API_KEY: readOptionalString(runtimeEnv, 'KOPIS_API_KEY', fallbackEnv.KOPIS_API_KEY),
     SYNC_TOKEN: readOptionalString(runtimeEnv, 'SYNC_TOKEN', fallbackEnv.SYNC_TOKEN),
     DB: readBinding(runtimeEnv, 'DB', isD1Binding),
-    CULTURE_CACHE: readBinding(runtimeEnv, 'CULTURE_CACHE', isCultureCacheBinding),
     CLIENT_TELEMETRY_RATE_LIMITER: readBinding(
       runtimeEnv,
       'CLIENT_TELEMETRY_RATE_LIMITER',
@@ -104,7 +98,6 @@ export const getRuntimeDeps = async (): Promise<RuntimeDeps> => {
   const env = await getWorkerEnv();
   return {
     d1: env.DB,
-    cache: env.CULTURE_CACHE,
     telemetryRateLimiter: env.CLIENT_TELEMETRY_RATE_LIMITER,
     sourceKeys: { seoul: Boolean(env.SEOUL_OPEN_API_KEY?.trim()), kopis: Boolean(env.KOPIS_API_KEY?.trim()) },
   };

@@ -49,7 +49,7 @@ const parseMapLevel = (value: string | null) => {
   return Math.min(14, Math.max(1, Math.round(parsed)));
 };
 
-const responseHeaders = (source = 'kv-read-model') =>
+const responseHeaders = (source = 'd1') =>
   createPublicEdgeCacheHeaders({
     ...CULTURE_CACHE_POLICY.viewport,
     source,
@@ -84,13 +84,13 @@ export async function GET(request: Request) {
   const level = parseMapLevel(url.searchParams.get('level'));
 
   const readStartedAt = performance.now();
-  const readModel = await getCulturePublicListSnapshot(await getRuntimeDeps(), {
+  const snapshot = await getCulturePublicListSnapshot(await getRuntimeDeps(), {
     withSearchText: Boolean(filters.searchQuery),
   });
   const readDurationMs = performance.now() - readStartedAt;
-  if (readModel) {
+  if (snapshot) {
     const computeStartedAt = performance.now();
-    const result = buildCultureMapResponseFromSnapshot(readModel.items, { filters, bounds, level });
+    const result = buildCultureMapResponseFromSnapshot(snapshot.items, { filters, bounds, level });
     const computeDurationMs = performance.now() - computeStartedAt;
     const durationMs = performance.now() - requestStartedAt;
     logPublicRequestObservation({
@@ -98,11 +98,11 @@ export async function GET(request: Request) {
       route: 'GET /api/cultures/viewport',
       status: 200,
       durationMs,
-      dataSource: readModel.source,
+      dataSource: snapshot.source,
     });
     return NextResponse.json(result, {
-      headers: withServerTiming(responseHeaders(readModel.source), [
-        { name: 'read-model', durationMs: readDurationMs, description: readModel.source },
+      headers: withServerTiming(responseHeaders(snapshot.source), [
+        { name: 'list-read', durationMs: readDurationMs, description: snapshot.source },
         { name: 'viewport-compute', durationMs: computeDurationMs },
         { name: 'total', durationMs: performance.now() - requestStartedAt },
       ]),
@@ -114,13 +114,13 @@ export async function GET(request: Request) {
     route: 'GET /api/cultures/viewport',
     status: 503,
     durationMs: performance.now() - requestStartedAt,
-    dataSource: 'kv-read-model-missing',
+    dataSource: 'd1-unavailable',
   });
   return NextResponse.json(
-    { error: '지도 read model이 아직 준비되지 않았습니다. 잠시 후 다시 시도해주세요.' },
+    { error: '지도 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.' },
     {
       status: 503,
-      headers: { ...NO_STORE_CACHE_HEADERS, 'X-Culture-Data-Source': 'kv-read-model-missing' },
+      headers: { ...NO_STORE_CACHE_HEADERS, 'X-Culture-Data-Source': 'd1-unavailable' },
     }
   );
 }

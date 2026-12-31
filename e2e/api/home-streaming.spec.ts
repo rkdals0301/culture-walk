@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 
-test('a slow KV read does not block the first home document bytes or remove server-rendered cards', async ({ baseURL }) => {
+test('a slow D1 read does not block the first home document bytes or remove server-rendered cards', async ({ baseURL }) => {
   const delayMs = 1500;
   const startedAt = performance.now();
-  const response = await fetch(baseURL!, { headers: { 'x-culture-test-kv-delay': String(delayMs) },
+  const response = await fetch(baseURL!, { headers: { 'x-culture-test-d1-delay': String(delayMs) },
     signal: AbortSignal.timeout(15_000) });
   const headersMs = performance.now() - startedAt;
   const body = await response.text();

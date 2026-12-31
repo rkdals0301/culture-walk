@@ -50,27 +50,26 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       dataSource: result.source,
     });
     return NextResponse.json(result.culture, {
-      // The list summary only stands in while D1 fails, so it must not outlive that at the edge.
-      headers: withServerTiming(result.source === 'd1' ? responseHeaders(result.source, id) : NO_STORE_CACHE_HEADERS, [
-        { name: 'detail-read', durationMs: readDurationMs, description: result.source ?? 'unknown' },
+      headers: withServerTiming(responseHeaders(result.source ?? 'd1', id), [
+        { name: 'detail-read', durationMs: readDurationMs, description: result.source ?? 'd1' },
         { name: 'total', durationMs: performance.now() - requestStartedAt },
       ]),
     });
   }
 
-  if (!result.readModelAvailable) {
+  if (!result.available) {
     logPublicRequestObservation({
       correlation,
       route: 'GET /api/cultures/:id',
       status: 503,
       durationMs: performance.now() - requestStartedAt,
-      dataSource: 'kv-read-model-missing',
+      dataSource: 'd1-unavailable',
     });
     return NextResponse.json(
-      { error: '문화 상세 read model이 아직 준비되지 않았습니다. 잠시 후 다시 시도해주세요.' },
+      { error: '문화 상세 정보를 불러올 수 없습니다. 잠시 후 다시 시도해주세요.' },
       {
         status: 503,
-        headers: { ...NO_STORE_CACHE_HEADERS, 'X-Culture-Data-Source': 'kv-read-model-missing' },
+        headers: { ...NO_STORE_CACHE_HEADERS, 'X-Culture-Data-Source': 'd1-unavailable' },
       }
     );
   }

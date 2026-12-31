@@ -14,7 +14,7 @@ test(slowHome ? 'production smoke rejects slow complete HTML even when headers a
     const pathname = new URL(request.url!, 'http://localhost').pathname;
     paths.push(pathname);
     response.setHeader('cf-cache-status', 'HIT');
-    response.setHeader('x-culture-data-source', 'kv-read-model');
+    response.setHeader('x-culture-data-source', 'd1');
     response.setHeader('cache-control', pathname === '/api/health' ? 'no-store' : 'public, max-age=60');
     response.setHeader('content-type', pathname.startsWith('/api/') ? 'application/json' : 'text/html');
     if (slowHome && pathname === '/') {
@@ -23,7 +23,7 @@ test(slowHome ? 'production smoke rejects slow complete HTML even when headers a
       return;
     }
     response.end(pathname === '/api/health'
-      ? JSON.stringify({ ok: true, status: 'healthy', readModel: { available: true, itemCount: 1 } })
+      ? JSON.stringify({ ok: true, status: 'healthy', itemCount: 1 })
       : pathname === '/api/cultures/feed'
         ? JSON.stringify({ items: [culture] })
         : pathname === '/api/cultures/42'
